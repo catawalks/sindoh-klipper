@@ -208,8 +208,14 @@ environment.
    (stealthChop) on six, 0x105 (spreadCycle) on motors 1 and 5,
    PWMCONF 0xc80d0e24. Stock's set-up routine for this model is not
    decoded in full (needed for a cold start only).
-5. Outputs one at a time, owner watching: fans (126, 14, 22, 225),
-   heater 2 with low limits, the three new motors.
+5. **Done 2026-11-28, owner watching: fans, lamp and heaters.**
+   Head 1's part fan is PWM 22, its hot end fan GPIO 225, its heater
+   PWM 25 with ADC select 4; head 1's X home sensor is GPIO 74 (hand
+   test). Configs: `x2_stage5.cfg`, `x2_stage6_heat.cfg`. Open: the
+   three new motors. X1 is step engine 5 by the pin pattern (the
+   firmware has five: `SMOT_COUNT` and the pin bases must grow); how
+   E and C are shared between the heads is to be recorded under
+   stock with `regwatch` while the owner jogs and feeds head 1.
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.
