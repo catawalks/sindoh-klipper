@@ -231,6 +231,15 @@ environment.
    switched by T0/T1 with `SYNC_EXTRUDER_MOTION`. The draft passes
    Klipper's batch mode against the new firmware's dictionary
    (run in the 1X's Klipper environment). Not run on the 2X.
+   **First moves and homing, 2026-11-28 (owner at the printer, bed
+   empty):** fork ad46d90cc and the draft config run on the 2X. Small
+   FORCE_MOVEs showed all four directions right (X1 on engine 5
+   included). `G28 X` homed head 1 then head 2 once
+   `homing_retract_dist` was 25 (a parked head stands inside its
+   sensor's zone), then `G28 Y` and `G28 Z`. Open: `FORK` to
+   ad46d90cc (the 1X has not run it), the extruder and feed motors,
+   moves between the limits, the stations, the 1X's macros for two
+   heads, the screen.
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.

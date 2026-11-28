@@ -217,9 +217,9 @@ On 11-24 night it runs our stack (started over SSH), idle, not homed.
   and, recorded under stock, how the motors are driven (X1 on a
   sixth step engine; extruders and feeds share engines, the enable
   line picks the head). A draft printer config and firmware with six
-  engines (fork ad46d90cc) are written and validated offline, not
-  run. Next: first moves on the 2X (owner present, bed empty), one
-  axis at a time.
+  engines (fork ad46d90cc) ran on it the same day: all four axis
+  directions checked and X (both heads), Y and Z homed. Next: the
+  extruder and feed motors, the stations, the macros for two heads.
 - Stock's web status request (what its web page polls) wakes the
   printer from power saving, and stock then warms nozzles and bed.
   Check stock over SSH instead.
