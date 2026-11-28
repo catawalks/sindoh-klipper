@@ -212,8 +212,14 @@ On 11-24 night it runs our stack (started over SSH), idle, not homed.
 - **Klipper ran on it 2026-11-28, look only** (warm takeover from
   the card, `x2_stage4.cfg`): both cores, both nozzle thermistors,
   bed, filament sensors, all eight motor drivers answering; Mainsail,
-  Moonraker, camera and screen app up. Nothing driven yet. Next: the
-  right head's home sensor (hand test), then outputs one at a time.
+  Moonraker, camera and screen app up. Found that day with the owner:
+  head 1's home sensor (GPIO 74), fans, heaters (checked at 45 C),
+  and, recorded under stock, how the motors are driven (X1 on a
+  sixth step engine; extruders and feeds share engines, the enable
+  line picks the head). A draft printer config and firmware with six
+  engines (fork ad46d90cc) are written and validated offline, not
+  run. Next: first moves on the 2X (owner present, bed empty), one
+  axis at a time.
 - Stock's web status request (what its web page polls) wakes the
   printer from power saving, and stock then warms nozzles and bed.
   Check stock over SSH instead.

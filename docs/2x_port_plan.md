@@ -216,6 +216,21 @@ environment.
    firmware has five: `SMOT_COUNT` and the pin bases must grow); how
    E and C are shared between the heads is to be recorded under
    stock with `regwatch` while the owner jogs and feeds head 1.
+   **Recorded under stock 2026-11-28** (`regwatch`; sindoh
+   `docs/2x.md`): X1 is engine 5 (step 54, dir 55, enable 56); the
+   two extruders share engine 3 and the two cartridge feeds engine
+   4, step and direction pins included, and the enable line picks
+   the head (53 and 96 for head 1, 44 and 50 for head 2). So: fork
+   commit ad46d90cc (six engines; built, files in
+   `1x_files/fw_ad46d90c/`, **not yet run on a printer**, `FORK` not
+   moved yet) and a draft config, `klipper/config/x2/printer.cfg`
+   with `x2_printer.cfg` and `x2_thermistors.cfg`: head 1 is
+   `[stepper_x]`/`[extruder]`/T0, head 2 `[dual_carriage]`/
+   `[extruder1]`/T1; one extruder stepper and one feed stepper
+   without enable pins, four `[output_pin]`s for the enables,
+   switched by T0/T1 with `SYNC_EXTRUDER_MOTION`. The draft passes
+   Klipper's batch mode against the new firmware's dictionary
+   (run in the 1X's Klipper environment). Not run on the 2X.
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.
