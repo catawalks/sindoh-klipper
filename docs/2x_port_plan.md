@@ -279,6 +279,13 @@ environment.
    not settled. `stepper_y` needs `homing_retract_dist: 10`. Open: the
    paper test for Z 0, the click size on this printer, the screen
    app's `SCREEN_WAKE` (not in this config yet).
+   **Z 0 by paper test, same day** (owner; head 1 at 150 C, bed
+   center, after the leveling): the paper dragged at Z -0.065 with
+   `position_endstop` 1.255, so 1.320 below the sensor's trip point;
+   with the 1X's rule (the drag point is Z 0.1) `position_endstop`
+   is **1.420** (`klipper/config/x2/printer.cfg`; stock's database
+   says 1.255). The notches are about 0.6 mm below the print surface
+   on this printer (1X: about 1.2). Not printed with yet.
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.
