@@ -218,8 +218,11 @@ On 11-24 night it runs our stack (started over SSH), idle, not homed.
   sixth step engine; extruders and feeds share engines, the enable
   line picks the head). A draft printer config and firmware with six
   engines (fork ad46d90cc) ran on it the same day: all four axis
-  directions checked and X (both heads), Y and Z homed. Next: the
-  extruder and feed motors, the stations, the macros for two heads.
+  directions checked and X (both heads), Y and Z homed. Bed
+  leveling works as stock does it: both nozzles wiped and scrubbed
+  (both heads at once), three notches with the right head, one with
+  the left (nozzle 2 is 0.019 mm higher). Next: the paper test for
+  Z 0, the extruder and feed motors, tool change, the screen pages.
 - Stock's web status request (what its web page polls) wakes the
   printer from power saving, and stock then warms nozzles and bed.
   Check stock over SSH instead.

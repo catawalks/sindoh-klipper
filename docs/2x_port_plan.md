@@ -261,6 +261,19 @@ environment.
    yet. The scrub path is the 1X's mirrored, not stock's recorded
    one. Not done: the wheels turned and measured again, head 2's
    single touch, the click size on this printer.
+   **Two heads, as stock does it, same day** (`BED_LEVEL`, commit
+   8f59720 on; owner watching; the scrub first run in the air with
+   `NOZZLE_SCRUB Z=10`): both nozzles at 150 C, each wiped on its own
+   flap, both scrubbed at once with the X carriages in MIRROR mode
+   (head 2 at 228 minus head 1's X; never closer than 109 mm), three
+   notches with head 1 and the back one with head 2. After the owner
+   turned the wheels as the first run said: back -0.769, front left
+   -0.891, front right -0.882 (every point's three touches within
+   0.012 mm); **nozzle 2 at -0.788, its tip 0.019 mm higher than
+   nozzle 1's** (stock's stored difference on this printer: 36 steps,
+   0.014 mm). `stepper_y` needs `homing_retract_dist: 10`. Open: the
+   paper test for Z 0, the click size on this printer, the screen
+   app's `SCREEN_WAKE` (not in this config yet).
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.
