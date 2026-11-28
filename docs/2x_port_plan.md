@@ -271,7 +271,12 @@ environment.
    -0.891, front right -0.882 (every point's three touches within
    0.012 mm); **nozzle 2 at -0.788, its tip 0.019 mm higher than
    nozzle 1's** (stock's stored difference on this printer: 36 steps,
-   0.014 mm). `stepper_y` needs `homing_retract_dist: 10`. Open: the
+   0.014 mm). One more click on each wheel, measured again: back
+   -0.769, front left -0.803, front right -0.791: **both front
+   points level with the back (-0.03 and -0.02 mm)**; nozzle 2
+   0.026 mm higher. One click moved a front point about 0.09 mm in
+   this run and about 0.18 mm in the one before: the click size is
+   not settled. `stepper_y` needs `homing_retract_dist: 10`. Open: the
    paper test for Z 0, the click size on this printer, the screen
    app's `SCREEN_WAKE` (not in this config yet).
 6. Homing both heads, then the tool macros and offsets.
