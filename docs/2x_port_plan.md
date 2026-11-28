@@ -286,6 +286,21 @@ environment.
    is **1.420** (`klipper/config/x2/printer.cfg`; stock's database
    says 1.255). The notches are about 0.6 mm below the print surface
    on this printer (1X: about 1.2). Not printed with yet.
+   **A faint whine under our system (owner, 2026-11-28), narrowed
+   down, not solved.** Each fan alone: silent. Each axis motor
+   powered and standing still: only head 1's X (driver 0, step
+   engine 5). On that driver, with the owner listening each time:
+   holding current 31, 10 and 0 of 31 (needs `pdn_disable`, GCONF
+   0x141: with stock's 0x101 on this board IHOLD is ignored and the
+   motors hold at full current) made no difference; stealthChop
+   against spreadCycle made no difference; the step engine is idle
+   while it holds (no edges, registers equal to engine 0's). So not
+   the fans, not the current, not the drive mode, not stray steps.
+   Left: that driver or motor itself, or something loose at the
+   right head (the printer has screws missing). Stock releases the
+   motors when idle, ours holds them for 10 minutes. To compare:
+   listen under stock right after it homes. Driver settings were put
+   back each time (GCONF 0x101, IHOLD_IRUN 0x1f1f).
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.
