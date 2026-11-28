@@ -240,6 +240,17 @@ environment.
    ad46d90cc (the 1X has not run it), the extruder and feed motors,
    moves between the limits, the stations, the 1X's macros for two
    heads, the screen.
+   **Leveling touches, first try 2026-11-28** (`BED_LEVEL` in
+   `x2_printer.cfg`, head 1 at 150 C, no wipe and no scrub): the
+   nozzle contact sensor works and the back notch is where stock's
+   point says, but six touches there read -1.41, -1.50, -1.52, -1.45,
+   -1.34 and -1.22: far outside the 0.05 mm tolerance, so the run
+   stopped at the first point (heater switched off and bed lowered
+   by hand afterwards: a macro that stops on an error leaves the
+   heater on). The nozzle had just been loaded and was not wiped;
+   stock wipes on the flap and scrubs on the bed before it measures.
+   Next: head 1's wipe (from the right, moving left: owner's rule
+   for the flaps) and scrub, then measure again.
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.
