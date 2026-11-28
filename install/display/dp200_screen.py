@@ -254,6 +254,7 @@ BL_OK = 0.05                                      # mm: a screw closer than this
 # Measured 2026-10-28: 1/4 turn clockwise (seen from above) raised the left
 # front corner ~0.2 mm, so ~0.8 mm per turn (M4 would be 0.7) and CW = raise.
 BL_MM_PER_TURN = 0.8
+PID_NAMES = {'extruder': 'nozzle', 'extruder1': 'nozzle 2', 'heater_bed': 'bed'}
 SHAPER_RE = re.compile(r'Recommended shaper_type_([xy]) = (\w+), shaper_freq_\1 = ([\d.]+) Hz')
 
 OBJECTS = ('webhooks', 'print_stats', 'virtual_sdcard', 'display_status', 'extruder', 'extruder1',
@@ -261,7 +262,9 @@ OBJECTS = ('webhooks', 'print_stats', 'virtual_sdcard', 'display_status', 'extru
            'filament_switch_sensor cartridge_lever', 'filament_motion_sensor filament_encoder',
            'dp200_cartridge', 'gcode_macro _DRY', 'gcode_macro BED_CLEAR', 'manual_probe',
            'exclude_object', 'save_variables', 'gcode_macro PRINT_START',
-           'filament_switch_sensor bay', 'filament_switch_sensor extruder_entry')
+           'filament_switch_sensor bay', 'filament_switch_sensor extruder_entry',
+           'filament_switch_sensor bay_head1', 'filament_switch_sensor extruder_entry_head1',
+           'filament_switch_sensor bay_head2', 'filament_switch_sensor extruder_entry_head2')
 
 C_BG = (20, 20, 26)
 C_BAR = (36, 36, 44)
@@ -755,6 +758,7 @@ class UI:
         self.info = None               # SYSTEM -> INFO rows
         self.upd = {}                  # SYSTEM -> UPDATE: versions from Moonraker
         self.fil = {'mode': 'load', 'temp': int(self.settings.get('fil_custom', 220))}
+        self.head = 1                  # two nozzles (2X): the one the pages act on
         self.bed_answered = 0.0        # last BED_CLEAR answer (status lags behind it)
         # bed level page: mode start/probing/result, live points {(col, row): z}
         self.bl = {'rev': 0, 'mode': 'start', 'pts': {}, 'mesh': None, 'xs': None, 'ys': None,
@@ -919,7 +923,7 @@ class UI:
                 post('/printer/gcode/script',
                      {'script': 'PID_CALIBRATE HEATER=%s TARGET=%d' % (heater, t)})
                 self.cal.setdefault('pid_done', []).append(heater)
-            self._bg('Tuning %s (5-10 min)' % ('nozzle' if heater == 'extruder' else 'bed'), run_pid)
+            self._bg('Tuning %s (5-10 min)' % PID_NAMES.get(heater, heater), run_pid)
         elif kind == 'upd_open':                       # SYSTEM -> UPDATE
             self.screen = 'update'
             self._bg('Reading versions', self.upd_status)
@@ -943,9 +947,12 @@ class UI:
             if self.settings.get('fil_custom') != t:
                 self.settings['fil_custom'] = t
                 save_settings(self.settings)
-            self.run(fil_confirm(self.fil['mode'], 'CUSTOM', t))
+            self.run(fil_confirm(self.fil['mode'], 'CUSTOM', t,
+                                 self.head if two_heads(self.st) else None))
         elif kind == 'jog_step':
             self.jog_step = action[1]
+        elif kind == 'head':                           # two nozzles: NOZZLE 1 / NOZZLE 2
+            self.head = action[1]
         elif kind == 'set_timeout':
             self.settings['timeout'] = action[1]
             ok = save_settings(self.settings)
@@ -2084,6 +2091,15 @@ class UI:
         if action is not None:
             self.buttons.append((box, action))
 
+    def head_bar(self, d, top, h=58):
+        """Two nozzles (2X): which head the page's buttons act on. Stock's
+        names: nozzle 1 is the right head, nozzle 2 the left one."""
+        w = (PW - 60 - 20) // 2
+        for i, side in enumerate(('right head', 'left head')):
+            x = 30 + i * (w + 20)
+            self.button(d, (x, top, x + w, top + h), 'NOZZLE %d' % (i + 1), ('head', i + 1),
+                        C_ON if self.head == i + 1 else C_BAR, 22, side)
+
     def grid(self, d, items, top, rows_h=110, cols=2):
         w = (PW - 30 * 2 - 20 * (cols - 1)) // cols
         for i, it in enumerate(items):
@@ -2276,7 +2292,7 @@ class UI:
 
     # page -> page that BACK returns to (None: top level, no BACK)
     PARENT = {'filament': 'home', 'preheat': 'home', 'move': 'home', 'homing': 'move', 'system': 'home',
-              'jog': 'move',
+              'jog': 'move', 'clean': 'move',
               'calibrate': 'move', 'shaper': 'calibrate', 'bedlevel': 'move', 'dryer': 'filament',
               'fil_mat': 'filament', 'fil_custom': 'fil_mat', 'info': 'system', 'update': 'system',
               'pid': 'calibrate', 'objects': 'print',
@@ -2490,7 +2506,17 @@ class UI:
         lever = st.get('filament_switch_sensor cartridge_lever', {})
         enc = st.get('filament_motion_sensor filament_encoder', {})
         d.text((20, 160), 'Filament', font=font(28), fill=C_TXT)
-        if IS_1X:
+        two = two_heads(st)
+        if two:
+            # two nozzles: pick the head (stock: its cartridge selection
+            # page), then LOAD / UNLOAD act on it; its two switches below
+            self.head_bar(d, 196)
+            for i, (name, obj) in enumerate((('Opening port', 'filament_switch_sensor bay_head%d'),
+                                             ('At the extruder', 'filament_switch_sensor extruder_entry_head%d'))):
+                on = st.get(obj % self.head, {}).get('filament_detected')
+                d.text((20, 264 + 28 * i), '%s: %s' % (name, 'filament' if on else 'empty'),
+                       font=font(20), fill=C_TXT if on else C_DIM)
+        elif IS_1X:
             # the two switches on the filament path (config x1_printer.cfg)
             for i, (name, obj) in enumerate((('Opening port', 'filament_switch_sensor bay'),
                                              ('At the extruder', 'filament_switch_sensor extruder_entry'))):
@@ -2515,14 +2541,16 @@ class UI:
                                  ('gcode', 'CARTRIDGE_RELEASE', 'Cartridge release')), C_BTN, 28, 'cartridge'))
         items.append(('DRYER', None if NO_BED else ('screen', 'dryer'), C_BTN, 28,
                       'no heated bed' if NO_BED else 'spool on bed'))
-        self.grid(d, items, top=270, rows_h=96)
+        self.grid(d, items, top=330 if two else 270, rows_h=96)
 
     def page_fil_mat(self, d, st):
         """LOAD or UNLOAD: the filament (sets the nozzle temperature)."""
         mode = self.fil['mode']
-        d.text((20, 160), '%s filament' % mode.capitalize(), font=font(28), fill=C_TXT)
+        head = self.head if two_heads(st) else None
+        d.text((20, 160), '%s filament' % mode.capitalize() if head is None else
+               '%s: nozzle %d' % (mode.capitalize(), head), font=font(28), fill=C_TXT)
         d.text((20, 200), 'Pick the filament (sets the nozzle):', font=font(20), fill=C_DIM)
-        items = [(name, fil_confirm(mode, name, t), C_BTN, 30, '%d °C' % t)
+        items = [(name, fil_confirm(mode, name, t, head), C_BTN, 30, '%d °C' % t)
                  for name, t in FIL_PRESETS]
         items.append(('CUSTOM', ('screen', 'fil_custom'), C_BTN, 30, 'other filament'))
         self.grid(d, items, top=240, rows_h=96)
@@ -2564,7 +2592,7 @@ class UI:
         # that. Macros that do not (the DP200's, so far) get the guessed list.
         msg = (st.get('display_status') or {}).get('message')
         if msg:
-            e = st['extruder']
+            e = st['extruder1'] if 'HEAD=2' in r['script'] and two_heads(st) else st['extruder']
             d.text((20, 250), 'Now:', font=font(20), fill=C_DIM)
             for i, l in enumerate(wrap(d, msg, font(28), PW - 40)[:3]):
                 d.text((20, 282 + i * 38), l, font=font(28), fill=C_WARN)
@@ -2756,12 +2784,14 @@ class UI:
             lower = ('confirm', 'Lower the bed to Z%d?' % LOWER_BED_Z,
                      ('gcode', '_SINDOH_ENSURE_HOMED\nG90\nG1 Z%d F600' % LOWER_BED_Z, 'Lower bed'))
         no = 'not while paused'
+        two = two_heads(st)
         items = [
             ('HOME', ('screen', 'homing'), C_BTN, 30, 'all / X / Y / Z'),
             ('JOG', ('screen', 'jog'), C_BTN, 30, 'X / Y / Z'),
             ('LOWER BED', lower, C_BTN, 30, None if lower or not paused else
              ('already low' if homed == 'xyz' else no)),
             ('BED FORWARD', ('gcode', 'BED_FORWARD', 'Bed forward'), C_BTN, 28),
+            ('CLEAN', ('screen', 'clean'), C_BTN, 30, 'nozzle 1 / 2') if two else
             ('CLEAN', ('confirm', 'Heat, purge and wipe the nozzle?',
                        ('gcode', 'CLEAN_NOZZLE', 'Clean nozzle')), C_BTN, 30, 'nozzle'),
             ('EMPTY BIN', ('confirm', ('Lower the bed and move the head aside, to take out the purge bin?' if IS_1X else
@@ -2770,7 +2800,10 @@ class UI:
              C_FULL if n >= BIN_THRESHOLD else C_BTN, 28, '%d / %d purges' % (n, BIN_THRESHOLD)),
             ('BED LEVEL', ('screen', 'bedlevel'), C_BTN, 28, 'probe + screws'),
             ('CALIBRATE', ('screen', 'calibrate'), C_BTN, 28, 'Z, probe, PID'),
-            ('MOTORS OFF', ('gcode', 'M84', 'Motors off')),
+            # (a config with shared extruder motors has its own: it also
+            # frees the enable lines Klipper does not know as motors)
+            ('MOTORS OFF', ('gcode', 'MOTORS_OFF' if self.cmds and 'MOTORS_OFF' in self.cmds else 'M84',
+                            'Motors off')),
         ]
         if paused:
             for k in (0, 1, 3, 6, 7, 8):   # HOME, JOG, BED FORWARD, BED LEVEL, CALIBRATE, MOTORS OFF
@@ -2780,6 +2813,16 @@ class UI:
             if homed != 'xyz':                          # anything else would home first
                 items = [(it[0], None, C_BAR, 28, no, C_DIM) for it in items]
         self.grid(d, items, top=232, rows_h=78)       # five rows
+
+    def page_clean(self, d, st):
+        """Two nozzles (2X): which one to clean (stock asks the same)."""
+        d.text((20, 160), 'Clean a nozzle', font=font(28), fill=C_TXT)
+        d.text((20, 200), 'Heats it, purges into its bin, wipes it.', font=font(20), fill=C_DIM)
+        items = [('NOZZLE %d' % n,
+                  ('confirm', 'Heat, purge and wipe nozzle %d (the %s head)?' % (n, side),
+                   ('gcode', 'CLEAN_NOZZLE HEAD=%d' % n, 'Clean nozzle %d' % n)),
+                  C_BTN, 30, side + ' head') for n, side in ((1, 'right'), (2, 'left'))]
+        self.grid(d, items, top=250)
 
     def bl_view(self, d, top, w, live):
         """Top-down plate (back at the top, door at the bottom) with the 16
@@ -2876,6 +2919,11 @@ class UI:
                 d.ellipse((32, y + 9, 52, y + 29), fill=col)
                 d.text((64, y + 7), '%s: %s' % (name, msg), font=font(20), fill=C_TXT)
                 y += 44
+            if two_heads(st) and res.get('h2'):
+                # the bed rises to the nozzle: a lower touch = that tip sits higher
+                dz = res['h2'] - res['back']
+                d.text((20, y), 'Nozzle 2 tip: %.3f mm %s than nozzle 1' %
+                       (abs(dz), 'lower' if dz > 0 else 'higher'), font=font(18), fill=C_DIM)
             self.button(d, (30, 632, 230, 708), 'MEASURE', ('confirm', q, ('lv_run', False)), C_ON, 28, 'again')
             self.button(d, (250, 632, 450, 708), 'MEASURE', ('confirm', q, ('lv_run', True)), C_BTN, 28, 'scrub first')
             return
@@ -3061,13 +3109,15 @@ class UI:
             d.text((20, 200 + i * 26), l, font=font(19), fill=C_DIM)
         printing = st['print_stats']['state'] in ('printing', 'paused')
         items = []
-        for name, heater, t in (('NOZZLE', 'extruder', 210),) + (() if NO_BED else (('BED', 'heater_bed', 60),)):
+        nozzles = ((('NOZZLE 1', 'extruder', 210), ('NOZZLE 2', 'extruder1', 210)) if two_heads(st)
+                   else (('NOZZLE', 'extruder', 210),))
+        for name, heater, t in nozzles + (() if NO_BED else (('BED', 'heater_bed', 60),)):
             act = ('confirm', 'Heat the %s to %d°C and tune it? About 5-10 minutes; stay nearby.'
                    % (name.lower(), t), ('pid_run', heater, t))
             items.append((name, None if printing else act, C_BTN, 30, '%d°C' % t))
         self.grid(d, items, top=300)
         if self.cal.get('pid_done'):
-            names = ['nozzle' if h == 'extruder' else 'bed' for h in self.cal['pid_done']]
+            names = [PID_NAMES.get(h, h) for h in self.cal['pid_done']]
             d.text((20, 430), 'Tuned: %s. SAVE to keep it.' % ', '.join(names),
                    font=font(20), fill=C_ON)
             self.button(d, (30, 470, PW - 30, 560), 'SAVE',
@@ -3145,29 +3195,41 @@ class UI:
         pos = (th.get('position') or [0, 0, 0])[:3]
         step = getattr(self, 'jog_step', 1)
         d.text((20, 160), 'Jog', font=font(28), fill=C_TXT)
+        # Two nozzles (2X): X moves the picked head. Klipper reports the
+        # active head's X only: the other one's is not shown.
+        two = two_heads(st)
+        idle = two and self.head != active_head(st)
         for i, a in enumerate('XYZ'):
             ok = a.lower() in homed
-            d.text((20 + i * 150, 204), '%s %s' % (a, ('%.1f' % pos[i]) if ok else 'not homed'),
+            val = '--' if a == 'X' and idle else '%.1f' % pos[i]
+            d.text((20 + i * 150, 204), '%s %s' % (a, val if ok else ('--' if two else 'not homed')),
                    font=font(22), fill=C_TXT if ok else C_WARN)
+        top = 236
+        if two:
+            self.head_bar(d, top, 52)
+            top += 62
+        else:
+            top += 14
         w = (PW - 30 * 2 - 12 * 3) // 4
         for i, v in enumerate(self.JOG_STEPS):
             x = 30 + i * (w + 12)
-            self.button(d, (x, 250, x + w, 320), '%g' % v, ('jog_step', v),
+            self.button(d, (x, top, x + w, top + (60 if two else 70)), '%g' % v, ('jog_step', v),
                         C_ON if v == step else C_BTN, 26, 'mm')
         items = []
         for a in 'XYZ':
             for sign, word in ((-1, '-'), (1, '+')):
-                act = ('gcode', 'JOG AXIS=%s D=%g' % (a, sign * step), 'Jog %s' % a)                     if a.lower() in homed else None
+                head = ' HEAD=%d' % self.head if two and a == 'X' else ''
+                act = ('gcode', 'JOG AXIS=%s D=%g%s' % (a, sign * step, head), 'Jog %s' % a)                     if a.lower() in homed else None
                 items.append(('%s %s' % (a, word), act, C_BTN if act else C_BAR, 34,
                               ('%s%g mm' % ('+' if sign > 0 else '-', step)) if act else 'home it first',
                               C_TXT if act else C_DIM))
-        self.grid(d, items, top=340, rows_h=96)
+        self.grid(d, items, top=372 if two else 340, rows_h=86 if two else 96)
 
     def jog_key(self):
         """What the JOG page shows that the other pages do not (redraw key)."""
         if self.screen != 'jog' or not self.st:
             return None
-        return (getattr(self, 'jog_step', 1),
+        return (getattr(self, 'jog_step', 1), self.head,
                 tuple(round(v, 1) for v in (self.st['toolhead'].get('position') or [])[:3]))
 
     def page_system(self, d, st):
@@ -3508,6 +3570,14 @@ def sindoh_stick(disk):
             continue
     return False
 
+def two_heads(st):
+    """Two nozzles (2X): Klipper has a second extruder."""
+    return 'temperature' in ((st or {}).get('extruder1') or {})
+
+def active_head(st):
+    """1 or 2: the head Klipper's active extruder belongs to."""
+    return 2 if ((st or {}).get('toolhead') or {}).get('extruder') == 'extruder1' else 1
+
 def with_bed_check(question, act, st):
     """A confirm for a command that homes first while the printer isn't
     homed: ask about the bed in the same question, and send BED_CLEAR with
@@ -3524,8 +3594,9 @@ def with_bed_check(question, act, st):
 def bin_count(st):
     """Purges since the bin was last emptied (save_variables bin_count)."""
     v = ((st or {}).get('save_variables') or {}).get('variables') or {}
+    # two heads (2X): a bin and a count each; the fuller one is shown
     try:
-        return int(v.get('bin_count', 0))
+        return max(int(v.get(k, 0)) for k in ('bin_count', 'bin_count_h1', 'bin_count_h2'))
     except (TypeError, ValueError):
         return 0
 
@@ -3640,12 +3711,14 @@ def fil_error_kind(msg):
     m = msg.lower()
     return 'path' if any(w in m for w in FIL_PATH_WORDS) else 'other'
 
-def fil_confirm(mode, name, t):
-    """The confirm action for LOAD/UNLOAD of filament `name` at t C."""
+def fil_confirm(mode, name, t, head=None):
+    """The confirm action for LOAD/UNLOAD of filament `name` at t C
+    (head: 1 or 2 on a printer with two nozzles)."""
     macro = 'LOAD_FILAMENT' if mode == 'load' else 'UNLOAD_FILAMENT'
-    arg = 'TEMP=%d' % t
+    arg = 'TEMP=%d' % t if head is None else 'HEAD=%d TEMP=%d' % (head, t)
     what = name if name != 'CUSTOM' else 'filament'
-    return ('confirm', 'Heat the nozzle to %d°C and %s %s?' % (t, mode.upper(), what),
+    noz = 'the nozzle' if head is None else 'nozzle %d' % head
+    return ('confirm', 'Heat %s to %d°C and %s %s?' % (noz, t, mode.upper(), what),
             ('gcode', '%s %s' % (macro, arg), '%s %s' % (mode.capitalize(), what), 'fil'))
 
 def fmt_timeout(s):
@@ -3671,6 +3744,11 @@ def view_key(ui):
     prog = st.get('display_status', {}).get('progress') or st.get('virtual_sdcard', {}).get('progress', 0)
     return (st['webhooks']['state'], st['webhooks'].get('state_message'), ps['state'], ps.get('filename'),
             round(e['temperature']), e['target'], round(b['temperature']), b['target'],
+            round((st.get('extruder1') or {}).get('temperature') or 0),
+            (st.get('extruder1') or {}).get('target'), ui.head,
+            (st.get('toolhead') or {}).get('extruder'),
+            tuple(st.get('filament_switch_sensor %s_head%d' % (k, n), {}).get('filament_detected')
+                  for k in ('bay', 'extruder_entry') for n in (1, 2)),
             int(prog * 100), int(ps.get('print_duration', 0) // 60),
             st.get('output_pin lamp', {}).get('value'), st['toolhead'].get('homed_axes'),
             st['gcode_move']['homing_origin'][2],

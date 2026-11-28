@@ -11,6 +11,9 @@ import dp200_screen as S
 
 sent = []
 S.post = lambda path, body=None: sent.append((path, (body or {}).get('script')))
+# the STOP button sends on its own connection (not through post): never let
+# a test reach the printer with it (it stopped an idle 1X on 2026-11-28)
+S.UI.emergency_stop = lambda self: sent.append(('/printer/emergency_stop', None))
 
 def raw_for(u, v):
     ry = (u - S.CAL_U[1]) / S.CAL_U[0]

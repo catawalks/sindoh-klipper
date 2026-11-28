@@ -226,7 +226,10 @@ On 11-24 night it runs our stack (started over SSH), idle, not homed.
   offsets), load, unload and cleaning per head are written and ran
   dry, cold and in the air; nothing that feeds filament has run
   (the extruder and feed motors have not turned under Klipper).
-  Next: a load with filament, the print macros for two heads.
+  The touch screen has the two-nozzle pages (pick a nozzle for
+  filament, clean, jog and PID), and Z homing asks for an empty bed
+  as on the 1X. Next: a load with filament, the print macros for
+  two heads.
 - Stock's web status request (what its web page polls) wakes the
   printer from power saving, and stock then warms nozzles and bed.
   Check stock over SSH instead.

@@ -41,6 +41,9 @@ def post(path, body=None):
                                          io.BytesIO(json.dumps({'error': {'message': msg}}).encode()))
     return {'result': 'ok'}
 S.post = post
+# the STOP button sends on its own connection (not through post): never let
+# a test reach the printer with it
+S.UI.emergency_stop = lambda self: sent.append(('/printer/emergency_stop', None))
 gstore = []                               # Moonraker's G-code log: {'message', 'time'}
 def get(path):
     if path.startswith('/server/gcode_store'):

@@ -116,7 +116,21 @@ GPIO 130 there, its header shows both nozzles when Klipper has an
 `extruder1`, and PREHEAT then offers NOZZLE 1 / NOZZLE 2 / BOTH
 (`M104 T0`/`T1`).
 
-To do, once a 2X config exists (stock's pages show what is needed:
+**Two-nozzle pages, 2026-11-28** (rendered on the 2X from a side
+copy, then installed there; no button pressed on the panel yet): a
+NOZZLE 1 (right head) / NOZZLE 2 (left head) pick on FILAMENT (its
+two switches shown, LOAD and UNLOAD go to that head) and on JOG (X
+moves that head); MOVE -> CLEAN asks which nozzle; PID TUNE offers
+both nozzles; the bed level result says how nozzle 2's tip stands
+against nozzle 1's; the purge count is the fuller bin's; MOTORS OFF
+runs the config's `MOTORS_OFF`. For the screen's buttons the 2X
+config got the bed-empty question for Z homing (`BED_CLEAR`, as on
+the 1X: **Z no longer homes without it**), `BED_FORWARD` and
+`EMPTY_BIN`. Still greyed on the 2X ("not set up yet"): UNLOCK
+(cartridge latch) and DRYER. Still to do: both cartridges on the
+print page, the nozzle XY calibration pages, Z offset per nozzle.
+
+Earlier list (stock's pages show what is needed:
 the 1X's stock screen is the 2X's with these parts commented out):
 
 - nozzle 1 / nozzle 2 selector on JOG (which head moves), CLEAN and
