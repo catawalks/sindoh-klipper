@@ -251,6 +251,16 @@ environment.
    stock wipes on the flap and scrubs on the bed before it measures.
    Next: head 1's wipe (from the right, moving left: owner's rule
    for the flaps) and scrub, then measure again.
+   **With wipe and scrub, same day** (`PARK_HEAD1`, `WIPE_HEAD1`,
+   `NOZZLE_SCRUB`; owner watching, the wipe looked right): the run
+   completed. Back notch -0.734, -0.738, -0.740; front left -0.945,
+   -0.923, -0.907; front right -1.712, -1.339 (rejected), then
+   -1.220, -1.203, -1.188. Report: front left 0.19 mm and front
+   right 0.47 mm lower than the back. The back notch reads about
+   0.46 mm higher than the 1X's (-1.2): Z 0 here is not measured
+   yet. The scrub path is the 1X's mirrored, not stock's recorded
+   one. Not done: the wheels turned and measured again, head 2's
+   single touch, the click size on this printer.
 6. Homing both heads, then the tool macros and offsets.
 7. Screen pages for the second head.
 8. Decide between the storage options above.
