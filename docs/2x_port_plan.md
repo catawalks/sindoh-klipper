@@ -301,6 +301,25 @@ environment.
    motors when idle, ours holds them for 10 minutes. To compare:
    listen under stock right after it homes. Driver settings were put
    back each time (GCONF 0x101, IHOLD_IRUN 0x1f1f).
-6. Homing both heads, then the tool macros and offsets.
+6. **Tool change, load, unload and cleaning macros, 2026-11-28**
+   (`x2_printer.cfg`): `T0`/`T1` (`TOOL_CHANGE`) after stock's
+   sequence (bed down 5 mm, the leaving head to its wall, enable
+   lines and heater switched, the new head primed and wiped at its
+   own station during a print, bed back), head 2's offsets
+   (`SECOND_NOZZLE_OFFSET X= Y= Z=`, kept in `x2_variables.cfg`,
+   added while head 2 is active), `LOAD_FILAMENT` and
+   `UNLOAD_FILAMENT HEAD=1|2` (the 1X's routines; head 1's lengths
+   from the stock recording, head 2's the 1X's), `CLEAN_NOZZLE
+   HEAD=`, a bin count per head, `JOG ... HEAD=`. **Dry run the same
+   day, cold and in the air, owner at the printer:** tool changes
+   both ways with the wipe, the offsets on and off, wipe-only
+   cleaning of each head, jog per head: all as intended. Not run:
+   anything that feeds filament (load, unload, prime, purge), and a
+   change during a print. Open: head 2's two filament pick-ups (no
+   jam check there yet), stock's 2 mm "injection" after the prime,
+   the sign of the X and Y offsets against stock's calibration
+   pattern, `PRINT_START`/`PRINT_END`/`PAUSE`/`RESUME` for two heads
+   (`PRINT_START` must run `_TOOL_RESET`), stock's rule of homing
+   the head that is off its sensor first.
 7. Screen pages for the second head.
 8. Decide between the storage options above.

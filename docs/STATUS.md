@@ -221,8 +221,12 @@ On 11-24 night it runs our stack (started over SSH), idle, not homed.
   directions checked and X (both heads), Y and Z homed. Bed
   leveling works as stock does it: both nozzles wiped and scrubbed
   (both heads at once), three notches with the right head, one with
-  the left (nozzle 2 is 0.019 mm higher). Next: the paper test for
-  Z 0, the extruder and feed motors, tool change, the screen pages.
+  the left (nozzle 2 is 0.019 mm higher). Z 0 is set by a paper
+  test. Tool change (`T0`/`T1` with parking, wipe and head 2's
+  offsets), load, unload and cleaning per head are written and ran
+  dry, cold and in the air; nothing that feeds filament has run
+  (the extruder and feed motors have not turned under Klipper).
+  Next: a load with filament, the print macros for two heads.
 - Stock's web status request (what its web page polls) wakes the
   printer from power saving, and stock then warms nozzles and bed.
   Check stock over SSH instead.
