@@ -80,11 +80,15 @@ start)
     # owner's: kept once it is there, SAVE_CONFIG writes into it) and the
     # two includes, replaced at every start. Any other CONFIG is a test
     # config and replaces printer.cfg.
-    [ "$BOARD" = 1X_r1 ] && for f in x1_printer.cfg x1_macros.cfg; do [ -f $ST/$f ] && cp $ST/$f $C/; done
-    if [ "$CFG" = printer.cfg ] && grep -q "include x1_printer.cfg" $C/printer.cfg 2>/dev/null; then
+    # 2X: the same three-file layout with x2_ names; its owner's file is
+    # started as "x2_user_printer.cfg" (klipper/config/x2/printer.cfg).
+    if [ "$BOARD" = 1X_r1 ]; then INC=x1_printer.cfg; OWN=printer.cfg; INCS="x1_printer.cfg x1_macros.cfg"
+    else INC=x2_printer.cfg; OWN=x2_user_printer.cfg; INCS="x2_printer.cfg x2_thermistors.cfg"; fi
+    for f in $INCS; do [ -f $ST/$f ] && cp $ST/$f $C/; done
+    if [ "$CFG" = $OWN ] && grep -q "include $INC" $C/printer.cfg 2>/dev/null; then
         echo "x1_stage4: keeping the printer.cfg already there"
     else
-        [ -f $C/printer.cfg ] && grep -q "include x1_printer.cfg" $C/printer.cfg && cp $C/printer.cfg $C/printer.cfg.kept
+        [ -f $C/printer.cfg ] && grep -q "include $INC" $C/printer.cfg && cp $C/printer.cfg $C/printer.cfg.kept
         cp $ST/$CFG $C/printer.cfg
     fi
     # Motor drivers: set up by the stock program at boot (look only), or
