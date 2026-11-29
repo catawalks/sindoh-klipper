@@ -211,22 +211,55 @@ Checked 2026-11-29 against
 | Cartridge latch | command probe (command 42) |
 | Lamp, beeper | motion program's PWM table |
 | Driver set-up (TMC registers) | motion program (blind run) |
-| **Filament motion pick-ups, GPIO 65 and 67** | **half found:** see below |
-| **Second bed sensor input (`adc3`)** | **not found yet** (the bed's control reacts to input 2 only) |
-| Direction of each axis on the machine (which way is left, front, up) | not in the firmware as such: the direction bit per move is, the physical side is not |
-| Fan rules (which fan with which heater, the power supply fan rule) | motion program, not read in full yet |
+| **Filament motion pick-ups, GPIO 65 and 67** | **not found yet** |
+| Second bed sensor input (`adc3`) | stock does not use it: nothing to find |
+| Step and direction pads of each stepper block | device tree pin groups with the pad table from `pinconf.sh` |
+| Temperature limits, PID values | command probe (error lines), motion program and database |
+| Which side is which | rule (owner, 2026-11-29): X 0, Y 0 is the front left corner, as on every Sindoh model seen so far |
+| Fan rules | motion program: the fan numbers and the timed switch-offs are read; delays and switch-on conditions not yet |
 
-Filament motion pick-ups (2026-11-29): the 1X device tree's
-`pinmux_sensor_pins` group gives the sensor block six pads, at pin-mux
-offsets 0x18c, 0x190, 0x194 and 0x310, 0x314, 0x318. The three pick-up
-lines we know (1X 65 and 67, 2X head 1 on 66) are 65, 66, 67, which
-is the first three offsets if the offset-to-GPIO shift there is 34
-(offset / 4 - 34). But the shift is not one number for the whole
-chip: the stepper groups give offset / 4 = GPIO for 36 to 41 and
-offset / 4 - 8 for 162 to 172. The table behind that (the SoC's pad
-list, or the kernel's pin controller) has not been found, so for a
-new model the pick-ups' pads are still "Unknown". The 2X's bay
-pick-up on GPIO 186 is not explained by this group at all.
+**The pin-mux offset to GPIO table** is in stock's own
+`/app/pinconf.sh` (`gettargetaddr`, read 2026-11-29): GPIO number =
+(group letter - A) x 32 + pin; pin-mux offset = GPIO x 4, plus 32 for
+GPIO above 109, plus another 24 for GPIO above 192. With it the 1X
+device tree's pin groups read as: stepper block 0 = GPIO 162 to 167,
+block 1 = 168 to 173, block 2 = 36 to 41 (each: two step and
+direction pads, then the driver's three lines, which are the groups
+the start-up probe showed), and the sensor group = GPIO 99, 100, 101
+and 188 to 190. GPIO 99 is the X home input. An earlier version of
+this page guessed that the sensor group was the filament motion
+pick-ups: wrong.
+
+**Filament motion pick-ups (GPIO 65 and 67 on the 1X): still not
+found** in the firmware. The status command does not read them, and
+the load command waits on the feed's stepper block, not on a GPIO.
+
+**The second bed input (`adc3`): stock does not use it.** With the
+bed heating in the emulator, no reading on input 3 (or 5 to 8)
+changes anything; only input 2 does. Our `bed_b` sensor is an extra,
+not something an intake has to find.
+
+**Limits of the IO program** (1X, from its own error lines when the
+inputs are driven out of range): nozzle Err301 below 0 C, Err304
+above 280 C, Err305 above 297 C; bed Err351 below -35 C, Err354 above
+120 C, Err355 above 123 C. The control values (PWM minimum and
+maximum, P and I gain) are sent by the motion program from the
+database (`mech_ExtPWMParamCntl`, `mech_BedPWMParamCntl`; program
+defaults 0, 1000, 18, 280 for the nozzle and 0, 1000, 80, 40 for the
+bed).
+
+**Fans by number** (1X and 2X programs, from the fan function and the
+one-second thread's messages): 0 and 1 the nozzle (hot end) fans,
+switched as GPIO lines; 4 and 5 the cooling (part) fans, with a
+minimum of 8 %; 8 and 9 the main (exhaust) fans, 8 by PWM and 9 as a
+line; 11 the power supply fan; 12 a line used by the factory test
+only; 13 the control fan. The one-second thread runs a list of timed
+switch-offs, each done only while both nozzle targets are 0: main
+fans, nozzle fans, preheat, lamp, Y and Z holding torque, cooling
+fans, and a sleep mode that stops 8, 9, 11 and 13. A nozzle target of
+190 C or more outside a print switches that head's cooling fan to
+100 %. The delays and the switch-on conditions in the main thread
+are not read yet.
 
 FM command numbers and who sends them come out of
 `intake_test_1x/scripts/args.py ENGINE.elf upc_start upc_start_new`

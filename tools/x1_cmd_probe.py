@@ -35,6 +35,7 @@ options:
   --block=0xac80      DTCM offset of the command block (IO: 0xa8a0)
   --tick=N            after each command run the timer interrupt N times
   --clock=HZ          stepper block clock for the pulses/s figure (default 200e6; see the docs)
+  --adc-set=N=V,...   value ADC input N returns (overrides --adc-level for that input)
   --adc-level=V       value every ADC result register returns (default 0x3c0: about 39 C in the 1X's tables)
   --sum=0xa728        DTCM offset of the preloaded tables' checksum
   --layout=FILE       preload layout: lines "OFFSET SYMBOL SIZE [SYMBOL_OFFSET]"
@@ -47,6 +48,7 @@ options:
                       bit set and each single bit clear, from a clean state every time,
                       and print the bits whose value changes what the command does
   --busy              stepper blocks never report "done" (shows where a command waits)
+  --reads             list every register a command reads, not only the ones it polls
   -v                  print every register write
 """
 import sys, struct, io, collections
@@ -122,6 +124,8 @@ uc.mem_write(0x04000000, bytes(tb))
 mem = {}
 PEND = {}
 adc = {}
+for _kv in filter(None, opts.get('--adc-set', '').split(',')):
+    adc[int(_kv.split('=')[0], 0)] = int(_kv.split('=')[1], 0)
 SEL = [0]                                # low byte of the last ADC instruction written: the input
 log = []
 reads = collections.Counter()
@@ -262,6 +266,8 @@ def run(cmd, fields, ticks=None):
             # each start is one stretch at a constant rate: rate = clock / (2 * period * divider),
             # lasting pulses / rate. A ramp is a run of stretches with changing rates.
             st = [(CLOCK / (2.0 * p * max(dv, 1)), e / 2.0) for p, e, m, dv in segs if p]
+            if not st:
+                st = [(0.0, sum(e for p, e, m, dv in segs) / 2.0)]   # started with no period set
             rates = [r for r, n in st]
             pulses = sum(n for r, n in st)
             line = ('stepper block %d moves: %d starts, %d pulses in all, direction bit %d, pulses/s %.0f at '
@@ -270,8 +276,8 @@ def run(cmd, fields, ticks=None):
             if len(st) > 2 and max(rates) > rates[0]:
                 top = rates.index(max(rates))
                 last = len(rates) - 1 - rates[::-1].index(max(rates))
-                t_up = sum(n / r for r, n in st[:top])
-                t_dn = sum(n / r for r, n in st[last + 1:])
+                t_up = sum(n / r for r, n in st[:top] if r)
+                t_dn = sum(n / r for r, n in st[last + 1:] if r)
                 n_up = sum(n for r, n in st[:top])
                 n_dn = sum(n for r, n in st[last + 1:])
                 line += ('; ramp up %.0f pulses in %.3f s = %.0f pulses/s2'
@@ -282,8 +288,8 @@ def run(cmd, fields, ticks=None):
             out.append(line)
         out.append('stepper block %d: %d writes; last values %s'
                    % (n, len(ws), ' '.join('+%#x=%#x' % kv for kv in d.items())))
-    polled = [(a, n) for a, n in reads.most_common(6)
-              if n > 2 and a not in PEND and a != 0xd4030014]
+    polled = [(a, n) for a, n in reads.most_common(40 if '--reads' in opts else 6)
+              if (n > 2 or '--reads' in opts) and a not in PEND and a != 0xd4030014]
     return out, polled, stopped, bytes(uart).decode('ascii', 'replace')
 
 

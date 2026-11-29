@@ -254,12 +254,11 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     the owner. Enable lines 77 and 41: not used by the 2X's
     program, leave out.
 68. **Intake tools, what no tool finds yet** (from the 1X coverage
-    table in docs/model_intake_results.md): the pin-mux offset to
-    GPIO table of the 88PA6270 (three shifts seen: 0, 8, 34), which
-    would give the filament motion pick-ups' pads (65 and 67 on the
-    1X) and every device tree pin group; the second bed
-    sensor input (`adc3`), the fan rules read in full, the IO
-    program's PID parameters and limits. Then the DP200 through the
+    table in docs/model_intake_results.md): the filament motion
+    pick-ups' inputs (65 and 67 on the 1X; the pad table itself was
+    found in stock's `pinconf.sh` 2026-11-29); the fan delays and
+    switch-on conditions. Done 2026-11-29: `adc3` (stock
+    does not use it), limits and PID values, fan numbers. Then the DP200 through the
     same procedure with its own tools, then a fresh blind session
     on the 1X for the full validation (owner 2026-11-29), before
     any new model.

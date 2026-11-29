@@ -273,6 +273,13 @@ scripts, and anything else that watches the stock programs. `S`
   module) against the known layouts (sindoh `docs/`, the stepper
   block sections of the model pages; in a blind test: report the
   layout, the comparison is made afterward). `K`
+- **Pin groups to GPIO numbers:** the device tree's `pinmux_*_pins`
+  groups list pin-mux offsets. Stock's `pinconf.sh` holds the rule
+  from GPIO number to offset (`gettargetaddr`: the letter and number
+  of a pad, the offset, and the two steps in it); read it there for
+  this model and turn every group into GPIO numbers. That gives the
+  step and direction pads of each stepper block and the pads of the
+  sensor, PWM and ADC groups. `S` `T`
 - Sheet: memory map table, register layout, what differs from the
   sibling. This decides which of our firmware builds fits.
 
@@ -340,6 +347,11 @@ scripts, and anything else that watches the stock programs. `S`
   - `--adc`: with a target set, one ADC input at a time is made to
     read "too hot" or "open"; the input that changes a heater's PWM
     writes is that heater's sensor.
+  - Temperature limits: drive every input out of range
+    (`--adc-level` low and high, `--tick=60`) with a target set; the
+    program prints an error number with the reading and the limit.
+  - A sensor input that changes nothing when it reads wrong is one
+    stock does not use (`--adc-set`).
   - The IO program does its control in interrupts of its own; the
     probe runs them after a command (`--tick`). It needs a sane
     reading on the ADC inputs or the program ends in a temperature
@@ -519,7 +531,11 @@ distance or target, command number, what it waits for, source).
 - Homing: order of axes, per axis the back-off, seek and second
   approach, speeds, where it ends; with two heads, which goes first.
 - Limits and the frame: travel per axis, origin, where 0 is against
-  the bed.
+  the bed. **Which side is which is a rule, not a reading** (owner,
+  2026-11-29): X 0, Y 0 is the front left corner, the industry's
+  convention, on every Sindoh model. Tag it `I` with that rule; a
+  sign that contradicts it in the routines is a finding to report,
+  not a reason to drop the rule.
 - Parking and the stations: where each head waits, how it reaches its
   bin and wiper and from which side.
 - Nozzle cleaning and wipe; the bin's purge count and "empty bin".
@@ -684,11 +700,12 @@ on the printer we compare with.
   program's fan and heater PWM channels and each heater's ADC input;
   home sensors and status inputs; motor currents, solenoid and clutch
   outputs; speeds of any move. Open:
-  - the IO program's PID parameters and error limits;
+  - the filament motion pick-ups (encoder inputs): no tool finds
+    them yet;
+  - fan delays and switch-on conditions (the timed switch-offs and
+    the fan numbers are read);
   - the 2.1 % between the probe's speeds and the measured ones, and
     the ramp figures against the measured fit (results page);
-  - the filament motion pick-ups (encoder inputs) and a second sensor
-    on one heater: no tool finds their inputs yet;
   - the bit-to-pad rule of the UPC input register is fitted to known
     sensors (results page), not read from the SoC's documentation or
     the device tree;
