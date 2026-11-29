@@ -204,6 +204,34 @@ shipped config or the slicer profiles.
 
 ## Agent (no owner needed)
 
+Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
+[docs/model_intake.md](docs/model_intake.md)):
+59. **Command probe for the 88PA6270 core programs:** load the real
+    parameter table (from the database defaults in the motion
+    program), send each command the motion program sends, log the
+    register writes. Test: it must give the 1X's pins, which we know.
+    Without it an intake has no pins for a model with new core
+    programs (the 7X's are new).
+60. **Move the blind run's readers into `tools/`** (`calls.py`,
+    `dbcalls.py`, `dblookup.py`, `fdt.py`, `untar.py`, `cutsym.py`;
+    local in `intake_test_1x/scripts/`), without the hard-coded module
+    path, and install `pyelftools`, `capstone`, `unicorn` where
+    `python -I` finds them.
+61. **Database lookup reader** for all models, from the blind run's
+    338-pair list; test against the four databases we hold.
+62. **Look at two differences the blind run showed on the 1X:** Y
+    (stock's sensor trip at 5.31 mm, then a 5.5 mm move; our
+    `position_endstop` 5.5) and Z (trip 3.1 mm above stock's zero and
+    6.9 mm down; we measured about 1.5 mm and 7.24 mm). Reading only;
+    any change to the config is the owner's call.
+63. **Fuse rule on 6270 machines:** stock's `run.sh` and `update.sh`
+    write the SoC's fuses when `/proc/cpuinfo` does not show four
+    processors. Check our 1X and 2X start scripts and any future
+    6270 kernel plan against it (never a stock start with another
+    count); write it into sindoh `docs/1x.md`.
+64. **Blind run on the 2X** once 59 to 61 are in (owner's order: 1X
+    first, then the 2X).
+
 Input shaper sensor (the system behind the accelerometer):
 19. **Make the sensor setup part of the install:**
     - A stable name for the board's port: after a replug with Klipper

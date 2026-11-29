@@ -398,9 +398,23 @@ tables with 290 columns are in all four) to build and test the lookup
 with. Not built yet beyond the 1X's motor currents
 (`install/x1/x1_machine_cfg.sh`).
 
-**Next:** the blind test with a fresh session, the 1X first (the model
-we know best, so a difference points at the procedure), then the 2X
-(does it find what we are missing, does it agree with what we have);
-every miss becomes a change to the procedure. Then the database
-lookup as one reader for all models, then the 7X. The 30X stays out:
-its firmware key is unknown.
+**First blind run (1X, 2026-11-29):** a fresh session with the 2019
+package only. Right, to the digit, where the motion program holds the
+answer: steps per mm, X home and limits, the parked head in its
+sensor's zone, driver set-up, model IDs, storage, boot chain, guards,
+and a database lookup of 338 table and column pairs. It also found
+two things we did not have: where stock creates the database defaults
+(the motion program, `--run-initialize-db`), and that stock's
+`run.sh` and `update.sh` write the SoC's fuses when the processor
+count is not four. **Missing: every motor, sensor, heater and fan
+pin, and all speeds.** Those are in the two core programs' commands,
+and we can only run their start-up. The 1X's and 2X's pins came from
+the machines and from the 2X's core programs matching the 1X's; the
+7X's core programs are different ones (checked by checksum), so a 7X
+intake today gives everything but the pins. The table and the
+corrections are in the procedure.
+
+**Next (TODO 59 to 64):** the command probe for the 6270 core
+programs, proven on the 1X's known pins; the blind run's readers into
+`tools/`; the database lookup as one reader; then the 2X run, then
+the 7X. The 30X stays out: its firmware key is unknown.
