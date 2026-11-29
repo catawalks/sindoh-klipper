@@ -212,7 +212,8 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     agree with our config, and so do the IO program's heater and
     fan PWM channels and each heater's ADC input
     (docs/model_intake_results.md). Still to do: the other IO
-    commands (lamp, beeper, latch, motor currents); the home
+    commands' PID parameters and limits; motor currents,
+    latch, lamp, beeper and speeds are done; the home
     sensors are done too (input bits, and bit n = GPIO 68 + n fitted
     on four known lines: find it in the device tree or the SoC's
     pin list); speeds from the stepper block values;
@@ -236,13 +237,21 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     processors. Check our 1X and 2X start scripts and any future
     6270 kernel plan against it (never a stock start with another
     count); write it into sindoh `docs/1x.md`.
-66. **2X: four things the command probe shows that our config does
-    not have** (docs/model_intake_results.md, 2026-11-29): enable
-    lines GPIO 77 and 41, fan 13 on PWM channel 13 (`pwm14`), inputs
-    GPIO 68 and 94. Find in the motion program what uses each (who
-    sets mask bits 10 and 14, who calls the fan command with 13,
-    who reads status bits 0x20000000 and 0x10000000); anything on
-    the machine is the owner's call.
+66. **1X and 2X: the control fan (owner at the printer).** Stock runs
+    fan number 13 on PWM channel 13 (`pwm14`) at 100 % in idle,
+    during and after a print; the motion program calls it the
+    control fan. Neither config drives it
+    (docs/model_intake_results.md, 2026-11-29). Owner: is there a
+    fan on the mainboard or electronics bay of each machine, and
+    does it run under our system? If it does not, add it to both
+    configs.
+67. **2X config: outputs found by the probe and not defined:** latch
+    solenoids `pwm18` (head 1) and `pwm8` (head 2), press clutch
+    lines GPIO 148 and 191. Read from stock's routines when each is
+    switched before adding anything. Inputs GPIO 68 and 94 (status
+    bits 0x20000000, 0x10000000): find what the main thread does
+    with them. Enable lines 77 and 41: not used by the 2X's
+    program, leave out.
 65. **Screen app: print time estimates are off** (owner 2026-11-29,
     1X printing): the screen showed 29:00 and "2:49 remaining" while
     Mainsail showed 3:17 to 3:22 remaining in both of its estimates.

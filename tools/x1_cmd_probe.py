@@ -21,6 +21,10 @@ usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
        x1_cmd_probe.py ENGINE.elf --io --fans        IO cmd 5: each fan number at 100 %, then 0
        x1_cmd_probe.py ENGINE.elf --io --heaters     IO full-on and off commands per heater
        x1_cmd_probe.py ENGINE.elf --io --adc         which ADC result each heater's control reads
+       x1_cmd_probe.py ENGINE.elf --survey[=N]       every command 0..N (default 64) with an empty block,
+                                                     each from a clean state: what it switches (add --io)
+       x1_cmd_probe.py ENGINE.elf --currents         FM cmd 59 (motor current offsets) one value at a
+                                                     time, then cmd 2: which PWM channel takes it
        x1_cmd_probe.py ENGINE.elf --scan=0xREG CMD.. which bits of an input register a command reacts to
        x1_cmd_probe.py ENGINE.elf --status-map=CMD   which input bit sets which bit of the status the
                                                      program reports to the host (FM status command: 25)
@@ -30,6 +34,7 @@ options:
   --io                the IO core program (default: FM)
   --block=0xac80      DTCM offset of the command block (IO: 0xa8a0)
   --tick=N            after each command run the timer interrupt N times
+  --clock=HZ          stepper block clock for the pulses/s figure (default 200e6; see the docs)
   --adc-level=V       value every ADC result register returns (default 0x3c0: about 39 C in the 1X's tables)
   --sum=0xa728        DTCM offset of the preloaded tables' checksum
   --layout=FILE       preload layout: lines "OFFSET SYMBOL SIZE [SYMBOL_OFFSET]"
@@ -63,6 +68,7 @@ else:
     CORE = dict(block=0xac80, size=700, irq=(0x08001840, 0x08001800, 0x200), fiq=None, prog='fm_ucode_data')
 BLOCK = int(opts.get('--block', hex(CORE['block'])), 0)
 TICK = int(opts.get('--tick', '0'), 0)
+CLOCK = float(opts.get('--clock', '200e6'))
 ADC0 = int(opts.get('--adc-level', '0x3c0'), 0)
 SUM = int(opts.get('--sum', '0xa728'), 0)
 COUNT = int(opts.get('--count', '3000000'), 0)
@@ -246,8 +252,21 @@ def run(cmd, fields, ticks=None):
             out.append('write %#010x = %#x' % (a, v))
     for n, ws in eng.items():
         d = collections.OrderedDict()
+        segs = []                        # (period, edges, mode, divider) at each start
         for r, v in ws:
             d[r] = v
+            if r == 0x88 and v == 1:     # start: +0x80 period, +0x84 edges<<16|mode, +0x78 divider
+                c = d.get(0x84, 0)
+                segs.append((d.get(0x80, 0), c >> 16, c & 0xffff, d.get(0x78, 0)))
+        if segs:
+            per = [p * max(dv, 1) for p, e, m, dv in segs if p]      # ticks per half pulse
+            edges = sum(e for p, e, m, dv in segs)
+            out.append('stepper block %d moves: %d starts, %d pulses in all, direction bit %d, '
+                       'pulses/s %.0f at the start, %.0f fastest, %.0f at the end (clock %g MHz; '
+                       'period x divider %d..%d)'
+                       % (n, len(segs), edges // 2, (d.get(0x6c, 0) >> 4) & 1,
+                          CLOCK / (2.0 * per[0]) if per else 0, CLOCK / (2.0 * min(per)) if per else 0,
+                          CLOCK / (2.0 * per[-1]) if per else 0, CLOCK / 1e6, min(per or [0]), max(per or [0])))
         out.append('stepper block %d: %d writes; last values %s'
                    % (n, len(ws), ' '.join('+%#x=%#x' % kv for kv in d.items())))
     polled = [(a, n) for a, n in reads.most_common(6)
@@ -290,7 +309,72 @@ def restore(snap):
     SEL[0] = 0
 
 
-if '--status-map' in opts:
+def brief(out):
+    """One line for a command: GPIO lines, PWM channels and stepper blocks it touched."""
+    gp, pw, st, other = [], [], [], 0
+    for x in out:
+        if x.startswith('gpio') and ' reg ' not in x:
+            if x not in gp:
+                gp.append(x)
+        elif x.startswith('pwm ') and x.split()[1].isdigit():
+            n = int(x.split()[1])
+            if n not in pw:
+                pw.append(n)
+        elif x.startswith('stepper block'):
+            st.append(x.split(':')[0].split()[-1])
+        else:
+            other += 1
+    parts = []
+    if gp:
+        parts.append(', '.join(gp[:8]) + (' ...' if len(gp) > 8 else ''))
+    if pw:
+        parts.append('pwm ' + ','.join(map(str, sorted(pw))))
+    if st:
+        parts.append('stepper ' + ','.join(st))
+    if other:
+        parts.append('%d other writes' % other)
+    return '; '.join(parts) or '-'
+
+
+if '--survey' in opts:
+    snap = snapshot()
+    last = int(opts['--survey'] or '64', 0)
+    nt = int(opts.get('--tick', '4' if IO else '0'), 0)
+    for cmd in range(last + 1):
+        restore(snap)
+        out, polled, stopped, text = run(cmd, {}, ticks=nt)
+        line = brief(out)
+        if line != '-' or text.strip() or stopped:
+            print('cmd %2d: %s%s%s' % (cmd, line, (' | console %r' % text.strip()[:70]) if text.strip() else '',
+                                      ' |' + stopped if stopped else ''))
+elif '--currents' in opts:
+    snap = snapshot()
+
+    def duty(byte):
+        restore(snap)
+        f = {}
+        if byte is not None:
+            for b, v in ((byte - 1, 1), (byte, 40)):
+                f[b & ~3] = f.get(b & ~3, 0) | (v << ((b & 3) * 8))
+        run(59, f)
+        out, _, _, _ = run(2, {})
+        d = {}
+        for x in out:
+            if x.startswith('pwm ') and 'reg +0x8' in x:
+                d[int(x.split()[1])] = x.split('= ')[1]
+            elif x.startswith('write 0xf93060') and x.split()[1].endswith('08'):
+                d[31] = x.split('= ')[1]         # the 32nd block, past the range the log names
+        return d
+
+    base = duty(None)
+    print('cmd 59 then cmd 2, all offsets 0: high count per PWM channel %s' % base)
+    for byte in range(5, 0x20, 2):
+        got = duty(byte)
+        ch = [k for k in got if got[k] != base.get(k)]
+        if ch:
+            print('  offset byte %#x = 40 -> PWM channel %s high count %s'
+                  % (byte, ch, [got[k] for k in ch]))
+elif '--status-map' in opts:
     cmd = int(opts['--status-map'], 0)
     regs = [int(x, 0) for x in opts['--inputs'].split(',')] if '--inputs' in opts else \
         [0x080016e8] + [0xd4019000 + b * 0x100 for b in range(8)]

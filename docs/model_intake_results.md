@@ -117,14 +117,68 @@ Every point agrees. GPIO 74 for head 1's X home is a fifth line on
 the "bit n = GPIO 68 + n" rule, and it was predicted from the 1X's
 program before this run.
 
-**In the probe and not in our 2X config** (candidates for what we are
-still missing; none is confirmed on the machine):
-- enable bits 10 and 14: GPIO 77 and 41 (a 1X and a 2X program both
-  switch them; two more driver enables, or the clutch and solenoid the
-  motion program has functions for);
-- fan number 13 on PWM channel 13 (`pwm14`);
-- inputs bit 0 (GPIO 68) and bit 26 (GPIO 94), which set status bits
-  0x20000000 and 0x10000000.
+**In the probe and not in our 2X config**, followed up in the motion
+program the same day (nothing here is confirmed on a machine):
+- **Fan 13 on PWM channel 13 (`pwm14`) is a fan stock runs.** The fan
+  function calls it the control fan ("cntl fan", with its own error
+  flag). The 2X's and the 1X's motion programs both switch it to
+  100 % from the main thread, the idle mode and the end of a print,
+  and off from the one-second thread. Neither of our configs drives
+  that output. Whether a fan is fitted there on each machine is for
+  the owner to look at.
+- **Enable bits 10 and 14 (GPIO 77 and 41) are not used by the 2X's
+  program:** every mask it passes to the enable command as a constant
+  uses bits 0 to 4, 8, 20 and 21 only (the same on the 1X). They are
+  in the mask stock uses when motor release is switched off by a
+  setting. Left out of the config on purpose.
+- **Inputs GPIO 68 and 94** set status bits 0x20000000 and
+  0x10000000; only the main thread tests those, once each. What they
+  are is not read yet.
+- Found on the way, also not in the 2X config: the **latch solenoid**
+  command (42 on, 43 off; index 1 switches PWM channel 17, index 2
+  channel 7: `pwm18`, `pwm8`; the 1X config has `pwm8` as its
+  cartridge latch) and the **press clutch** command (46 on, 47 off:
+  GPIO 148 for index 1, GPIO 191 for index 2).
+
+## Smaller outputs and speeds on the 1X (2026-11-29, PC only)
+
+| What | Probe or motion program | Our config |
+|---|---|---|
+| Motor current, Y | offset byte 9 of FM command 59, applied by command 2: PWM channel 29 | `pwm30` |
+| Motor current, Z | byte 0xb: channel 30 | `pwm31` |
+| Motor current, extruder | byte 0xf: channel 31 | `pwm32` |
+| Motor current, cartridge feed | byte 0x11: channel 20 | `pwm21` |
+| Byte 0xd | channel 22 | `pwm23`, kept as a spare in the config |
+| Channels 28 and 12 | always the default: their two bytes share the block's first word with the command number and are overwritten by it | X `pwm29` (stock's X offset is 0 on this unit), spare `pwm13` |
+| Current value | an offset of 40 gives a high count of 140 and a low count of 60 | "100 + offset in a period of 200" |
+| Cartridge latch | command 42 index 2: channel 7 | `pwm8` |
+| Lamp | the motion program's own PWM table (`pwm_local_init`): channel 6 | `pwm7` |
+| Beeper | the same table: channel 18 | `pwm19` |
+
+Speeds: the probe prints each move's pulses and its period times
+divider; pulses per second = clock / (2 x period x divider).
+
+| Move | Probe at 200 MHz | Measured on the 1X |
+|---|---|---|
+| X long homing move | 24000 pulses (300 mm), 8333 pulses/s = 104.2 mm/s | about 102 mm/s |
+| X and Y slow search | 833 pulses/s = 10.4 mm/s | 10.2 mm/s |
+| Y long homing move | 16201 pulses (201.5 mm), 8333 pulses/s = 103.6 mm/s | about 100 mm/s |
+| Z long homing move | 819200 pulses (320 mm), 19395 pulses/s = 7.58 mm/s | 7.42 mm/s |
+| Z slow search | 29440 pulses, 3125 pulses/s = 1.22 mm/s | not measured |
+
+The probe's figures are 2.1 % above the measured ones on all three
+that were measured. Either the block's clock is about 195.8 MHz or
+the measurement's time base was that much off; not settled. The
+direction bit of the X long move is 1, and our config has the set bit
+as "moves left".
+
+FM command numbers and who sends them come out of
+`intake_test_1x/scripts/args.py ENGINE.elf upc_start upc_start_new`
+(for the 1X: 0 moves, 2 apply motor currents, 9 to 11 accelerated
+moves, 12 to 16 and 38, 39, 50 filament routines, 20, 21 Z offset,
+25 status, 26 to 31 homing, 36 enable, 37 level, 40, 41 run and stop,
+42 to 47 solenoid and clutches, 59 motor current offsets, 60, 61 press
+position, 62 zigzag, 63, 64 factory test).
 
 ## Other answers the procedure's steps used to carry
 

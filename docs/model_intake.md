@@ -310,7 +310,21 @@ scripts, and anything else that watches the stock programs. `S`
     and direction pads of a stepper block come from the device tree's
     pin groups (step 7).
   - Any other command by number shows its stepper block writes and the
-    registers it keeps reading.
+    registers it keeps reading. For each move it prints the pulses,
+    the direction bit and the pulse rate at the start, the fastest
+    point and the end (clock / (2 x period x divider); the clock is
+    in the results page with its check against measured speeds).
+  - `--survey`: every command number with an empty block, each from a
+    clean state. One line per command that does anything: the first
+    map of a new program. Commands that need a field (a carriage, an
+    index) show nothing or a console complaint until it is given.
+  - `--currents`: the motor current command, one offset at a time,
+    gives offset byte to PWM channel and the offset-to-duty rule.
+  - The table of command numbers and the function that sends each
+    (`args.py ENGINE.elf upc_start upc_start_new`) goes in the sheet;
+    the same tool lists every constant a function is called with
+    (every enable mask, every fan number and percent), which tells
+    which probe findings the model's program really uses.
 - **Commands, IO program** (`x1_cmd_probe.py ENGINE.elf --io ...`,
   `U`). Read first, from the motion program: the IO block's offset and
   size (the function that sends it: an `ioctl` with the offset, a
@@ -347,9 +361,10 @@ scripts, and anything else that watches the stock programs. `S`
   - A bit of the UPC input register is a pad of the SoC; the bit to
     pad rule is a property of the 88PA6270 and is in the results page
     with the points that prove it. In a blind test, report bits.
-- What the probe cannot do yet goes in "Unknown": speeds, and outputs
-  no command of the two programs switches (lines the motion program
-  drives itself are step 9).
+- What the probe cannot do yet goes in "Unknown": accelerations as
+  numbers (the pulse rates of a ramp are printed, not fitted), and
+  moves whose parameters come from tables the motion program fills
+  at run time.
 - Read out: PWM channels and their periods (heaters 1000, others 100
   on the 6270), ADC channels and control words, GPIO directions and
   start levels, the motor driver pin groups, the enable command's
@@ -367,6 +382,10 @@ scripts, and anything else that watches the stock programs. `S`
   them. The pad names are strings right before each open ("E25",
   "C17"), and its command names say which motors and fans the model
   has. Pair them by hand.
+- **The motion program's own PWM outputs:** `pwm_local_init` builds a
+  table with one `pwm_config_construct(channel, ...)` per name
+  (`pwm_by_name` strings such as the lamp's and the beeper's); who
+  uses a name shows what it is (`SetLamp`, the beep thread). `C`
 - Cross-check with `pinconf*.sh`, which names the pins. Its
   commented-out lines can be an older pin plan that the program
   contradicts. `S`
@@ -654,14 +673,15 @@ on the printer we compare with.
 - **The command probe (`x1_cmd_probe.py`) is a first version.** It
   runs on the PC only. Done: the FM program's enable table, motor bit
   to stepper block, the stepper block writes of any command; the IO
-  program's fan and heater PWM channels and each heater's ADC input.
-  Open:
-  - the other IO commands (lamp, beeper, latch, the motor current
-    references, PID parameters) and the error limits;
+  program's fan and heater PWM channels and each heater's ADC input;
+  home sensors and status inputs; motor currents, solenoid and clutch
+  outputs; speeds of any move. Open:
+  - the IO program's PID parameters and error limits;
+  - accelerations fitted from the ramps; the 2.1 % between the
+    probe's speeds and the measured ones (results page);
   - the bit-to-pad rule of the UPC input register is fitted to known
     sensors (results page), not read from the SoC's documentation or
     the device tree;
-  - speeds and accelerations from the stepper block values;
   - the block fields of every command, taken from the motion program
     automatically instead of by hand;
   - the parameter tables the motion program fills at run time
