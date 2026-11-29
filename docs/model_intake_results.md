@@ -211,10 +211,22 @@ Checked 2026-11-29 against
 | Cartridge latch | command probe (command 42) |
 | Lamp, beeper | motion program's PWM table |
 | Driver set-up (TMC registers) | motion program (blind run) |
-| **Filament motion pick-ups, GPIO 65 and 67** | **not found yet** |
+| **Filament motion pick-ups, GPIO 65 and 67** | **half found:** see below |
 | **Second bed sensor input (`adc3`)** | **not found yet** (the bed's control reacts to input 2 only) |
 | Direction of each axis on the machine (which way is left, front, up) | not in the firmware as such: the direction bit per move is, the physical side is not |
 | Fan rules (which fan with which heater, the power supply fan rule) | motion program, not read in full yet |
+
+Filament motion pick-ups (2026-11-29): the 1X device tree's
+`pinmux_sensor_pins` group gives the sensor block six pads, at pin-mux
+offsets 0x18c, 0x190, 0x194 and 0x310, 0x314, 0x318. The three pick-up
+lines we know (1X 65 and 67, 2X head 1 on 66) are 65, 66, 67, which
+is the first three offsets if the offset-to-GPIO shift there is 34
+(offset / 4 - 34). But the shift is not one number for the whole
+chip: the stepper groups give offset / 4 = GPIO for 36 to 41 and
+offset / 4 - 8 for 162 to 172. The table behind that (the SoC's pad
+list, or the kernel's pin controller) has not been found, so for a
+new model the pick-ups' pads are still "Unknown". The 2X's bay
+pick-up on GPIO 186 is not explained by this group at all.
 
 FM command numbers and who sends them come out of
 `intake_test_1x/scripts/args.py ENGINE.elf upc_start upc_start_new`
