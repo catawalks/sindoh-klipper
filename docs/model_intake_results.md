@@ -257,9 +257,10 @@ inputs are driven out of range): nozzle Err301 below 0 C, Err304
 above 280 C, Err305 above 297 C; bed Err351 below -35 C, Err354 above
 120 C, Err355 above 123 C. The control values (PWM minimum and
 maximum, P and I gain) are sent by the motion program from the
-database (`mech_ExtPWMParamCntl`, `mech_BedPWMParamCntl`; program
-defaults 0, 1000, 18, 280 for the nozzle and 0, 1000, 80, 40 for the
-bed).
+database (`mech_ExtPWMParamCntl`, `mech_BedPWMParamCntl`; the model's
+row is set to 0, 1000, 18, 280 for the nozzle and 0, 1000, 80, 40 for
+the bed, over a first layer of 14 and 120 in every row; the owner's
+1X database has the former in the row the program reads).
 
 **Fans by number** (1X and 2X programs, from the fan function and the
 one-second thread's messages): 0 and 1 the nozzle (hot end) fans,
@@ -301,6 +302,57 @@ against a measurement. The engines and input bits were confirmed on
 the machine long ago. Not run on the DP200: its IO program, the
 status map, the motor currents (command 2 writes PWM blocks 5, 7, 26,
 28, 29, 30 there).
+
+### Run 2: the 1X again, 2026-11-29, after the corrections
+
+A fresh session, the same package, one sitting. Output (local):
+`D:\DP200\backup\intake_test_1x_v2\`. Everything it read for the
+probe (layout, block offsets, checksum, command numbers, fields)
+equals the probe's defaults.
+
+| Item | Result against our config and notes |
+|---|---|
+| Step engine and enable line of X, Y, Z, extruder, feed | right, all ten |
+| Home inputs X, Y, Z; leveling input | right (bits 31, 14, 15, 13; with the bit rule 99, 82, 83, 81) |
+| Steps per mm, X home and limits | right, as in run 1 |
+| Y home 5.31, Z home 3.1 | as in run 1: differ from our 5.5 and measured values (TODO 62) |
+| Heater channels, their ADC inputs, limits | right |
+| Thermistor tables | right, with a method for the table base that needs no built-in sizes |
+| Part fan, exhaust fan (PWM), hot end fan and second exhaust (lines) | right |
+| Fan 11 on PWM channel 9 and the line GPIO 127 | right as outputs; it names GPIO 127 the power supply fan's line (fan 12) and leaves fan 11 without a name. Our config drives both as one power supply fan |
+| Control fan (13) | found, as in our follow-up |
+| Lamp, beeper | right |
+| Filament switches 80 and 120, leveling enable 153, nozzle voltage 69 | right; the level that means "filament present" not read |
+| Motor currents | right, and it saw that the X offset never reaches the FM program |
+| TMC set-up | right; adds the driver serial port and its select lines |
+| Homing speeds and ramps | as the probe gives them |
+| Database lookup | 203 engine columns, all found in our backup |
+| Routines | 22 to a move table, 9 in part, 19 not reached |
+| Filament motion pick-ups, microsteps, which pad is step and which direction | unknown, as expected |
+
+Where it and we differ, to be looked at (TODO 69):
+- **Driver settings:** it reads GCONF 0x141 / 0x145 (the
+  `pdn_disable` bit set) and IHOLD = IRUN = 31 in the stock program.
+  Our carry-over rule says stock's settings leave the holding current
+  ignored and need `pdn_disable`. One of the two is wrong, or the
+  rule is about a state after a cold start.
+- **Power supply fan rule:** it found no call that switches fan 12
+  with a constant, so the rule "runs whenever a heater is on" is not
+  confirmed from the firmware.
+- **Database defaults:** it found the SQL text layer (PID gains 14
+  and 120 in every row) and missed the code layer that sets the
+  model's row (18 and 280, 80 and 40: found in run 1, and those are
+  the values in the owner's database). The page now names both
+  layers.
+
+Tool faults it found, fixed the same day: two wrong usages in the
+readers' README, `fdt.py` described wrongly, `args.py` ending on an
+unknown name, the IO probe's output too long (`-q`). Its helper
+scripts are now in `tools/intake/` (`blk.py`, `ioblk.py`,
+`fieldtst.py`, `dtsum.py`, `sqldefaults.py`, `gpiodec.py`,
+`strs.py`). Still to do from its list: `calls.py` (jump-table cases,
+doubles, call by address), a routine view filter, a method for the
+screen app's page list.
 
 ## Other answers the procedure's steps used to carry
 

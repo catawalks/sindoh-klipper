@@ -23,9 +23,16 @@ through the wrapper: `py -3 -I tools/intake/run.py x1_cmd_probe.py ...`.
 | `args.py ELF TARGET... [--tst=MASK,...]` | Every call of a function in the whole program with the constants it is called with (every command number, enable mask, fan number); `--tst` lists who tests a constant |
 | `callers.py LISTING SYMS TARGET...` | Who calls a function (from an objdump listing) |
 | `xref.py`, `xrefpc.py` | Functions that reference a global |
-| `dbcalls.py ELF` | Every database read and write: table, column, row argument, target variable |
-| `dblookup.py LIST DATABASE` | Run a lookup list against a database (engine tables only) |
-| `fdt.py DTB` | Device tree as text, one line per node |
+| `dbcalls.py ELF FUNC...` | Every database read and write inside the named functions (it prints nothing without a function; start with `engine_loadDBValue` and loop over the rest): table, column, row argument, target variable |
+| `dblookup.py DATABASE COLS DEFAULTS` | Run a lookup against a database, read-only, engine tables only. COLS and DEFAULTS are files of `dbcalls.py` output lines (the reads, and the `db_set_var` default writes) |
+| `sqldefaults.py ELF OUT` | The database the motion program would create: runs the SQL text embedded in it in an in-memory SQLite on the PC and saves the engine tables. This is the first layer of the defaults; the `db_set_var` calls behind the initialize option then set the model's own row (`dbcalls.py`) |
+| `fdt.py DTB` | Device tree as text, the whole tree |
+| `dtsum.py DTB [nodes\|pins]` | `nodes`: one line per node (reg, status, compatible, pin group). `pins`: every pin group turned into pads and GPIO numbers with the 88PA6270 rule from stock's `pinconf.sh` (check that the model's script has the same rule) |
+| `blk.py ELF FUNC...` | The fields a function stores into its FM command block before sending it, each followed back to a constant, an argument or a global |
+| `ioblk.py LISTING` | The same for the IO command block, from an `fn.py` listing |
+| `fieldtst.py ELF GLOBAL [FUNC...]` | Every read and write of a field of a global (the status structure), with the mask tested: which routine waits for which status bit |
+| `gpiodec.py LOG` | Decode the GPIO register writes in a probe log |
+| `strs.py FILE [N]` | Strings of a file (there is no `strings` in this Git Bash) |
 | `run.py TOOL ...` | Wrapper for the tools one level up |
 
 `sindoh_engine_gpio.py` needs a listing from

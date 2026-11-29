@@ -3,7 +3,7 @@ and log what each one does to the hardware. PC only: nothing here touches a
 printer.
 
 The motion program hands the FM core a command as a 700-byte block written
-to the shared DTCM (offset 0xac80 on the 1X; the first word is the command
+to the shared DTCM (offset 0xac80 by default; the first word is the command
 number) followed by an interrupt (upc_start_new: ioctl 0xc0047524 with the
 offset, a write of 700 bytes, ioctl 0xc0087530). This tool does the same
 under Unicorn: it runs the start-up to the idle loop, then for each command
@@ -41,10 +41,10 @@ options:
   --tick=N            after each command run the timer interrupt N times
   --clock=HZ          stepper block clock for the pulses/s figure (default 200e6; see the docs)
   --adc-set=N=V,...   value ADC input N returns (overrides --adc-level for that input)
-  --adc-level=V       value every ADC result register returns (default 0x3c0: about 39 C in the 1X's tables)
+  --adc-level=V       value every ADC result register returns (default 0x3c0: a warm room in the tables seen so far)
   --sum=0xa728        DTCM offset of the preloaded tables' checksum
   --layout=FILE       preload layout: lines "OFFSET SYMBOL SIZE [SYMBOL_OFFSET]"
-                      (default: the 1X's, read from upc_driver_init)
+                      (default: layout A, as one known 6270 program builds it)
   --count=N           instruction limit per command (default 3000000)
   --sense=A=V,...     value a register read returns (default: what was written, else 0)
   --inputs=0xREG,...  input registers for --status-map (default: the UPC input register
@@ -54,6 +54,8 @@ options:
                       and print the bits whose value changes what the command does
   --busy              stepper blocks never report "done" (shows where a command waits)
   --reads             list every register a command reads, not only the ones it polls
+  -q                  for each command print only the console text and each line once
+                      (the IO program repeats its control writes on every pass)
   -v                  print every register write
 """
 import sys, struct, io, collections
@@ -90,7 +92,7 @@ for kv in filter(None, opts.get('--sense', '').split(',')):
     k, v = kv.split('=')
     sense[int(k, 0)] = int(v, 0)
 
-# The 1X's preload, in the order upc_driver_init copies it (offset, symbol, size, offset in symbol)
+# Layout A: the preload in the order one known 6270 program copies it (offset, symbol, size, offset in symbol)
 LAYOUT = [(0x0000, 'adc_temp_mC_lookup_table', 7752, 0), (0x1e48, 'adc_bed_mC_lookup_table', 6668, 0),
           (0x3854, 'pwm_power_mW_lookup_table', 8008, 0), (0x579c, 'XYAccelPWM_M', 2588, 0),
           (0x61b8, 'EAccelPWM_M', 5464, 0), (0x7710, 'CAccelPWM_M', 5464, 0),
@@ -314,6 +316,8 @@ def show(title, cmd, fields):
     print('==== %s%s' % (title, stopped))
     if text.strip():
         print('   console: %r' % text[:200])
+    if '-q' in opts:
+        out = list(collections.OrderedDict.fromkeys(x for x in out if not x.startswith('write ')))
     prev, rep = None, 0
     for line in out:
         if line == prev:

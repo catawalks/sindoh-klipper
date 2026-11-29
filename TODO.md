@@ -258,6 +258,15 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     its IO program is not done. Then a fresh blind session
     on the 1X for the full validation (owner 2026-11-29), before
     any new model.
+69. **From the second blind run on the 1X (2026-11-29):** (a) stock's
+    TMC settings: the run reads `pdn_disable` set and IHOLD = IRUN
+    in the stock program, against our carry-over rule; read
+    `engine_motor_config` again on the 1X and the 2X and settle it.
+    (b) The power supply fan: find what switches fan 12 (GPIO 127)
+    and fan 11 (PWM channel 9). (c) `calls.py`: jump-table cases,
+    doubles, call by address; a routine view filter. (d) A method
+    for the screen app's page list. (e) The session is to finish
+    step 14 (19 routines not reached).
 65. **Screen app: print time estimates are off** (owner 2026-11-29,
     1X printing): the screen showed 29:00 and "2:49 remaining" while
     Mainsail showed 3:17 to 3:22 remaining in both of its estimates.

@@ -185,6 +185,10 @@ in order: later steps lean on earlier ones.
   hex>`). `/app/crypto_key.dat` is inside the encrypted archive: it is
   a check afterward (`openssl aes-256-cbc -d -salt -k "" -md md5`),
   not a way to the key.
+- `image.recovbase`, where present, is a complete base root file
+  system: the kernel modules (the stepper module of step 7 among
+  them), `/boot` with the device trees of several boards. It is not
+  the recovery partition's scripts.
 - The images are nested: a tar that holds a `.tar.bz2`. On Windows
   `tar` cannot unpack them as they are (links, device nodes, names
   with `:`): unpack regular files only and keep the full list with
@@ -221,6 +225,11 @@ Method and the lists so far: sindoh `docs/model_ids.md`.
   `recovery.check.sh`), `engine_checkBoardRevision`,
   `gp_boardRevision`, a board-select pin,
   flags passed to the core programs ("FM-BRev"). `S` `C` `U`
+- Model logic also sits in functions and strings that carry a
+  model's name, and in heads or carriages that only have stubs.
+  Record what the program does with an **unknown** machine ID (it
+  may fall back to another model's code): our installer must never
+  rely on that default.
 - For each board: how stock detects it, and every difference that
   follows: pins, drivers and their set-up, storage, recovery path,
   device tree.
@@ -244,7 +253,8 @@ Method and the lists so far: sindoh `docs/model_ids.md`.
   that no script ever writes: check which script uses it.
 - **Every one-way or boot-critical write in stock's scripts:** grep
   them all for `efuse`, `force_ro`, `fw_setenv`, `flash_erase`,
-  `nandwrite`, `dd of=`, `mkfs`, and list each with its condition
+  `nandwrite`, `dd of=`, `mkfs`, `mke2fs`, `luksFormat`, `rkek`, `devmem`,
+  and list each with its condition
   (what must be true for the write to happen).
 - Sheet: the layout, the chain in order, where a hook of ours could
   live and what that would write, what must never be written.
@@ -267,8 +277,8 @@ scripts, and anything else that watches the stock programs. `S`
 ### 7. Kernel side
 
 - Device tree: node list with addresses and status, compared with the
-  sibling's (a small FDT reader: `fdt.py`; one line per node:
-  path, address, status). Stepper blocks, UPC cores, PWM, ADC, sensor blocks, I2C,
+  sibling's (`dtsum.py DTB nodes`: one line per node with address,
+  status and pin group; `fdt.py` prints the whole tree). Stepper blocks, UPC cores, PWM, ADC, sensor blocks, I2C,
   UARTs, SD and NAND hosts. `T`
 - The UPC module's ioctls against the known ones (`kodis.py
   upc_ioctl`). `K`
@@ -280,9 +290,15 @@ scripts, and anything else that watches the stock programs. `S`
   groups list pin-mux offsets. Stock's `pinconf.sh` holds the rule
   from GPIO number to offset (`gettargetaddr`: the letter and number
   of a pad, the offset, and the two steps in it); read it there for
-  this model and turn every group into GPIO numbers. That gives the
-  step and direction pads of each stepper block and the pads of the
-  sensor, PWM and ADC groups. `S` `T`
+  this model and turn every group into GPIO numbers
+  (`dtsum.py DTB pins`). **The pin script overrides the tree at
+  boot:** read which pads it really puts on each function (it may use
+  pairs only, and pads the tree does not list). The tree and the
+  script together give the step and direction pads of each stepper
+  block and the pads of the sensor, PWM and ADC groups; which of a
+  pair is step and which direction may stay "Unknown". `S` `T`
+- The stepper module is in the base root (`image.recovbase`,
+  `lib/modules/<version>/extra/`), not in the app archive.
 - Sheet: memory map table, register layout, what differs from the
   sibling. This decides which of our firmware builds fits.
 
@@ -312,8 +328,20 @@ scripts, and anything else that watches the stock programs. `S`
     (`StepperMotorHolding`) and of the moves (`StepperRelativeMove*`,
     `StepperHome*`), with the block fields each one sets. Give the
     probe a layout file if they differ from its defaults.
+  - **Block fields** of a command: `blk.py ELF FUNC...` prints what a
+    sending function stores into its FM block (`ioblk.py` for the IO
+    block). Then check what `upc_start_new` writes over: it stores the
+    command number into the block's first word after the caller has
+    filled it, so fields that share that word are lost.
+  - **The status the host reads:** find where `receive_UPC_status`
+    reads from (DTCM offset and length); a DTCM offset the probe
+    prints, minus that offset, is the field of `machine_status`.
+    `fieldtst.py ELF machine_status` lists which routine tests which
+    mask: that names the bits.
   - `--enable-table`: the enable command with one mask bit at a time
-    gives bit to GPIO.
+    gives bit to GPIO. Note the level: which way a set bit drives the
+    line, and what the command does to the other enable lines. That
+    decides the `!` in a config.
   - `--moves`: a move with one motor bit at a time gives motor bit to
     stepper block. Which motor a bit is comes from the motion
     program (the `StepperRelativeMove<axis>` that sets it); the step
@@ -350,6 +378,12 @@ scripts, and anything else that watches the stock programs. `S`
   - `--adc`: with a target set, one ADC input at a time is made to
     read "too hot" or "open"; the input that changes a heater's PWM
     writes is that heater's sensor.
+  - Thermistor tables' base: run the probe twice with a known ADC
+    level each, take the temperature the IO program prints in its
+    limit messages, and find it in the motion program's table: that
+    gives table index as a function of the ADC value.
+  - `-q` keeps the IO program's repeated control writes out of the
+    output.
   - Temperature limits: drive every input out of range
     (`--adc-level` low and high, `--tick=60`) with a target set; the
     program prints an error number with the reading and the limit.
@@ -383,6 +417,10 @@ scripts, and anything else that watches the stock programs. `S`
   parameters come from tables the motion program fills at run time,
   and inputs that only the stepper hardware or the motion program
   watches (found by other steps, or not at all).
+- **Names from the factory test:** the motion program's factory
+  routine takes commands by name (home sensors, encoders, fans,
+  pressure release, the motor list per model). Those strings are a
+  naming source for inputs and outputs the probe shows without one.
 - **Tie loose ends to stock's own sensor check page:** the screen
   app's service pages list every sensor by name, and the motion
   program packs the status bits for that page in a fixed order. An
@@ -397,6 +435,9 @@ scripts, and anything else that watches the stock programs. `S`
 
 ### 9. The motion program's own pins
 
+- `calls.py ELF engine_initGPIO` prints every `gpio_open` with the
+  handle's name, bank, bit and direction (GPIO number = 32 x bank +
+  bit, bank 0 = A); no objdump listing is needed. The older way:
 - `sindoh_engine_gpio.py` on `engine_initGPIO`, on each board branch
   from step 4, and on the factory jig routine (`engine_doJigJob`), which
   opens the lines the normal start does not. `C`
@@ -425,7 +466,8 @@ scripts, and anything else that watches the stock programs. `S`
   itself is set in the FM program. `C`, and `U` once the command probe
   exists.
 - Steps per mm: the constants and database values the program uses to
-  turn mm into pulses (`parseGcode_G0_G1_calcPulse`). Cross-check with
+  turn mm into pulses (`parseGcode_G0_G1_calcPulse`; it is a C++ method, so search the
+  symbols for the name inside a longer one). Cross-check with
   the homing code's messages, which print the distance in mm beside
   the pulse count it sends. `C` `D`
 - Driver type per board and its set-up: pin-strapped microsteps, or
@@ -506,7 +548,14 @@ off limits and not needed).
   return the values we already use on those printers.
 - Tables with private content (serial numbers, network, accounts,
   history) are never read by the lookup and never printed.
-- **The defaults:** the motion program creates them itself when
+- **The defaults have two layers.** First the SQL text embedded in
+  the motion program creates every table and row (`sqldefaults.py`
+  runs it on the PC). Then code behind the initialize option sets the
+  model's own row with `db_set_var` calls (`dbcalls.py` on those
+  functions; they can be unnamed functions near the option's
+  handler). A value is the model's default only after both. The row
+  rule itself is in `db_get_var` (by table name prefix).
+- **The defaults (the second layer):** the motion program creates them itself when
   an update script runs it with an initialize option (look for the
   option in `update.sh` and for the `db_set_var` calls behind it).
   Extract that list. It gives a rule for the marks above: a value with
@@ -530,6 +579,12 @@ the sheet needs a table of the command numbers used and what each one
 is for, and speeds and accelerations stay "Unknown" until the command
 probe exists. Form: one table per routine, a row per move (axis,
 distance or target, command number, what it waits for, source).
+
+Order, so that every run covers the same core first: homing,
+stations and parking, cleaning, leveling, load, unload, print flow,
+errors. The main loop and the printing thread are several sittings on
+their own. Add the start-up heater test and what the end of a print
+does with Z.
 
 - Homing: order of axes, per axis the back-off, seek and second
   approach, speeds, where it ends; with two heads, which goes first.
@@ -586,6 +641,10 @@ and write for each: applies (and where in the draft config it is),
 does not apply (with the reason), or unknown. Add to this list
 whenever a machine teaches us something that the firmware would have
 shown.
+
+In a blind test these rules are leads to check, not answers: say
+for each what this model's firmware shows, also when it shows the
+opposite.
 
 | Rule |
 |---|

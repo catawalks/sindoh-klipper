@@ -28,6 +28,9 @@ def owner(addr):
 text = elf.get_section_by_name('.text')
 base, data = text['sh_addr'], text.data()
 md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
+for t in [t for t in targets if t not in byname]:
+    print('not a function of this program, left out: %s' % t)
+targets = [t for t in targets if t in byname]
 taddr = {byname[t]: t for t in targets}
 window = collections.deque(maxlen=14)
 res = collections.defaultdict(list)
