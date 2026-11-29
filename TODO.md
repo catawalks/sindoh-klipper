@@ -209,8 +209,10 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
 59. **Command probe for the 88PA6270 core programs**
     (`tools/x1_cmd_probe.py`, PC only). First version 2026-11-29: on
     the 1X the FM program's enable table and motor-to-engine map
-    agree with our config (docs/model_intake_results.md). Still to
-    do: the IO program's commands (heaters, fans, ADC); the home
+    agree with our config, and so do the IO program's heater and
+    fan PWM channels and each heater's ADC input
+    (docs/model_intake_results.md). Still to do: the other IO
+    commands (lamp, beeper, latch, motor currents); the home
     sensors' inputs and pads; speeds from the stepper block values;
     block fields read from the motion program automatically; the
     run-time parameter tables; then the 2X's and the 7X's programs.

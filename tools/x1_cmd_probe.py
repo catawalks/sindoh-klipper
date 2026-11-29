@@ -1,5 +1,6 @@
-"""Send commands to a stock 88PA6270 FM core program in an emulator and log
-what each one does to the hardware. PC only: nothing here touches a printer.
+"""Send commands to a stock 88PA6270 core program (FM or IO) in an emulator
+and log what each one does to the hardware. PC only: nothing here touches a
+printer.
 
 The motion program hands the FM core a command as a 700-byte block written
 to the shared DTCM (offset 0xac80 on the 1X; the first word is the command
@@ -10,13 +11,23 @@ writes the block and enters the interrupt vector, and prints the GPIO lines
 switched, the stepper blocks written, the PWM writes and the registers the
 code keeps reading (the sensors it waits for).
 
+The IO core gets its commands the same way (extruder_send_config: a
+104-byte block at 0xa8a0) and does its regular work, the heater control
+among it, in a timer interrupt; --tick runs that interrupt after a command.
+
 usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
-       x1_cmd_probe.py ENGINE.elf --enable-table     cmd 36 with one mask bit at a time
-       x1_cmd_probe.py ENGINE.elf --moves            cmd 0, one motor bit at a time
+       x1_cmd_probe.py ENGINE.elf --enable-table     FM cmd 36 with one mask bit at a time
+       x1_cmd_probe.py ENGINE.elf --moves            FM cmd 0, one motor bit at a time
+       x1_cmd_probe.py ENGINE.elf --io --fans        IO cmd 5: each fan number at 100 %, then 0
+       x1_cmd_probe.py ENGINE.elf --io --heaters     IO full-on and off commands per heater
+       x1_cmd_probe.py ENGINE.elf --io --adc         which ADC result each heater's control reads
   CMD and OFF and VAL are numbers (0x.. allowed); OFF is a byte offset in the
   block, VAL a 32-bit word. Example: 36,8=0x100   29   0,8=2,0x90=1,0x94=800
 options:
-  --block=0xac80      DTCM offset of the command block
+  --io                the IO core program (default: FM)
+  --block=0xac80      DTCM offset of the command block (IO: 0xa8a0)
+  --tick=N            after each command run the timer interrupt N times
+  --adc-level=V       value every ADC result register returns (default 0x3c0: about 39 C in the 1X's tables)
   --sum=0xa728        DTCM offset of the preloaded tables' checksum
   --layout=FILE       preload layout: lines "OFFSET SYMBOL SIZE [SYMBOL_OFFSET]"
                       (default: the 1X's, read from upc_driver_init)
@@ -34,7 +45,17 @@ args = [a for a in sys.argv[1:] if not a.startswith('-')]
 opts = dict((a.split('=', 1) + [''])[:2] for a in sys.argv[1:] if a.startswith('-'))
 if not args:
     sys.exit(__doc__)
-BLOCK = int(opts.get('--block', '0xac80'), 0)
+IO = '--io' in opts
+# per core: block offset and size; the two local registers ANDed for "host command
+# pending" and the bit; the same for the timer interrupt (IO only)
+if IO:
+    CORE = dict(block=0xa8a0, size=104, irq=(0x080018c0, 0x08001880, 0x20),
+                fiq=(0x080018d0, 0x080018b0, 0x1000000), prog='io_ucode_data')
+else:
+    CORE = dict(block=0xac80, size=700, irq=(0x08001840, 0x08001800, 0x200), fiq=None, prog='fm_ucode_data')
+BLOCK = int(opts.get('--block', hex(CORE['block'])), 0)
+TICK = int(opts.get('--tick', '0'), 0)
+ADC0 = int(opts.get('--adc-level', '0x3c0'), 0)
 SUM = int(opts.get('--sum', '0xa728'), 0)
 COUNT = int(opts.get('--count', '3000000'), 0)
 sense = {}
@@ -72,7 +93,7 @@ def sym(prefix):
     return rdm(*syms[name])
 
 
-fm = sym('fm_ucode_data')
+fm = sym(CORE['prog'])
 tb = bytearray(0x10000)
 for off, name, size, soff in LAYOUT:
     tb[off:off + size] = rdm(syms[name][0] + soff, size)
@@ -85,6 +106,9 @@ uc.mem_write(0, fm)
 uc.mem_map(0x04000000, 0x40000)
 uc.mem_write(0x04000000, bytes(tb))
 mem = {}
+PEND = {}
+adc = {}
+SEL = [0]                                # low byte of the last ADC instruction written: the input
 log = []
 reads = collections.Counter()
 uart = []
@@ -99,8 +123,10 @@ def rd(base):
             return sense[a]
         if a == 0xd4030014:
             return 0x60                  # console UART: transmitter empty
-        if a in (0x08001840, 0x08001800):
-            return 0x200                 # host command interrupt pending and enabled
+        if a in PEND:
+            return PEND[a]               # interrupt pending and enabled
+        if 0xf930a180 <= a < 0xf930a1a8:
+            return adc.get(SEL[0], ADC0)  # ADC result for the input selected last: --adc-level unless set
         if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == 0xb0 and '--busy' not in opts:
             return 0x100                 # stepper block: move done (so a command runs to its end)
         return mem.get(a, 0)
@@ -114,6 +140,8 @@ def wr(base):
             uart.append(val & 0xff)
             return
         mem[a] = val
+        if 0xf930a200 <= a < 0xf930a228:
+            SEL[0] = val & 0xff
         log.append((u.reg_read(UC_ARM_REG_PC), a, val))
     return f
 
@@ -138,7 +166,8 @@ try:
 except UcError as e:
     print('start-up stopped:', e)
 idle = uc.reg_read(UC_ARM_REG_PC)
-print('start-up: idle at %#x, console %r' % (idle, bytes(uart).decode('ascii', 'replace')[-60:]))
+print('start-up (%s): idle at %#x, console %r'
+      % ('IO' if IO else 'FM', idle, bytes(uart).decode('ascii', 'replace')[-60:]))
 gpio_dir = {}
 
 
@@ -158,25 +187,41 @@ for pc, a, v in log:                     # remember start-up directions
 log.clear()
 
 
-def run(cmd, fields):
-    blk = bytearray(700)
-    struct.pack_into('<I', blk, 0, cmd)
-    for off, val in fields.items():
-        struct.pack_into('<I', blk, off, val & 0xffffffff)
-    uc.mem_write(0x04000000 + BLOCK, bytes(blk))
+def enter(vector, mode, pend):
+    """Take an interrupt from the idle loop: vector 0x18 (mode 0x12) or 0x1c (0x11)."""
+    PEND.clear()
+    PEND.update({pend[0]: pend[2], pend[1]: pend[2]})
+    uc.reg_write(UC_ARM_REG_CPSR, (uc.reg_read(UC_ARM_REG_CPSR) & ~0x1f) | 0xc0 | mode)
+    if not 0x04000000 < uc.reg_read(UC_ARM_REG_SP) <= 0x04040000:
+        uc.reg_write(UC_ARM_REG_SP, 0x0403c000 - 0x100)   # the program set no stack for this mode
+    uc.reg_write(UC_ARM_REG_LR, idle + 4)
+    try:
+        uc.emu_start(vector, idle, count=COUNT)
+    except UcError as e:
+        return ' STOPPED: %s at %#x' % (e, uc.reg_read(UC_ARM_REG_PC))
+    if uc.reg_read(UC_ARM_REG_PC) != idle:
+        return ' (still running after %d instructions, pc %#x)' % (COUNT, uc.reg_read(UC_ARM_REG_PC))
+    return ''
+
+
+def run(cmd, fields, ticks=None):
+    stopped = ''
     log.clear()
     reads.clear()
     uart.clear()
-    uc.reg_write(UC_ARM_REG_CPSR, (uc.reg_read(UC_ARM_REG_CPSR) & ~0x1f) | 0x92)
-    uc.reg_write(UC_ARM_REG_SP, 0x0403c000 - 0x100)
-    uc.reg_write(UC_ARM_REG_LR, idle + 4)
-    stopped = ''
-    try:
-        uc.emu_start(0x18, idle, count=COUNT)
-    except UcError as e:
-        stopped = ' STOPPED: %s at %#x' % (e, uc.reg_read(UC_ARM_REG_PC))
-    if uc.reg_read(UC_ARM_REG_PC) != idle and not stopped:
-        stopped = ' (still running after %d instructions, pc %#x)' % (COUNT, uc.reg_read(UC_ARM_REG_PC))
+    if cmd is not None:
+        blk = bytearray(CORE['size'])
+        struct.pack_into('<I', blk, 0, cmd)
+        for off, val in fields.items():
+            struct.pack_into('<I', blk, off, val & 0xffffffff)
+        uc.mem_write(0x04000000 + BLOCK, bytes(blk))
+        stopped = enter(0x18, 0x12, CORE['irq'])
+    for i in range(TICK if ticks is None else ticks):
+        if stopped or not CORE['fiq']:
+            break
+        stopped = enter(0x1c, 0x11, CORE['fiq'])
+        if not stopped and IO:           # the IO program's second interrupt source (bit 0): its control pass
+            stopped = enter(0x18, 0x12, (CORE['irq'][0], CORE['irq'][1], 1))
     out = []
     eng = collections.OrderedDict()
     for pc, a, v in log:
@@ -186,7 +231,9 @@ def run(cmd, fields):
         elif STEP0 <= a < STEP0 + STEPN * 0x1000:
             eng.setdefault((a - STEP0) >> 12, []).append((a & 0xfff, v))
         elif 0xf9304000 <= a < 0xf9306000:
-            out.append('pwm %#x reg +%#x = %#x' % ((a & ~0xff), a & 0xff, v))
+            n = ((a & ~0xff) - 0xf9304100) >> 8
+            out.append(('pwm %d reg +%#x = %#x' % (n, a & 0xff, v)) if n >= 0
+                       else 'pwm control +%#x = %#x' % (a & 0xff, v))
         elif not 0x08000000 <= a < 0x08010000 or '-v' in opts:
             out.append('write %#010x = %#x' % (a, v))
     for n, ws in eng.items():
@@ -196,7 +243,7 @@ def run(cmd, fields):
         out.append('stepper block %d: %d writes; last values %s'
                    % (n, len(ws), ' '.join('+%#x=%#x' % kv for kv in d.items())))
     polled = [(a, n) for a, n in reads.most_common(6)
-              if n > 2 and a not in (0x08001840, 0x08001800, 0xd4030014)]
+              if n > 2 and a not in PEND and a != 0xd4030014]
     return out, polled, stopped, bytes(uart).decode('ascii', 'replace')
 
 
@@ -231,6 +278,50 @@ if '--enable-table' in opts:
         diff = [x for x in out if x not in base]
         print('  bit %2d (%#010x): %s%s' % (bit, 1 << bit, ', '.join(diff) or '-', stopped))
         run(36, {8: 0})
+elif '--fans' in opts:
+    for fan in range(14):
+        on, _, st, text = run(5, {0x1c: fan, 0x20: 100})
+        off, _, _, _ = run(5, {0x1c: fan, 0x20: 0})
+        print('fan %2d: 100 %% -> %s | 0 %% -> %s%s %s'
+              % (fan, '; '.join(on) or '-', '; '.join(off) or '-', st, repr(text) if text.strip() else ''))
+elif '--heaters' in opts:
+    nt = int(opts.get('--tick', '30'), 0)
+    for name, on, off, f in (('extruder', 16, 3, 0xc), ('bed', 18, 1, 0x10)):
+        for idx in range(3):
+            a, _, st, t1 = run(on, {f: idx}, ticks=nt)
+            b, _, _, t2 = run(off, {f: idx}, ticks=nt)
+            pa = sorted({x for x in a if x.startswith('pwm')})
+            pb = sorted({x for x in b if x.startswith('pwm')})
+            print('%s %d: full on (cmd %d) -> %s | off (cmd %d) -> %s%s'
+                  % (name, idx, on, '; '.join(pa) or '-', off, '; '.join(pb) or '-', st))
+elif '--adc' in opts:
+    nt = int(opts.get('--tick', '40'), 0)
+    snap = (uc.context_save(), bytes(uc.mem_read(0x04000000, 0x40000)), dict(mem))
+
+    def trial(on, fields, sel, lvl):
+        uc.context_restore(snap[0])
+        uc.mem_write(0x04000000, snap[1])
+        mem.clear()
+        mem.update(snap[2])
+        adc.clear()
+        SEL[0] = 0
+        if sel is not None:
+            adc[sel] = lvl
+        out, _, st, text = run(on, fields, ticks=nt)
+        return sorted({x for x in out if x.startswith('pwm')}), text
+
+    for name, on, f, tf, temp in (('extruder', 2, 0xc, 8, 200), ('bed', 0, 0x10, 4, 60)):
+        for idx in range(2 if name == 'extruder' else 1):
+            fields = {f: idx, tf: temp}
+            base, _ = trial(on, fields, None, 0)
+            hits = []
+            for sel in range(1, 9):
+                for lvl, what in ((0x40, 'too hot'), (0x800, 'open')):
+                    got, text = trial(on, fields, sel, lvl)
+                    if got != base:
+                        hits.append('%d (%s)' % (sel, what))
+            print('%s %d, target %d: heating writes %s' % (name, idx, temp, '; '.join(base) or '-'))
+            print('     ADC inputs whose reading changes them: %s' % (', '.join(hits) or '-'))
 elif '--moves' in opts:
     for bit in range(8):
         f = {8: 1 << bit}

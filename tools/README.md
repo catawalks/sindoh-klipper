@@ -66,7 +66,7 @@ run inside the card's Debian root or on the PC.
 | `x1_current_test.py`, `x1_speed_test.py` | Which reference output feeds which motor; does an axis keep its position at speed (owner at the printer) |
 | `x1_home_sections.sh` | Home a manual stepper in short sections (first motion tests) |
 | `x1_gpiolog.sh`, `x1_fbshot.py`, `x1_ucode_probe.py` | Log GPIO changes; turn a copy of the stock screen into a PNG; run a stock core program's start-up in an emulator (start-up only, no commands) |
-| `x1_cmd_probe.py` | Send commands to a stock 88PA6270 FM core program in an emulator on the PC and log what each switches: the enable table (`--enable-table`), motor bit to stepper block (`--moves`), any command by number. No printer involved |
+| `x1_cmd_probe.py` | Send commands to a stock 88PA6270 core program (FM or IO) in an emulator on the PC and log what each switches: the enable table (`--enable-table`), motor bit to stepper block (`--moves`), fan and heater PWM channels and each heater's ADC input (`--io --fans`, `--heaters`, `--adc`), any command by number. No printer involved |
 | `../host/movewatch.c`, `../host/regwatch.c` | Record a running stock printer move by move, or once a second (read-only) |
 
 ## Studying the stock firmware

@@ -47,9 +47,26 @@ plus the machine. Not from the emulator: it runs the start-up only.
 | Homing commands 28, 29 (Y) and 26, 27 (Z) | blocks 1 and 2 | Y and Z |
 | Homing command 30 (X long jump) | refuses from the probe's start state ("FM_X_STRANGE") | not compared |
 | Home sensor pins | not found (see the gaps) | 99, 82, 83 |
-| Heaters, fans, ADC | not done (IO program) | |
+| Extruder heater (heater index 1: the 1X's head is head 2) | PWM channel 4 | `pwm5` (our names count from 1) |
+| Extruder temperature input | ADC input 1 | `adc1` |
+| Bed heater (heater index 2) | PWM channel 27 | `pwm28` |
+| Bed temperature input | ADC input 2 | `adc2` |
+| Heater index 0 (the first head, not fitted on a 1X) | PWM channel 24, ADC input 4 | noted in the config's header as the two-head model's `pwm25` |
+| Fan number 5 | PWM channel 1 | part cooling fan `pwm2` |
+| Fan number 8 | PWM channel 19 | right exhaust fan `pwm20` |
+| Fan number 11 | PWM channel 9 | power supply fan `pwm10` |
+| Fan number 13 | PWM channel 13 | noted as the two-head model's fan output `pwm14` |
+| All other fan numbers | PWM channel 21 | noted as the two-head model's fan output `pwm22` |
 
-Every point it gives agrees with the config. Command block: DTCM
+Every point it gives agrees with the config. IO commands: block at
+DTCM 0xa8a0, 104 bytes; 5 = fan (number at +0x1c, percent at +0x20),
+2 and 3 = extruder target on and off (index +0xc, degrees +8), 0 and
+1 = bed (index +0x10, degrees +4), 16 and 18 = full on. Not compared:
+the hot end fan, left exhaust fan, lamp, beeper and latch (the motion
+program drives those lines itself or by commands not probed yet).
+Heater channel 24 and fan channels 13 and 21 are the ones our config's
+header lists as the two-head model's (`pwm25`, `pwm14`, `pwm22`).
+FM command block: DTCM
 offset 0xac80, 700 bytes, first word the command number; the preload
 layout is the one `upc_driver_init` builds (ten tables, checksum at
 0xa728).

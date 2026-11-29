@@ -86,12 +86,12 @@ The firmware is two layers, and they hold different things.
 Nothing is missing from the package. What limits us is our tools.
 `x1_ucode_probe.py` runs a core program's **start-up** on the PC and
 nothing after it. `x1_cmd_probe.py` (first version, 2026-11-29) sends
-**commands** to the FM program in the emulator, the way the motion
-program does, and logs what each one switches: so far the enable
+**commands** to the FM and IO programs in the emulator, the way the
+motion program does, and logs what each one switches: the enable
 command's bit-to-pin table, which stepper block each motor bit of a
-move drives, and the stepper block writes of any command. It does not
-yet do the IO program (heaters, fans, ADC), decode speeds, or find the
-pin behind a home sensor ("Gaps today"). Steps 8, 10, 11, 12 and 14
+move drives, the PWM channel of each fan number and of each heater,
+and the ADC input each heater's control reads. It does not yet decode
+speeds or find the pin behind a home sensor ("Gaps today"). Steps 8, 10, 11, 12 and 14
 are finished only as far as the commands have been run or read. For
 what the probe does not cover yet:
 
@@ -309,9 +309,30 @@ scripts, and anything else that watches the stock programs. `S`
     pin groups (step 7).
   - Any other command by number shows its stepper block writes and the
     registers it keeps reading.
-- What the probe cannot do yet goes in "Unknown": heater, fan and ADC
-  channels (the IO program's commands), speeds, and the pin behind
-  each home sensor.
+- **Commands, IO program** (`x1_cmd_probe.py ENGINE.elf --io ...`,
+  `U`). Read first, from the motion program: the IO block's offset and
+  size (the function that sends it: an `ioctl` with the offset, a
+  write, a second `ioctl`), and the command numbers and fields of the
+  fan command (`mech_fan_control_config`), the heater targets
+  (`mech_extruder_target_config*`, `mech_build_plate_target_config*`)
+  and full-on commands.
+  - `--fans`: each fan number at 100 % and 0 gives fan number to PWM
+    channel. Which fan a number is comes from the motion program
+    (who calls the fan command with it, and when).
+  - `--heaters`: the full-on and off commands per heater index give
+    heater to PWM channel.
+  - `--adc`: with a target set, one ADC input at a time is made to
+    read "too hot" or "open"; the input that changes a heater's PWM
+    writes is that heater's sensor.
+  - The IO program does its control in interrupts of its own; the
+    probe runs them after a command (`--tick`). It needs a sane
+    reading on the ADC inputs or the program ends in a temperature
+    error (`--adc-level`).
+  - PWM channels are counted from 0 here, as the register blocks are;
+    our Klipper pin names count from 1 (`pwm5` is channel 4).
+- What the probe cannot do yet goes in "Unknown": speeds, the pin
+  behind each home sensor, and outputs no command of the two programs
+  switches (lines the motion program drives itself are step 9).
 - Read out: PWM channels and their periods (heaters 1000, others 100
   on the 6270), ADC channels and control words, GPIO directions and
   start levels, the motor driver pin groups, the enable command's
@@ -615,9 +636,11 @@ on the printer we compare with.
 
 - **The command probe (`x1_cmd_probe.py`) is a first version.** It
   runs on the PC only. Done: the FM program's enable table, motor bit
-  to stepper block, the stepper block writes of any command. Open:
-  - the IO program's commands (heater, fan, ADC channels): how the
-    motion program sends them is not read yet;
+  to stepper block, the stepper block writes of any command; the IO
+  program's fan and heater PWM channels and each heater's ADC input.
+  Open:
+  - the other IO commands (lamp, beeper, latch, the motor current
+    references, PID parameters) and the error limits;
   - the home sensors: the long homing moves did not react to the
     status register they poll, so the stop on a sensor is taken to be
     in the stepper block's own hardware (its control word differs
