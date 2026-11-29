@@ -679,7 +679,7 @@ opposite.
 | The one head of a one-head model can be head 2 of the two-head program (`X2`, `E2`, the `_NZ2` columns): check which index it uses |
 | Stopping the stock app before Wi-Fi is up leaves the radio half set up |
 | A start without the stock program leaves TMC drivers at power-on defaults: set them up ourselves |
-| With stock's driver settings the holding current is ignored (needs `pdn_disable`) |
+| Stock's driver settings differ per model (one sets `pdn_disable` and a holding current, another does not, and there the holding current is ignored): read the register writes for this model |
 | Shared step engines: one stepper in Klipper, enable lines switched by the tool change |
 | Each head reaches its bin from its own wall side |
 | Motor current offsets are read from the unit's database, whether the model's reset writes them or not |

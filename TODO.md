@@ -258,10 +258,27 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     its IO program is not done. Then a fresh blind session
     on the 1X for the full validation (owner 2026-11-29), before
     any new model.
-69. **From the second blind run on the 1X (2026-11-29):** (a) stock's
-    TMC settings: the run reads `pdn_disable` set and IHOLD = IRUN
-    in the stock program, against our carry-over rule; read
-    `engine_motor_config` again on the 1X and the 2X and settle it.
+70. **1X config, Y is 0.19 mm off stock's** (results page,
+    2026-11-29): stock has the Y trip at 5.31 mm and rests at -0.19;
+    ours has the trip at 5.5 and the rest point as 0. Proposed:
+    `position_endstop: 5.31` plus the unit's `HomeYOffset`. Owner's
+    decision; then a homing check with the owner at the printer.
+71. **Probe: the filament sequences inside the FM program** (load,
+    unload, pipe cleaning: commands 12 to 16, 38, 39, 50). They need
+    the parameter blocks the motion program writes first. Recipe
+    found 2026-11-29: `UpcSetInsertParam` writes 172 bytes from a
+    structure to DTCM offset 43416, `UpcSetMaterial` 8 bytes to
+    44136, and the same pattern for the reject and clean parameters;
+    the structures are globals that `engine_loadDBValue` fills from
+    the database. To build: column to global (`dbcalls.py`), global
+    to block offset (the callers' pointer), values from the model's
+    defaults or a unit's database; then run the commands in the
+    probe with the sensors stepped. This is what `fmseq.py` does for
+    the DP200.
+69. **From the second blind run on the 1X (2026-11-29):** (a) Done:
+    stock's TMC settings differ per model; no contradiction (results
+    page). On the 2X, which drivers get the program's three writes
+    is still to be read (TODO 67).
     (b) Done: no routine sends fan 12; the GPIO 127 line stays
     as the set-up leaves it (results page). (c) `calls.py`: jump-table cases,
     doubles, call by address; a routine view filter. (d) A method

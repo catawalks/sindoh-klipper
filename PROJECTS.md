@@ -292,6 +292,25 @@ support.
 6. "Install to this printer" from the running portable system, taking
    every config and calibration along so the change is smooth.
 
+**A tester asked about a 1X (owner, 2026-11-29).** Neither form is
+packaged for the 1X today: the owner's 1X runs our system from a
+folder (about 1 GB) started by a boot hook that was put in by hand.
+Assessment: a run-from-USB stick is the quicker and the safer thing
+to hand to someone else, because it writes nothing to their printer
+and pulling the stick and a power cycle gives stock back; an
+installer writes their eMMC with no way for us to repair it and has
+no tested uninstall. What a 1X stick needs: (1) our root as a second,
+ext4 partition on the stick (the 1X's stock kernel has ext4 and vfat
+and no loop device was seen, so an image file on FAT is out); the
+tester writes one disk image; (2) a start through stock's USB update
+hook on the FAT partition, calling the boot scripts we have with the
+root pointed at the stick; (3) no SSH key, no network settings of
+ours in it; (4) their unit's values read from their database at
+start; (5) one full test on the owner's 1X from a blank stick,
+including pulling the stick; (6) a short instruction page. Not known:
+the tester's firmware version, and whether stock's hook runs at
+power-on with the stick in on every version.
+
 **Decisions (owner, 2026-11-29):**
 - Both forms run on the stock kernel. Our kernel is on the dev DP200
   only; it needs more stability testing and a build for the 88PA6270

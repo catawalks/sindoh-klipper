@@ -369,12 +369,32 @@ Findings of that sitting that touch our notes:
 - The nozzle voltage line (GPIO 69) is switched off for a nozzle
   change.
 
-Where it and we differ, to be looked at (TODO 69):
-- **Driver settings:** it reads GCONF 0x141 / 0x145 (the
-  `pdn_disable` bit set) and IHOLD = IRUN = 31 in the stock program.
-  Our carry-over rule says stock's settings leave the holding current
-  ignored and need `pdn_disable`. One of the two is wrong, or the
-  rule is about a state after a cold start.
+Where it and we differ (TODO 69):
+- **Driver settings: settled 2026-11-29, no contradiction.** The 1X's
+  program writes GCONF 0x141 and 0x145 (with `pdn_disable`) and
+  IHOLD_IRUN 0x1F1F, as the run read it and as our
+  `tmc2224_setup.md` has it. The carry-over rule came from the 2X,
+  whose program is different: it writes GCONF 0x105 (no
+  `pdn_disable`), IHOLD_IRUN 0x1F00 and one threshold, in a single
+  set of three writes. So the rule is a 2X fact, and the procedure
+  now says to read the writes per model. One thing on the 2X is not
+  explained: we read back GCONF 0x101 and IHOLD_IRUN 0x1F1F from its
+  drivers on the machine, not 0x105 and 0x1F00; which drivers get
+  the program's writes is to be read (TODO 67).
+- **Y home: explained, 0.19 mm.** Stock sets Y to 427 pulses
+  (5.31 mm) at the trip, then moves 442 pulses toward the front and
+  rests at -15 pulses (-0.19 mm) plus the unit's `HomeYOffset` (0 on
+  the owner's 1X). Our config takes that rest point as Y 0 and has
+  the trip at 5.5. So our Y is 0.19 mm off stock's: a print sits
+  0.19 mm further back than the same file under stock. Setting
+  `position_endstop` to 5.31 plus the unit's offset would make them
+  equal; a config change, the owner's call.
+- **Z home: stock's own numbers, not a contradiction.** Stock sets
+  Z to 7936 pulses (3.1 mm, its raw scale, not the print's zero) at
+  the trip and moves 17664 pulses (6.9 mm) down to rest. Our note
+  "runs on about 1.5 mm, then 7.24 mm down" is what a recorder saw of
+  the same move; the 0.34 mm between 6.9 and 7.24 is not explained.
+  Our Z zero comes from the Z offset, not from these numbers.
 - **Power supply fan rule:** it found no call that switches fan 12
   with a constant, so the rule "runs whenever a heater is on" is not
   confirmed from the firmware.
