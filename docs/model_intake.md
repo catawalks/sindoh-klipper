@@ -1,10 +1,14 @@
 # Taking in a model or board revision from its stock firmware
 
-**Status (2026-11-29): first written version, not yet tried as written.**
-The steps are the ones that were done by hand for the 1X and the 2X,
-put in one order. The first test is a fresh session running it on a
-model we already know and comparing the result (last section). Project
-entry: [PROJECTS.md](../PROJECTS.md) #14.
+**Status (2026-11-29): tried once, blind, and corrected from that run.**
+Project entry: [PROJECTS.md](../PROJECTS.md) #14.
+
+**This page holds no model's answers.** It names sources, methods and
+tools only. What the models we know turned out to be, the checksums,
+the first-seen column of the carry-over list and the results of the
+test runs are in [model_intake_results.md](model_intake_results.md).
+A session doing a blind test must not open that page; anyone editing
+this one keeps results out of it.
 
 **For a session picking this up as a side project:** this page is the
 whole job. Read "Rules" and "The principle" first, then work through the
@@ -65,54 +69,55 @@ Source tags, one per value:
 
 ## The two layers (88PA6270 models)
 
-The first blind run (1X, 2026-11-29) showed what the page did not say:
-the firmware is two layers, and they hold different things.
+The firmware is two layers, and they hold different things.
 
 - **The motion program** (the big ELF, with names) holds positions,
   distances in pulses, the order of every routine, the database
   values, the model and board tests, and the few GPIO lines it opens
   itself. It talks to the motors, heaters and fans by **command
   number** only.
-- **The two core programs** (IO and FM, no names) hold every motor
-  pin, sensor pin and level, PWM and ADC channel, every speed and
-  acceleration, and the safety limits.
+- **The two core programs** (IO and FM) are in the update package
+  too: they are two data blocks inside the motion program's file
+  (`io_ucode_data_*`, `fm_ucode_data_*`), which the motion program
+  loads into the SoC's two small cores at start. They have no names in
+  them. They hold every motor pin, sensor pin and level, PWM and ADC
+  channel, every speed and acceleration, and the safety limits.
 
-Steps 8, 10, 11, 12 and 14 are finished only when the core programs'
-**commands** have been run or read, not just their start-up. Today
-only the start-up can be run (`x1_ucode_probe.py`). So, for now:
+Nothing is missing from the package. What limits us is our tool:
+`x1_ucode_probe.py` runs a core program's **start-up** on the PC and
+nothing after it. Steps 8, 10, 11, 12 and 14 are finished only when
+the core programs' **commands** have been run or read. Until the
+command probe exists ("Gaps today"):
 
-- If the model's core programs are **byte for byte** those of a model
-  we have on the bench, its pins, channels and speeds are inherited
-  (tag `I`, proof: the checksums). Compare first; it takes a minute.
-- If they are not, the intake delivers everything of the motion
-  program's layer, and the pin tables stay in the "Unknown" list until
-  the command probe exists (see "Gaps today"). A draft config without
-  pins is the honest result, not a failure of the session.
-
-Checksums of the core programs seen so far (md5 of
-`io_ucode_data_H` / `fm_ucode_data_H`, 2026-11-29): the 1X package
-`ROD1X_190917_1` and the owner's 1X have the same FM program and IO
-programs that differ by 16 bytes in length; the 2X's (`PRIME_210419_2`)
-differ from the 1X's in both (IO 380 bytes longer, FM 60); the 7X's
-(`RODNH_210602_1`) are other programs altogether (IO 25000 bytes
-against 18428, FM 27281 against 32632). The 2X's start-up log matched
-the 1X's write for write, which is why its pins could be taken over;
-the 7X's will not be that easy.
+- Compare the core programs' checksums with those of the models we
+  have on the bench (the list is in the results page; in a blind test
+  the session reports its checksums and the comparison is made
+  afterward). The same bytes: pins, channels and speeds are inherited
+  (tag `I`, proof: the checksums).
+- Other bytes: the intake delivers everything of the motion program's
+  layer, and the pin tables, channels and speeds go in the "Unknown"
+  list. A draft config without pins is then the honest result.
+- All routines are still to be read in full (step 14): their order,
+  distances, waits and database values are in the motion program and
+  do not depend on the core programs. Only speeds and accelerations
+  wait for the probe.
 
 ## What you start with
 
 1. **The model's update packages**, every version that can be found
    (the newest, and the oldest, since board support was added over
-   time). Sources and the cipher and key per firmware line:
-   [sindoh: other_models.md](https://github.com/catawalks/sindoh/blob/main/docs/other_models.md).
+   time). Sources: sindoh `docs/other_models.md`. The cipher and key per
+   firmware line and the unpack commands:
+   [sindoh: update_packages.md](https://github.com/catawalks/sindoh/blob/main/docs/update_packages.md)
+   (a page with nothing else on it).
    Local copies: `D:\DP200\backup\oem_models\<model>\` with `dl/` (the
    zip), `x/` (unpacked), `dec/` (decrypted scripts and archives, with
    file lists), `app/` and `root/` (files pulled out).
 2. **The sibling models' pages and files**, for comparison:
-   sindoh `docs/1x.md`, `1x_stock_routines.md`, `2x.md`,
-   `2x_stock_routines.md`, `model_ids.md`, `dp200_family_models.md`,
-   `tmc2224_setup.md`, `prime_sd.md`, `3dwox1.md`; local `1x_files/`,
-   `2x_files/`, `RE_analysis/`.
+   the sindoh repository's `docs/` (one page per model, a stock
+   routines page per model, `model_ids.md`, `tmc2224_setup.md`) and
+   the local `<model>_files/` folders. In a blind test the brief says
+   which of them are open.
 3. **The tools** in `tools/` (table in [tools/README.md](../tools/README.md)):
 
    | Job | Tool |
@@ -120,7 +125,7 @@ the 7X's will not be that easy.
    | Disassemble functions of the motion program by name, with strings and symbols resolved | `elfdis.py`, `armdis.py` |
    | Outline of a function: its calls, strings and globals in order | `elfcalls.py` |
    | The GPIO lines the motion program opens | `sindoh_engine_gpio.py` |
-   | Run a motion-core program in the emulator and log every register access | `x1_ucode_probe.py` (88PA6270), `fmprobe.py`, `pwmprobe.py`, `fmseq.py` (88PA6170) |
+   | Run a motion-core program's **start-up** in the emulator and log every register access (no commands: see "The two layers") | `x1_ucode_probe.py` (88PA6270), `fmprobe.py`, `pwmprobe.py`, `fmseq.py` (88PA6170) |
    | Disassemble a kernel module's functions | `kodis.py` |
    | Read the settings database | `dbdump.py`, `dbcols.py`, `stockparams.py` |
    | Thermistor tables from Sindoh's lookup tables | `gen_thermistors.py` |
@@ -141,8 +146,8 @@ the 7X's will not be that easy.
      their arguments; `stockparams.py` needs a decompiler snapshot and
      DP200 names; `dbdump.py` and `dbcols.py` print whole tables, so
      not for private ones; `gen_thermistors.py` has the DP200's table
-     sizes built in (they fit the 1X).
-   - Readers written in that run, local in `intake_test_1x/scripts/`,
+     sizes built in: check them against the new program's symbols.
+   - Readers written in the first blind run, local in `intake_test_1x/scripts/`,
      to be cleaned up and moved into `tools/`: `calls.py` (every call
      of a function with its arguments followed back), `dbcalls.py`
      (every database read and write with table, column and target),
@@ -164,7 +169,7 @@ in order: later steps lean on earlier ones.
   `snapshot_version.sh`; depending on the model and version also
   `image.recovbase`, `image.recovbase.sum`, `image.bin`, `image.logo`
   and `.md5` files.
-- Decrypt with the line's cipher and key (other_models.md):
+- Decrypt with the line's cipher and key (update_packages.md):
   AES-256-CBC, the key's bytes as the IV and, padded with zeros, as
   the key (`openssl aes-256-cbc -d -K <key hex + 32 zeros> -iv <key
   hex>`). `/app/crypto_key.dat` is inside the encrypted archive: it is
@@ -184,8 +189,8 @@ in order: later steps lean on earlier ones.
   `/boot`, the motion program's file name. `P` `S`
 - Which sibling is nearest. Compare md5 of every shared file (device
   trees, modules, scripts) with the siblings' copies: an equal md5 is
-  the strongest `I` there is (the 2X's `mv6270-Prime-r2.dtb` is the
-  1X's `mv6270-1X.dtb` byte for byte).
+  the strongest `I` there is. (There are no md5 lists per model yet:
+  see "Gaps today".)
 
 ### 3. Model IDs and variants
 
@@ -204,7 +209,7 @@ Method and the lists so far: sindoh `docs/model_ids.md`.
   `/sys/kernel/board_name` in scripts (`update.sh`, `run.sh`,
   `pinconf*.sh`, `powerkeyd.sh`, `screen_pwroff.sh`,
   `recovery.check.sh`), `engine_checkBoardRevision`,
-  `gp_boardRevision`, a board-select pin (the 3DWOX 1's driver boards),
+  `gp_boardRevision`, a board-select pin,
   flags passed to the core programs ("FM-BRev"). `S` `C` `U`
 - For each board: how stock detects it, and every difference that
   follows: pins, drivers and their set-up, storage, recovery path,
@@ -229,10 +234,8 @@ Method and the lists so far: sindoh `docs/model_ids.md`.
   that no script ever writes: check which script uses it.
 - **Every one-way or boot-critical write in stock's scripts:** grep
   them all for `efuse`, `force_ro`, `fw_setenv`, `flash_erase`,
-  `nandwrite`, `dd of=`, `mkfs`, and list each with its condition. The
-  1X's `run.sh` and `update.sh` write a key to the SoC's fuses when
-  `/proc/cpuinfo` does not show exactly four processors (found by the
-  blind run; see the carry-over list).
+  `nandwrite`, `dd of=`, `mkfs`, and list each with its condition
+  (what must be true for the write to happen).
 - Sheet: the layout, the chain in order, where a hook of ours could
   live and what that would write, what must never be written.
 
@@ -247,23 +250,22 @@ scripts, and anything else that watches the stock programs. `S`
 - The recovery root (`/recovery/...`) is not in an update package
   unless it carries a recovery image: what its scripts do is
   "Unknown" then.
-- Record what this version's checks really do (the 1X's 2019 file
-  check reacts to read errors only), and keep the stricter sibling
-  rule anyway.
-- Sheet: the list of "before stopping stock" rules for this board
-  (the 2X's: sindoh `docs/2x.md`, "Stock's self-repair").
+- Record what this version's checks really do, and keep a stricter
+  sibling rule anyway.
+- Sheet: the list of "before stopping stock" rules for this board.
 
 ### 7. Kernel side
 
 - Device tree: node list with addresses and status, compared with the
-  sibling's (a small FDT parser; `1x_files/dt_nodes_1x.txt` is the
-  form). Stepper blocks, UPC cores, PWM, ADC, sensor blocks, I2C,
+  sibling's (a small FDT reader: `fdt.py`; one line per node:
+  path, address, status). Stepper blocks, UPC cores, PWM, ADC, sensor blocks, I2C,
   UARTs, SD and NAND hosts. `T`
 - The UPC module's ioctls against the known ones (`kodis.py
   upc_ioctl`). `K`
 - The stepper block's register layout (`dbg_print_reg` in the stepper
-  module) against the two known layouts (DP200, and the 1X's, which is
-  the DP200's moved up by 0x28). `K`
+  module) against the known layouts (sindoh `docs/`, the stepper
+  block sections of the model pages; in a blind test: report the
+  layout, the comparison is made afterward). `K`
 - Sheet: memory map table, register layout, what differs from the
   sibling. This decides which of our firmware builds fits.
 
@@ -278,9 +280,9 @@ scripts, and anything else that watches the stock programs. `S`
 - Run each in the emulator and log every register access. The console
   lines it prints must match the real boot's ("IO Ready", "#FM-Rdy"):
   that shows the start-up path is the real one. `U` The probe needs
-  the offset of the parameter table's checksum (`--sum=`; find it by
-  logging the reads before the "TABLE Corrupted" halt) and it loads an
-  all-zero table: the log is the **start-up path only**, not what the
+  the offset of the parameter table's checksum (`--sum=`; run it with
+  `--find-sum` first, which lists the shared-memory reads before the
+  "TABLE Corrupted" halt) and it loads an all-zero table: the log is the **start-up path only**, not what the
   real tables or any command set.
 - Diff the log against the sibling's, write for write.
 - The enable command's bit-to-pin table, which engine is which axis,
@@ -312,8 +314,8 @@ scripts, and anything else that watches the stock programs. `S`
 
 - Which stepper engine is which axis; step, direction and enable pins;
   which enable bits each routine switches (`StepperMotorHolding` masks);
-  engines shared between two motors and the line that picks one (the
-  2X's extruders and feeds). `C` `U`
+  engines shared between two motors and the line that picks one.
+  `C` `U`
 - Direction and home direction per axis: the motion program gives the
   sign in its own frame (it sends signed counts); the direction bit
   itself is set in the FM program. `C`, and `U` once the command probe
@@ -362,25 +364,25 @@ scripts, and anything else that watches the stock programs. `S`
 
 ### 13. The settings database: a lookup, not a copy
 
-The update package does not carry `karas.db` (checked on the 7X and 2X
-packages, 2026-11-29), and it does not have to. The database is on
+An update package does not carry `karas.db`, and it does not have to. The database is on
 every printer; neither our installer nor a portable start ever writes
 it or its partition, so it is there whether the machine runs stock or
 ours. So the intake does not collect database **values**. It writes
 the **lookup**: which table, column and row holds each value our
 system needs, and how to convert it. Our system reads the values from
 the unit's own database when it runs there (owner's decision,
-2026-11-29). `install/x1/x1_machine_cfg.sh` is the pattern; today it
-covers the 1X's motor currents only.
+2026-11-29). The pattern is a small script on the printer that reads the columns
+and writes a config file (`install/` has one; in a blind test it is
+off limits and not needed).
 
 - What stock reads: every `db_get_var` call in the motion program
   (`engine_loadDBValue` and the routines), and the queries in
   `UIManager` (no method yet for that stripped C++ program). For
   each: table, column, row, the program variable it loads into, unit
-  and conversion (`dbcalls.py`). The row rule read from the 1X's
-  program: `NO=4` for `CONF...` tables, `NO=1` for `INST_`, `MCONF_`
-  and `HIST_` tables, a row per material or channel where the read is
-  by row ID; confirm it in this model's code. `C`
+  and conversion (`dbcalls.py`). **The row:** each table family
+  has its own rule (a fixed `NO`, or a row per material or channel
+  where the read is by row ID). Read it from this model's `db_get_var`
+  code per family; never assume one row number for all tables. `C`
 - Which of those our system needs: each value in the draft config,
   the macros and the screen app that stock takes from the database
   gets a lookup row: our item, table, column, row, conversion, the
@@ -390,20 +392,19 @@ covers the 1X's motor currents only.
   points, motor current offsets, cleaning gaps: calibrated at the
   factory or by the owner) or *per model* (lengths, speeds,
   temperatures: the same on every unit, but still read, not typed in).
-- Schema check against the databases we hold: four, from three models
-  (two DP200, the 1X, the 2X; local only). They share 49 tables; 16
-  engine tables with 290 columns are in all four; the 1X adds
-  `CONF_ENGINE_ACTIVELEVELING`, the 2X that and
-  `CONF_ENGINE_GEAR_RATIO`. A column the new model's program reads
-  that is in all four is very likely there under the same name; one
-  that is in none is listed as "not seen in a database we hold". `D`
-- Test the lookup against those four databases on the PC: it must
+- Schema check against the databases we hold (local only; which
+  ones, and what they share, is in the results page): a column the
+  new model's program reads that is in all of them is very likely
+  there under the same name; one that is in none is listed as "not
+  seen in a database we hold". In a blind test the session delivers
+  its column list and the check is made afterward. `D`
+- Test the lookup against those databases on the PC: it must
   return the values we already use on those printers.
 - Tables with private content (serial numbers, network, accounts,
   history) are never read by the lookup and never printed.
 - **The defaults:** the motion program creates them itself when
-  `update.sh` runs it with `--run-initialize-db` (found by the blind
-  run on the 1X: about 180 values written by `db_set_var` calls).
+  an update script runs it with an initialize option (look for the
+  option in `update.sh` and for the `db_set_var` calls behind it).
   Extract that list. It gives a rule for the marks above: a value with
   a program default is per model unless a calibration routine also
   writes it; a column with no default comes from the factory's
@@ -423,8 +424,8 @@ one instruction at a time is too slow for routines of 5 kB); on the
 blocks. On the 6270 most of a move is an FM command sent by number:
 the sheet needs a table of the command numbers used and what each one
 is for, and speeds and accelerations stay "Unknown" until the command
-probe exists. Forms to follow: sindoh
-`docs/1x_stock_routines.md` and `2x_stock_routines.md`.
+probe exists. Form: one table per routine, a row per move (axis,
+distance or target, command number, what it waits for, source).
 
 - Homing: order of axes, per axis the back-off, seek and second
   approach, speeds, where it ends; with two heads, which goes first.
@@ -437,8 +438,8 @@ probe exists. Forms to follow: sindoh
   are stored and with which sign they are applied).
 - Bed leveling: the probe (nozzle contact, a pin, a sensor), points,
   touches per point, tolerance, what it reports, wheel or automatic.
-  Whether the points are on the print surface (on the 1X and 2X they
-  are notches below it: leveling only).
+  Whether the points are on the print surface or below it (from
+  the Z each touch is expected at).
 - Z zero: how stock sets it and where it is stored.
 - Load, unload, and any cartridge or latch handling: lengths, speeds,
   temperatures per material, the sensors waited for, the purge.
@@ -456,13 +457,14 @@ probe exists. Forms to follow: sindoh
 - The example print files in the package (`/example`) show the start
   code, the header and the frame directly. `P`
 - Sheet: the dialect, and what our macros and slicer profile must
-  accept. Pattern: [1x_slicer_profiles.md](1x_slicer_profiles.md).
+  accept.
 
 ### 16. Screen, network and the rest
 
 - Panel size and pixel format, touch controller, the stock app's pages
-  (the list of screens, and which parts are switched off for this
-  model: the 1X's stock app is the 2X's with parts commented out). `S`
+  (the list of screens: the `SVN_GUI` HTML files and the router
+  states in its JavaScript; and which parts are switched off for this
+  model). `S`
 - Camera device and server, Wi-Fi module and its scripts, Ethernet,
   the ports stock listens on. `S` `T`
 - Cartridge and nozzle chips: which I2C bus each, read-only. `C`
@@ -477,23 +479,23 @@ does not apply (with the reason), or unknown. Add to this list
 whenever a machine teaches us something that the firmware would have
 shown.
 
-| Rule | First seen |
-|---|---|
-| A parked head stands inside its home sensor's zone: move off by the zone's width before homing | 1X, 2X |
-| Z homes upward: no Z homing without the bed-empty answer | DP200, 1X, 2X |
-| The power supply fan runs whenever a heater is on | 1X |
-| Nozzle-contact points are notches below the print surface: leveling only, never Z zero or a mesh | 1X, 2X |
-| A line that exists on one board must not be defined on another (GPIO 69) | 2X |
-| Freeze stock's watcher before stopping any stock program; never leave `/` read-only while it runs; never write `watchdog_reason` | 1X, 2X |
-| Stock's `run.sh` and `update.sh` write the SoC's fuses when the processor count is not 4: never let them run under a kernel, or with a CPU switched off, that shows another count | 1X (blind run 2026-11-29) |
-| The one head of a one-head model can be head 2 of the two-head program (`X2`, `E2`, the `_NZ2` columns): check which index it uses | 1X |
-| Stopping the stock app before Wi-Fi is up leaves the radio half set up | 3DWOX 1 |
-| A start without the stock program leaves TMC drivers at power-on defaults: set them up ourselves | 3DWOX 1, 1X |
-| With stock's driver settings the holding current is ignored (needs `pdn_disable`) | 2X |
-| Shared step engines: one stepper in Klipper, enable lines switched by the tool change | 2X |
-| Each head reaches its bin from its own wall side | 2X (owner) |
-| Motor current offsets are per printer: read from the unit's database | 1X |
-| Command and macro names with a digit in the middle cannot take parameters | Klipper |
+| Rule |
+|---|
+| A parked head stands inside its home sensor's zone: move off by the zone's width before homing |
+| Z homes upward: no Z homing without the bed-empty answer |
+| The power supply fan runs whenever a heater is on |
+| Nozzle-contact points are notches below the print surface: leveling only, never Z zero or a mesh |
+| A line that exists on one board must not be defined on another |
+| Freeze stock's watcher before stopping any stock program; never leave `/` read-only while it runs; never write `watchdog_reason` |
+| Stock's `run.sh` and `update.sh` write the SoC's fuses when the processor count is not 4: never let them run under a kernel, or with a CPU switched off, that shows another count |
+| The one head of a one-head model can be head 2 of the two-head program (`X2`, `E2`, the `_NZ2` columns): check which index it uses |
+| Stopping the stock app before Wi-Fi is up leaves the radio half set up |
+| A start without the stock program leaves TMC drivers at power-on defaults: set them up ourselves |
+| With stock's driver settings the holding current is ignored (needs `pdn_disable`) |
+| Shared step engines: one stepper in Klipper, enable lines switched by the tool change |
+| Each head reaches its bin from its own wall side |
+| Motor current offsets are per printer: read from the unit's database |
+| Command and macro names with a digit in the middle cannot take parameters |
 
 ### 18. What our side needs
 
@@ -519,8 +521,7 @@ From the sheet, list what has to exist for this model:
    `docs/<model>_stock_routines.md` (the routines). Every value with
    its source tag; an "Unknown" list; a "Differs from <sibling>" list.
 2. **Local working files**, never published: `<model>_files/` with a
-   `README.txt` saying what each file is (pattern:
-   `2x_files/README.txt`): symbols, strings, disassembly, the two core
+   `README.txt` saying what each file is: symbols, strings, disassembly, the two core
    programs and their emulator logs, database dumps of non-private
    tables.
 3. **A draft config** in `klipper/config/<model>/`, marked untested.
@@ -548,69 +549,43 @@ Short, and all of it the unit owner's call:
 
 ## Testing this procedure
 
-Run it blind on a model whose answers we have, and compare.
+Run it blind on a model whose answers we have, and compare. The runs
+so far and their results: [model_intake_results.md](model_intake_results.md).
 
-1. **Pick the model:** the 2X (newest, least folded into older notes)
-   or the 1X.
-2. **Start a fresh session** with this page and the model's update
-   package only. It may read the tools and the DP200-family pages. It
-   must not read that model's pages, plans, configs or local files
-   (for the 2X: sindoh `docs/2x.md`, `2x_stock_routines.md`,
-   `prime_sd.md`, `docs/2x_port_plan.md`, `klipper/config/x2/`,
-   `2x_files/`; and for a strict test the 1X's as well).
-3. **It delivers** the model sheet and a draft config, with source
-   tags and its "Unknown" list.
-4. **Compare, item by item,** against what we know. Score each item:
-   right, wrong, missing, or right where ours was wrong. The items to
-   check at least: identity and boards; storage and the takeover
-   rules; every pin in our config; motors (engine, direction,
-   steps/mm, shared engines and their enable lines); every sensor and
-   its polarity; home positions, zones and back-offs; heater and fan
-   channels and the fan rules; thermistor tables; limits; each routine
-   in the stock routines page; the second nozzle's offsets; the
-   database's per-printer values.
-5. **Every miss becomes a change to this page:** a step that was
+1. **Start a fresh session** with this page and the model's update
+   package only. Its brief (the first run's is the pattern, local:
+   `intake_test_1x/BRIEF.md`) lists what is open and what is off
+   limits: that model's and its nearest siblings' pages, plans,
+   configs, install scripts and local files, our earlier unpack of the
+   package, the results page, TODO, PROJECTS, STATUS and the history.
+2. **Hints it cannot avoid** (its memory index, a tool's comments or
+   defaults, a README): it takes no value from them, tags nothing with
+   them, and lists each one it saw in its feedback.
+3. **No printer, no commits, writes only in its own folder.**
+4. **It delivers** the model sheet, the routines, the database
+   lookup, a draft config, the "Unknown" list, its core programs'
+   checksums, and feedback on every step: done, partly or not; what
+   was unclear or wrong; which tool was missing or needed another
+   invocation.
+5. **It does not stop at one sitting.** Step 14 is the largest: every
+   routine is read, in as many turns as it takes; a routine left out
+   is reported as "not reached", never passed over.
+6. **Compare, item by item,** against what we know. Score each item:
+   right, wrong, missing, or right where ours was wrong. At least:
+   identity and boards; storage and the takeover rules; every pin in
+   our config; motors (engine, direction, steps/mm, shared engines and
+   their enable lines); every sensor and its polarity; home positions,
+   zones and back-offs; heater and fan channels and the fan rules;
+   thermistor tables; limits; each routine in the stock routines page;
+   a second nozzle's offsets; the database lookup run against our
+   backup of that model's database.
+7. **Every miss becomes a change to this page:** a step that was
    unclear, a source that was not named, a tool that is missing, or a
-   new line in the carry-over checklist.
+   new line in the carry-over checklist. Results go in the results
+   page, not here.
 
-Known limits of the test: an update package has no database, so the
-test compares the **lookup** (step 13), run against our backup of that
-model's database, with the values we use; and the Drive's 1X package
-is older than the firmware on the owner's 1X.
-
-Order (owner, 2026-11-29): the 1X first, because it is the model we
-know best, so a difference is most likely the procedure's fault. If
-that matches, the 2X: does it find what we are still missing, and does
-it agree with what we have.
-
-### First run: the 1X, 2026-11-29
-
-A fresh session, the package `ROD1X_190917_1` only, one sitting.
-Output (local): `D:\DP200\backup\intake_test_1x\` (sheet, routines,
-lookup, draft config, Unknown list, feedback on every step).
-
-| Item | Result |
-|---|---|
-| Identity, model IDs, boards, storage, boot chain, guards | right; found the fuse write and the database's default code, which we had not |
-| Steps per mm | right: X 80, Y 80.4, Z 2560, E 458.83, feed 220.2 (ours 220.35) |
-| X home, soft limits | right: sensor at -17.85 mm, minimum -38.2, maximum 232.5 (our config, to the digit) |
-| Y home | sensor trips 5.31 mm before the rest point, then a 5.5 mm move; ours has 5.5 as the endstop position: to be looked at |
-| Z home | trips 3.1 mm above the program's zero, then 6.9 mm down; ours measured "runs on about 1.5 mm, then 7.24 mm down": to be looked at |
-| Parked head in the sensor's zone | right, with stock's own move off (X 35 mm, Y 10, Z 10) |
-| Driver type and register set-up | right (TMC2224, values as in our set-up page) |
-| Database lookup | done for the motion program: 338 table and column pairs, the row rule, the defaults |
-| Motor, sensor, heater, fan pins; ADC channels | **missing, all of them:** they are in the core programs' commands |
-| Speeds and accelerations | missing, same reason |
-| Routines | homing complete; leveling and cleaning outlined; about ten not reached |
-| Thermistor tables | right (nozzle points compared) |
-
-What it means: the page works for the motion program's layer and for
-the system side, and one sitting is not enough for step 14. It does
-not give a loadable config for a model whose core programs are new,
-and it had claimed it would. The corrections are in the steps above.
-The sibling's answers also leaked into the test through this page's
-own examples, `other_models.md` and tool comments; the session listed
-each and took no value from them.
+Known limit: the package on the Drive can be older than the firmware
+on the printer we compare with.
 
 ## Gaps today
 
@@ -620,12 +595,12 @@ each and took no value from them.
   motion program sends (the enable mask, the moves, the heater and fan
   commands) and log the register writes. This is the tool that turns
   an intake into a config with pins. Until it exists, pins come from a
-  model with the same core programs or from a machine. First test for
-  it: the 1X, whose pins we know.
-- The cipher and key table sits in `other_models.md` among model
-  facts; a blind run needs it on a page of its own. The carry-over
-  list's "first seen" column and the examples in the steps give
-  results away too: a blind copy of this page would leave them out.
+  model with the same core programs or from a machine. It runs on the
+  PC only, like the start-up probe: no printer is involved. First
+  test: the core programs of the models whose pins we know.
+- Some tools carry a known model's values as defaults or in comments
+  (`gen_thermistors.py`'s table sizes; `tools/README.md` has bring-up
+  notes per model). A blind session reports what it saw.
 - No md5 lists per model to compare shared files without the files
   (`oem_models/<model>/md5.txt`).
 
@@ -639,10 +614,9 @@ each and took no value from them.
 - Routines are decoded by reading disassembly; there is no tool that
   turns a routine into a move list on the 6270 (on the 6170 `fmseq.py`
   does part of it).
-- The database lookup (step 13) is not built: `x1_machine_cfg.sh`
-  reads the 1X's motor currents and nothing else. One reader for all
+- The database lookup (step 13) is not built as a tool: the one
+  install script that reads a database covers one model's motor
+  currents. One reader for all
   models, tested against the four databases we hold, is to be written.
-- Where stock creates the database's defaults is not established; that
-  matters only for a damaged database.
 - The carry-over checklist is as complete as our memory of what the
   printers taught us; it grows with every model.

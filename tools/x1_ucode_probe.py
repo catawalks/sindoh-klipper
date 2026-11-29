@@ -1,8 +1,22 @@
-"""Run a stock 1X UPC microcode image (io or fm) under Unicorn and log the
-hardware registers its start-up code writes and reads. PC only; for the 1X
-port's stage 0 (docs/1x_port_plan.md).
+"""Run the START-UP of a stock 88PA6270 UPC core program (io or fm) under
+Unicorn and log the hardware registers it writes and reads. PC only.
 
-usage: x1_ucode_probe.py image.bin [instructions] [--sum=0xOFFSET] [-v]
+What it shows: the set-up a core program does by itself before the host
+sends anything (PWM periods, ADC control words, GPIO directions and start
+levels, the driver pin groups). What it does NOT show: anything a command
+does. Which engine is which axis, the enable mask's bits, heater and fan
+channels per command, speeds: none of that is in this log. The parameter
+table it loads is all zeros, not the real one. (docs/model_intake.md,
+"The two layers".)
+
+usage: x1_ucode_probe.py image.bin [instructions] --sum=0xOFFSET [-v]
+       x1_ucode_probe.py image.bin [instructions] --find-sum
+
+--sum is the offset in the shared DTCM where the host stores the parameter
+tables' byte sum; it differs per program and must be given. --find-sum
+runs without it and lists the highest DTCM offsets read before the halt:
+the sum and its complement are two words 4 apart, right after the run of
+single-byte offsets that ends the table.
 
 The UPC core sees ITCM at 0, the shared DTCM at 0x04000000, its local
 register block at 0x08000000 and the SoC peripherals at their physical
@@ -21,9 +35,18 @@ uc.mem_write(0, code)
 uc.mem_map(0x04000000, 0x40000)
 # The host preloads parameter tables into the DTCM and stores their byte sum
 # and its complement right after them; the microcode halts on a mismatch
-# ("TABLE Corrupted"). An all-zero table sums to 0. 1X io and fm: 0xa728.
-SUM = int(next((x[6:] for x in sys.argv if x.startswith('--sum=')), '0xa728'), 16)
-uc.mem_write(0x04000000 + SUM, struct.pack('<II', 0, 0xffffffff))
+# ("TABLE Corrupted"). An all-zero table sums to 0.
+FIND = '--find-sum' in sys.argv
+SUM = next((x[6:] for x in sys.argv if x.startswith('--sum=')), None)
+if SUM is None and not FIND:
+    sys.exit(__doc__)
+dtcm_reads = []
+if FIND:
+    from unicorn import UC_HOOK_MEM_READ
+    uc.hook_add(UC_HOOK_MEM_READ, lambda u, t, a, sz, v, ud: dtcm_reads.append(a - 0x04000000),
+                begin=0x04000000, end=0x0403ffff)
+else:
+    uc.mem_write(0x04000000 + int(SUM, 16), struct.pack('<II', 0, 0xffffffff))
 mem = {}
 writes = []                       # (pc, addr, value) in order
 reads = collections.Counter()
@@ -77,6 +100,13 @@ try:
 except UcError as e:
     print('stopped:', e)
 print('pc at end: %#x, %d register writes' % (uc.reg_read(UC_ARM_REG_PC), len(writes)))
+if FIND:
+    seen = sorted(set(dtcm_reads))
+    print('console text:', bytes(uart).decode('ascii', 'replace')[:300])
+    print('DTCM offsets read (%d distinct); the highest:' % len(seen))
+    for a in seen[-12:]:
+        print('  %#x' % a)
+    sys.exit(0)
 for pc, a in unmapped[:20]:
     print('UNMAPPED region touched: pc=%05x addr=%#010x' % (pc, a))
 last = None

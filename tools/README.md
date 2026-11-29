@@ -65,7 +65,7 @@ run inside the card's Debian root or on the PC.
 | `x1_tmc.py` | Read the TMC2224 drivers, compare with what stock sets, set them up for a cold start |
 | `x1_current_test.py`, `x1_speed_test.py` | Which reference output feeds which motor; does an axis keep its position at speed (owner at the printer) |
 | `x1_home_sections.sh` | Home a manual stepper in short sections (first motion tests) |
-| `x1_gpiolog.sh`, `x1_fbshot.py`, `x1_ucode_probe.py` | Log GPIO changes; turn a copy of the stock screen into a PNG; run the stock microcode in an emulator |
+| `x1_gpiolog.sh`, `x1_fbshot.py`, `x1_ucode_probe.py` | Log GPIO changes; turn a copy of the stock screen into a PNG; run a stock core program's start-up in an emulator (start-up only, no commands) |
 | `../host/movewatch.c`, `../host/regwatch.c` | Record a running stock printer move by move, or once a second (read-only) |
 
 ## Studying the stock firmware

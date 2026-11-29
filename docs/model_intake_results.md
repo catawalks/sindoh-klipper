@@ -1,0 +1,137 @@
+# Model intake: answers and test runs
+
+**Not for a blind test session.** This page holds what the models we
+know turned out to be, as far as the intake procedure
+([model_intake.md](model_intake.md)) needs it for comparing, and the
+results of the test runs. The procedure itself is kept free of all of
+this. Model facts have their home in the sindoh repository's model
+pages; here is only what the comparison needs.
+
+## Core programs seen so far
+
+md5 of the two data blocks inside the motion program
+(`io_ucode_data_H`, `fm_ucode_data_H`), 2026-11-29:
+
+| Source | IO bytes | IO md5 | FM bytes | FM md5 |
+|---|---|---|---|---|
+| 1X package `ROD1X_190917_1` | 18428 | `4ebe48ff621958c208914aa5dc5bb87b` | 32632 | `d3a04849ec1890f3e39dccc2d6b0f3b7` |
+| The owner's 1X | 18444 | `2052898d61ae3ca608fdb9fa93184da9` | 32632 | `d3a04849ec1890f3e39dccc2d6b0f3b7` |
+| The owner's 2X (`PRIME_210419_2`) | 18824 | `93ec6427ce3d348656ea37b11da5a244` | 32692 | `c397aff24781ebd3311d707b0c09d746` |
+| 7X package `RODNH_210602_1` | 25000 | `0274bb37c80230006b99965eba330091` | 27281 | `6e17c0facc7525c8741fdd2ba4f065fc` |
+
+- The 1X's FM program is the same in 2019 and on the owner's unit.
+- The 2X's are near the 1X's; its start-up log matched the 1X's write
+  for write (sindoh `docs/2x.md`), which is why its pins could be
+  taken over from the 1X and then checked on the machine.
+- The 7X's are other programs. Its pins cannot be inherited.
+- Offset of the parameter tables' checksum (`x1_ucode_probe.py
+  --sum=`): 0xa728 for the 1X's IO and FM programs.
+
+Where the pins of the models we run really came from: the 1X's from
+the machine (recorded under stock, then tried), the 2X's from the 1X
+plus the machine. Not from the emulator: it runs the start-up only.
+
+## Other answers the procedure's steps used to carry
+
+- **Device trees:** the 2X's `mv6270-Prime-r2.dtb` is the 1X's
+  `mv6270-1X.dtb` byte for byte.
+- **Stepper block registers:** two layouts known, the DP200's and the
+  1X's, which is the DP200's moved up by 0x28.
+- **Database row:** on the 1X `NO=4` for `CONF...` tables, `NO=1` for
+  `INST_`, `MCONF_` and `HIST_` tables, a row per material or channel
+  where the read is by row ID (read from the program in the first
+  blind run). The DP200 and 2X engine tables are read at `NO=4` too.
+- **Databases we hold** (local only): four, from three models (two
+  DP200, the 1X, the 2X). They share 49 tables; 16 engine tables with
+  290 columns are in all four; the 1X adds
+  `CONF_ENGINE_ACTIVELEVELING`, the 2X that and
+  `CONF_ENGINE_GEAR_RATIO`. No update package carries a database
+  (checked on the 7X and 2X packages).
+- **Database defaults:** on the 1X `update.sh` runs the motion program
+  with `--run-initialize-db`; about 180 values are written by
+  `db_set_var` calls.
+- **One-way writes:** the 1X's `run.sh` and `update.sh` write a key to
+  `/sys/class/efuse/efuse_op/rkek` when `/proc/cpuinfo` does not show
+  exactly four processors. The same block is on the owner's 1X and in
+  the 2X's card image.
+- **Leveling points** on the 1X and 2X are notches below the print
+  surface.
+- **Stock screen app:** the 1X's is the 2X's with parts commented out.
+- **A line on one board only:** GPIO 69 on the 2X.
+- **Reads the unit's database at install:** `install/x1/x1_machine_cfg.sh`
+  (the 1X's motor currents).
+
+## Where each carry-over rule was first seen
+
+| Rule (short) | First seen |
+|---|---|
+| Parked head inside its home sensor's zone | 1X, 2X |
+| Z homes upward: bed-empty answer first | DP200, 1X, 2X |
+| Power supply fan with any heater | 1X |
+| Nozzle-contact points are notches: leveling only | 1X, 2X |
+| A line of one board must not be defined on another | 2X |
+| Freeze stock's watcher first; never `/` read-only; never `watchdog_reason` | 1X, 2X |
+| Stock writes fuses when the processor count is not 4 | 1X (blind run 2026-11-29) |
+| The one head can be head 2 of the two-head program | 1X |
+| Stopping the stock app before Wi-Fi is up | 3DWOX 1 |
+| TMC drivers at power-on defaults without the stock program | 3DWOX 1, 1X |
+| Holding current ignored with stock's driver settings | 2X |
+| Shared step engines, enable lines switched by the tool change | 2X |
+| Each head reaches its bin from its own wall side | 2X (owner) |
+| Motor current offsets are per printer | 1X |
+| No digit in the middle of a command or macro name | Klipper |
+
+## Test runs
+
+Order (owner, 2026-11-29): the 1X first, because it is the model we
+know best, so a difference is most likely the procedure's fault; then
+the 2X: does it find what we are still missing, and does it agree with
+what we have.
+
+### Run 1: the 1X, 2026-11-29
+
+A fresh session, the package `ROD1X_190917_1` only, one sitting.
+Output (local): `D:\DP200\backup\intake_test_1x\` (sheet, routines,
+lookup, draft config, Unknown list, feedback on every step, and the
+readers it wrote in `scripts/`).
+
+| Item | Result |
+|---|---|
+| Identity, model IDs, boards, storage, boot chain, guards | right; found the fuse write and the database's default code, which we had not |
+| Steps per mm | right: X 80, Y 80.4, Z 2560, E 458.83, feed 220.2 (ours 220.35) |
+| X home, soft limits | right: sensor at -17.85 mm, minimum -38.2, maximum 232.5 (our config, to the digit) |
+| Y home | sensor trips 5.31 mm before the rest point, then a 5.5 mm move; ours has 5.5 as the endstop position: to be looked at (TODO 62) |
+| Z home | trips 3.1 mm above the program's zero, then 6.9 mm down; ours measured "runs on about 1.5 mm, then 7.24 mm down": to be looked at (TODO 62) |
+| Parked head in the sensor's zone | right, with stock's own move off (X 35 mm, Y 10, Z 10) |
+| Driver type and register set-up | right (TMC2224, values as in our set-up page) |
+| Database lookup | done for the motion program: 338 table and column pairs, the row rule, the defaults |
+| Motor, sensor, heater, fan pins; ADC channels | **missing, all of them** |
+| Speeds and accelerations | missing |
+| Routines | homing complete; leveling and cleaning outlined; about ten not reached |
+| Thermistor tables | right (nozzle points compared) |
+
+Why the pins are missing: they are in the core programs' commands, the
+emulator runs their start-up only, and the page had claimed the
+emulator gives the pins. That was our mistake, not the session's. The
+core programs themselves were there (inside the motion program).
+
+Why the routines stopped at homing: the run was one sitting, and about
+a third of it went into writing readers the page had not named
+(`elfcalls.py` shows calls without arguments). The routines it did
+not reach are readable in the motion program with those readers:
+order, distances, waits and database values. Only speeds need the
+core programs.
+
+Leaks found by the session (it took no value from any, and listed
+each): the key table sat in `other_models.md` among model facts; the
+procedure's own examples and the "first seen" column; the probe's
+default checksum offset; `tools/README.md`'s bring-up notes;
+`tmc2224_setup.md`'s second column. Fixed 2026-11-29: this page, the
+key page (sindoh `docs/update_packages.md`), the probe's `--sum` made
+a required argument. Still open: the two tool pages (the brief tells
+the session how to treat them).
+
+Changes made to the procedure from this run: the two layers; inherit
+pins only on equal core programs; steps 1, 5, 6, 8 to 11, 13 to 15;
+the tools notes; the carry-over list; the gaps; the test rules
+(several sittings, a "not reached" list, checksums delivered).

@@ -209,7 +209,9 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
 59. **Command probe for the 88PA6270 core programs:** load the real
     parameter table (from the database defaults in the motion
     program), send each command the motion program sends, log the
-    register writes. Test: it must give the 1X's pins, which we know.
+    register writes. PC only, no printer. Test: it must give the pins
+    we know, on the 2X's core programs first (owner 2026-11-29), then
+    the 1X's.
     Without it an intake has no pins for a model with new core
     programs (the 7X's are new).
 60. **Move the blind run's readers into `tools/`** (`calls.py`,

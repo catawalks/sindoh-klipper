@@ -317,9 +317,13 @@ machine be taken apart and taken in without having it?
 config was written before the printer arrived or without moving it.
 
 From the firmware alone:
-- The two motion-core programs, run in the emulator on the PC: step,
-  direction and enable pins, sensors, heaters, fans, ADC selects (done
-  for the 2X, 2026-11-28).
+- The two motion-core programs' start-up, run in the emulator on the
+  PC: PWM periods, ADC set-up, GPIO directions and start levels. Not
+  the pins per motor or anything a command does: the emulator runs no
+  commands yet. (An earlier version of this entry claimed the pins
+  came from the emulator. They did not: the 1X's came from the
+  machine, and the 2X's were taken over because its start-up matched
+  the 1X's write for write.)
 - The database: lengths, speeds, temperatures, positions, limits.
 - The motion program read as code: homing, stations, leveling, tool
   change, load and unload sequences (sindoh `docs/2x_stock_routines.md`).
