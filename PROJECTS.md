@@ -30,6 +30,8 @@ The numbers are stable; other documents refer to them.
 | 10 | Before a release | v0.1.0 beta pre-release out 11-20; open: the checklist's hardware tests (docs/release_checklist.md) |
 | 11 | G-code and log storage | Decided; to build with the end-goal install |
 | 12 | Wi-Fi chip firmware study | Low priority; a side session has started |
+| 13 | Portable version on a USB stick | Idea 11-29; future, near v1.0 |
+| 14 | Taking in a model without the hardware | Discussed 11-29; proposal, not decided |
 
 ---
 
@@ -243,3 +245,110 @@ solved ([sindoh-kernel docs/wifi_88w8782.md](https://github.com/catawalks/sindoh
 - A decompile for understanding is the realistic first step. A full
   rewrite (RTOS, 802.11 MAC, radio calibration) is a research project.
 - Nothing from the vendor binary gets published.
+
+## 13. Portable version on a USB stick (future, near v1.0)
+
+**Goal (owner's idea, 2026-11-29):** offer two forms of the same
+payload, as other software does: the **installer** (our system inside
+the printer, the front USB port free, nothing sticking out to be
+knocked off: the main direction, unchanged) and a **portable** one that
+lives on a USB stick and writes nothing to the printer, so that an owner
+can try it like a Linux live system and install later.
+
+**Status:** discussed, nothing built, **no test steps added now**. To
+be picked up when the internal install is mapped out for every model we
+support.
+
+**Where we stand:**
+- Our DP200 stick is an installer, not a portable version: it puts our
+  system on the NAND and removes the stock app. The work printer runs
+  from its NAND.
+- The portable route exists in Fredrik Gustafsson's
+  `klipper-sindoh` (read 2026-11-20, sindoh `docs/3dwox1.md`): a
+  Debian image file on the FAT stick, loop-mounted, nothing written to
+  the flash; stock's update hook starts his script at boot, the script
+  waits until stock has set the machine up (on his unit until Wi-Fi has
+  an address, up to 60 s: stopping the stock app earlier left the radio
+  half set up), then stops the stock app and starts ours. His start
+  script is the first thing to read when this is picked up.
+- On the 1X and 2X our system is already one folder that the start
+  scripts are pointed at (`X1_ROOT`), run by a warm takeover beside
+  stock.
+
+**What it takes:**
+1. A start from the front port at power-on on every model. Expected to
+   be the same stock update hook as on the DP200; quick to test per
+   model.
+2. Model detection at start: one stick finds out which printer it is in
+   and picks the config and firmware.
+3. Settings kept per printer on the stick (Z offset, PID, mesh, nozzle
+   offsets): a folder per printer named by its MAC address, as the
+   installer's stock backups are.
+4. Stick layout: stock mounts FAT only, our system needs a Linux file
+   system, so an image file on the FAT stick, loop-mounted (Fredrik's
+   way), unless a second partition proves better.
+5. A rule for portable mode: nothing is written to the printer, checked
+   per model. Pull the stick, power cycle, and it is stock again.
+6. "Install to this printer" from the running portable system, taking
+   every config and calibration along so the change is smooth.
+
+**Decisions (owner, 2026-11-29):**
+- Both forms run on the stock kernel. Our kernel is on the dev DP200
+  only; it needs more stability testing and a build for the 88PA6270
+  machines first, and stays out of both until then (project 1).
+- Pulling the stick during a print is the user's mistake and a matter
+  for the documentation. Our part: the system must survive the pull
+  (heaters off, no damage).
+- Future release work; it must not slow down the current lists.
+
+## 14. Taking in a model without the hardware
+
+**Question (owner, 2026-11-29):** we have no 7X and may get no survey
+for one; testing every item on every model and board revision is too
+much for one person with a few printers. With every firmware version,
+the database that all these machines share and the shared apps, can a
+machine be taken apart and taken in without having it?
+
+**Answer: most of it, yes.** The 2X showed it: a large part of its
+config was written before the printer arrived or without moving it.
+
+From the firmware alone:
+- The two motion-core programs, run in the emulator on the PC: step,
+  direction and enable pins, sensors, heaters, fans, ADC selects (done
+  for the 2X, 2026-11-28).
+- The database: lengths, speeds, temperatures, positions, limits.
+- The motion program read as code: homing, stations, leveling, tool
+  change, load and unload sequences (sindoh `docs/2x_stock_routines.md`).
+- The apps and scripts: model IDs, board checks, the update hook, the
+  storage layout.
+
+Not from the firmware:
+- Which board revision a given printer has, and what is actually fitted
+  (driver boards, Wi-Fi module, sensors).
+- What only showed up on the machine. On the 2X: a parked head stands
+  inside its home sensor's zone (`homing_retract_dist` 25), the notch
+  height and Z 0 (stock's database 1.255, the paper test 1.420), which
+  enable line picks which head (recorded under stock), the click size of
+  the leveling wheels.
+- Our own reading mistakes: only a machine finds those.
+
+**Proposal (not decided):** shift the hardware work from exploring to
+confirming, and from the owner's bench to the owner of that model.
+1. **One repeatable extraction** per firmware: a tool that produces the
+   pin table, the database values and a draft config for a model, so
+   that taking in the 7X is running it on the 7X's firmware. Today
+   these steps are done by hand per model.
+2. **Three marks per model**, shown in the docs and by the installer:
+   *derived* (from firmware only), *surveyed* (the read-only survey
+   stick confirmed board, IDs and values on a real unit), *proven* (an
+   owner ran the bring-up).
+3. **A guided bring-up for the model's owner:** a fixed sequence on the
+   screen, one thing at a time (each fan, each heater a few degrees,
+   each motor a few millimeters with "which way did it move?", each
+   sensor by hand), that writes a report to send back. That replaces
+   open-ended testing here with about half an hour there.
+4. **A recorder in the survey** for volunteers: run a stock load, unload
+   or tool change while it logs the pins, as was done on the 2X.
+
+**Next:** nothing now; decide on the proposal when the 2X prints. The
+30X stays out: its firmware key is unknown.
