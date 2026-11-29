@@ -262,11 +262,14 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     TMC settings: the run reads `pdn_disable` set and IHOLD = IRUN
     in the stock program, against our carry-over rule; read
     `engine_motor_config` again on the 1X and the 2X and settle it.
-    (b) The power supply fan: find what switches fan 12 (GPIO 127)
-    and fan 11 (PWM channel 9). (c) `calls.py`: jump-table cases,
+    (b) Done: no routine sends fan 12; the GPIO 127 line stays
+    as the set-up leaves it (results page). (c) `calls.py`: jump-table cases,
     doubles, call by address; a routine view filter. (d) A method
-    for the screen app's page list. (e) The session is to finish
-    step 14 (19 routines not reached).
+    for the screen app's page list. (e) Done: step 14 finished, 72 of 81 routines; left: the FM
+    program's own filament sequences (need the run-time parameter
+    tables in the probe), the factory test, the move planner.
+    (f) The carry-over row on motor current offsets: reword (model
+    values on the 1X, still read from the unit).
 65. **Screen app: print time estimates are off** (owner 2026-11-29,
     1X printing): the screen showed 29:00 and "2:49 remaining" while
     Mainsail showed 3:17 to 3:22 remaining in both of its estimates.

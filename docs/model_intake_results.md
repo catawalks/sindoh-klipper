@@ -330,6 +330,45 @@ equals the probe's defaults.
 | Routines | 22 to a move table, 9 in part, 19 not reached |
 | Filament motion pick-ups, microsteps, which pad is step and which direction | unknown, as expected |
 
+**Second sitting, the same day:** step 14 finished, 81 routines
+listed: 72 done, 6 in part (the leveling check's bolt-turn
+arithmetic, the pressure cam's modes and home sensor, the start-up
+heater test's branch order), 3 not reached (the FM program's own
+load, unload and pipe-cleaning sequences, which need the run-time
+parameter tables in the probe; the factory test; the active-leveling
+plane in the C++ move planner). Checked against our routines page:
+the limits, the bed center (114, 100), the leveling points (114,
+200), (-4, 0), (232, 0) and the 150 C nozzle hold for leveling are
+the same.
+
+It found the database's engine reset: an unnamed function with 179
+`db_set_var` calls, run from `engine_loadDBValue` at the first start
+after the stored engine version changes. Our backup of the owner's
+database holds that function's constant in 130 of the 131 columns
+that could be resolved (the one difference is a user setting): the
+first real check of the lookup.
+
+Findings of that sitting that touch our notes:
+- **Motor current offsets and regulator gains are model values**
+  there: the reset rewrites them. Our carry-over row says "per
+  printer". Reading them from the unit's database, as our install
+  does, is right either way; the row's wording is too strong.
+- **The power supply fan line (GPIO 127) is never driven by the fan
+  command:** no routine sends fan 12, and only the GPIO set-up and
+  the fan function reference the line (checked here with `xref.py`).
+  Under stock it stays as the set-up leaves it; the speed is fan 11
+  on PWM channel 9. Our rule that the fan runs with any heater stays
+  as our own safety rule; it is not stock's logic.
+- Stock asks the bed-empty question only on a user's homing; print
+  start and leveling inside a print home Z without asking.
+- Stock switches the nozzle heater full on by itself at start-up (a
+  heater test) and does not home at start-up.
+- Head 2's wipe and bin positions are constants in the program, not
+  database values; the bin-full threshold is in effect never
+  reached.
+- The nozzle voltage line (GPIO 69) is switched off for a nozzle
+  change.
+
 Where it and we differ, to be looked at (TODO 69):
 - **Driver settings:** it reads GCONF 0x141 / 0x145 (the
   `pdn_disable` bit set) and IHOLD = IRUN = 31 in the stock program.

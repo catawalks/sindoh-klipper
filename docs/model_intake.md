@@ -506,6 +506,10 @@ scripts, and anything else that watches the stock programs. `S`
 - Lamp, beeper, speaker and how each is driven. `C` `S`
 - Idle and start-up behavior: what stock heats or runs with nothing
   asked. `C`
+- Fan names: from the messages of the scheduler and of the function
+  that sets the fans at print start; list every fan number with who
+  sends it (`args.py`), and say when a fan line is opened but no
+  routine ever sends its number.
 - Sheet: one row per heater, sensor, fan and output.
 
 ### 13. The settings database: a lookup, not a copy
@@ -548,13 +552,20 @@ off limits and not needed).
   return the values we already use on those printers.
 - Tables with private content (serial numbers, network, accounts,
   history) are never read by the lookup and never printed.
-- **The defaults have two layers.** First the SQL text embedded in
-  the motion program creates every table and row (`sqldefaults.py`
-  runs it on the PC). Then code behind the initialize option sets the
-  model's own row with `db_set_var` calls (`dbcalls.py` on those
-  functions; they can be unnamed functions near the option's
-  handler). A value is the model's default only after both. The row
-  rule itself is in `db_get_var` (by table name prefix).
+- **The defaults have three writers.** (1) The SQL text embedded in
+  the motion program creates every table and row, by database
+  version (`db_initialize`; `sqldefaults.py` runs the text on the
+  PC). (2) An engine reset sets the model's own row with `db_set_var`
+  calls: look in `engine_loadDBValue` for the function called when
+  the stored engine version or machine type differs from the running
+  program's (a "DB Reset" message); it can be an unnamed function,
+  given to `dbcalls.py` as `0xADDR:SIZE`. It runs at the first start
+  after an update, not in the update script. (3) A writer for the
+  material table on the cartridge or open-material switch. A value
+  is the model's default only after (1) and (2). **Per printer** is
+  then a reading, not a judgment: a column the program reads and the
+  reset never writes. The row rule itself is in `db_get_var` (by
+  table name prefix).
 - **The defaults (the second layer):** the motion program creates them itself when
   an update script runs it with an initialize option (look for the
   option in `update.sh` and for the `db_set_var` calls behind it).
@@ -579,6 +590,16 @@ the sheet needs a table of the command numbers used and what each one
 is for, and speeds and accelerations stay "Unknown" until the command
 probe exists. Form: one table per routine, a row per move (axis,
 distance or target, command number, what it waits for, source).
+
+**Outline every unnamed function a routine calls** (`calls.py` and
+`fn.py` take `0xADDR:SIZE`; the size is the distance to the next
+symbol in `syms.py`'s list). The model-specific steps are often
+there, and "(SKIP_FOR_...)" strings inside them carry their real
+names. Arguments beyond the fourth are on the stack: read them with
+`fn.py` around the call. The program's messages give the intent and
+often the mm value of a pulse count. Also to be covered: the object
+question before Z homing, the Z offset screen, nozzle change, bin
+emptying, pipe emptying, feed recovery, the one-second scheduler.
 
 Order, so that every run covers the same core first: homing,
 stations and parking, cleaning, leveling, load, unload, print flow,
@@ -661,7 +682,7 @@ opposite.
 | With stock's driver settings the holding current is ignored (needs `pdn_disable`) |
 | Shared step engines: one stepper in Klipper, enable lines switched by the tool change |
 | Each head reaches its bin from its own wall side |
-| Motor current offsets are per printer: read from the unit's database |
+| Motor current offsets are read from the unit's database, whether the model's reset writes them or not |
 | Command and macro names with a digit in the middle cannot take parameters |
 
 ### 18. What our side needs

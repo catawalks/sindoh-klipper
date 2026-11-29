@@ -18,14 +18,14 @@ through the wrapper: `py -3 -I tools/intake/run.py x1_cmd_probe.py ...`.
 | `untar.py TAR DIR LIST` | Unpack an archive on Windows: regular files only, and a full list with link targets |
 | `syms.py ELF` | The motion program's function and data symbols |
 | `cutsym.py ELF SYMBOL OUT` | Cut a data symbol out (the two core programs) |
-| `fn.py ELF [-q] FUNC...` | Disassembly of named functions with strings, globals, call names and literals resolved (works on the position-independent 6270 programs) |
-| `calls.py ELF [-b] FUNC...` | A function as a list of its calls with their arguments followed back; `-b` adds compares and branches |
+| `fn.py ELF [-q] FUNC\|0xADDR:SIZE...` | Disassembly of named functions with strings, globals, call names and literals resolved (works on the position-independent 6270 programs) |
+| `calls.py ELF [-b] FUNC\|0xADDR:SIZE...` | A function as a list of its calls with their arguments followed back; `-b` adds compares and branches |
 | `args.py ELF TARGET... [--tst=MASK,...]` | Every call of a function in the whole program with the constants it is called with (every command number, enable mask, fan number); `--tst` lists who tests a constant |
 | `callers.py LISTING SYMS TARGET...` | Who calls a function (from an objdump listing) |
 | `xref.py`, `xrefpc.py` | Functions that reference a global |
-| `dbcalls.py ELF FUNC...` | Every database read and write inside the named functions (it prints nothing without a function; start with `engine_loadDBValue` and loop over the rest): table, column, row argument, target variable |
+| `dbcalls.py ELF FUNC\|0xADDR:SIZE...` | Every database read and write inside the named functions (it prints nothing without a function; start with `engine_loadDBValue` and loop over the rest): table, column, row argument, target variable |
 | `dblookup.py DATABASE COLS DEFAULTS` | Run a lookup against a database, read-only, engine tables only. COLS and DEFAULTS are files of `dbcalls.py` output lines (the reads, and the `db_set_var` default writes) |
-| `sqldefaults.py ELF OUT` | The database the motion program would create: runs the SQL text embedded in it in an in-memory SQLite on the PC and saves the engine tables. This is the first layer of the defaults; the `db_set_var` calls behind the initialize option then set the model's own row (`dbcalls.py`) |
+| `sqldefaults.py ELF OUT` | The database the motion program would create: runs the SQL text embedded in it in an in-memory SQLite on the PC and saves the engine tables. This is the first writer of the defaults; the engine reset called from `engine_loadDBValue` then sets the model's own row (`dbcalls.py` on that function, by address if it has no name) |
 | `fdt.py DTB` | Device tree as text, the whole tree |
 | `dtsum.py DTB [nodes\|pins]` | `nodes`: one line per node (reg, status, compatible, pin group). `pins`: every pin group turned into pads and GPIO numbers with the 88PA6270 rule from stock's `pinconf.sh` (check that the model's script has the same rule) |
 | `blk.py ELF FUNC...` | The fields a function stores into its FM command block before sending it, each followed back to a constant, an argument or a global |
