@@ -90,8 +90,9 @@ nothing after it. `x1_cmd_probe.py` (first version, 2026-11-29) sends
 motion program does, and logs what each one switches: the enable
 command's bit-to-pin table, which stepper block each motor bit of a
 move drives, the PWM channel of each fan number and of each heater,
-and the ADC input each heater's control reads. It does not yet decode
-speeds or find the pin behind a home sensor ("Gaps today"). Steps 8, 10, 11, 12 and 14
+the ADC input each heater's control reads, the input bit each homing
+command watches, and which input sets which bit of the status the
+host reads. It does not yet decode speeds ("Gaps today"). Steps 8, 10, 11, 12 and 14
 are finished only as far as the commands have been run or read. For
 what the probe does not cover yet:
 
@@ -330,9 +331,24 @@ scripts, and anything else that watches the stock programs. `S`
     error (`--adc-level`).
   - PWM channels are counted from 0 here, as the register blocks are;
     our Klipper pin names count from 1 (`pwm5` is channel 4).
-- What the probe cannot do yet goes in "Unknown": speeds, the pin
-  behind each home sensor, and outputs no command of the two programs
-  switches (lines the motion program drives itself are step 9).
+- **Inputs** (`U`):
+  - `--scan=0x080016e8 CMD ...` on the homing commands (long move and
+    find-home per axis; the X commands take the carriage in a block
+    field, read it from `StepperHomeX*`): the bit of the UPC input
+    register each one watches, and the sense (a long move that ends
+    early with the bit set is "set = at home").
+  - `--status-map=CMD` with the status command's number (the one
+    whose handler reads the input register bit by bit; on a new
+    program find it by running each command with this option): every
+    input bit and GPIO line that sets a bit of the status word the
+    motion program reads. That ties the motion program's names for
+    the status bits (step 11) to inputs.
+  - A bit of the UPC input register is a pad of the SoC; the bit to
+    pad rule is a property of the 88PA6270 and is in the results page
+    with the points that prove it. In a blind test, report bits.
+- What the probe cannot do yet goes in "Unknown": speeds, and outputs
+  no command of the two programs switches (lines the motion program
+  drives itself are step 9).
 - Read out: PWM channels and their periods (heaters 1000, others 100
   on the 6270), ADC channels and control words, GPIO directions and
   start levels, the motor driver pin groups, the enable command's
@@ -641,11 +657,9 @@ on the printer we compare with.
   Open:
   - the other IO commands (lamp, beeper, latch, the motor current
     references, PID parameters) and the error limits;
-  - the home sensors: the long homing moves did not react to the
-    status register they poll, so the stop on a sensor is taken to be
-    in the stepper block's own hardware (its control word differs
-    between the long move and the find-home move); which input that
-    is, and its pad, is not decoded;
+  - the bit-to-pad rule of the UPC input register is fitted to known
+    sensors (results page), not read from the SoC's documentation or
+    the device tree;
   - speeds and accelerations from the stepper block values;
   - the block fields of every command, taken from the motion program
     automatically instead of by hand;

@@ -213,7 +213,9 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     fan PWM channels and each heater's ADC input
     (docs/model_intake_results.md). Still to do: the other IO
     commands (lamp, beeper, latch, motor currents); the home
-    sensors' inputs and pads; speeds from the stepper block values;
+    sensors are done too (input bits, and bit n = GPIO 68 + n fitted
+    on four known lines: find it in the device tree or the SoC's
+    pin list); speeds from the stepper block values;
     block fields read from the motion program automatically; the
     run-time parameter tables; then the 2X's and the 7X's programs.
 60. **Move the blind run's readers into `tools/`** (`calls.py`,

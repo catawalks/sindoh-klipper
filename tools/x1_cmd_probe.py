@@ -21,6 +21,9 @@ usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
        x1_cmd_probe.py ENGINE.elf --io --fans        IO cmd 5: each fan number at 100 %, then 0
        x1_cmd_probe.py ENGINE.elf --io --heaters     IO full-on and off commands per heater
        x1_cmd_probe.py ENGINE.elf --io --adc         which ADC result each heater's control reads
+       x1_cmd_probe.py ENGINE.elf --scan=0xREG CMD.. which bits of an input register a command reacts to
+       x1_cmd_probe.py ENGINE.elf --status-map=CMD   which input bit sets which bit of the status the
+                                                     program reports to the host (FM status command: 25)
   CMD and OFF and VAL are numbers (0x.. allowed); OFF is a byte offset in the
   block, VAL a 32-bit word. Example: 36,8=0x100   29   0,8=2,0x90=1,0x94=800
 options:
@@ -33,6 +36,11 @@ options:
                       (default: the 1X's, read from upc_driver_init)
   --count=N           instruction limit per command (default 3000000)
   --sense=A=V,...     value a register read returns (default: what was written, else 0)
+  --inputs=0xREG,...  input registers for --status-map (default: the UPC input register
+                      0x080016e8 and the level registers of GPIO banks 0 to 7)
+  --scan=0xREG        for each command: run it with REG reading 0, all ones, each single
+                      bit set and each single bit clear, from a clean state every time,
+                      and print the bits whose value changes what the command does
   --busy              stepper blocks never report "done" (shows where a command waits)
   -v                  print every register write
 """
@@ -269,7 +277,78 @@ def show(title, cmd, fields):
     return out
 
 
-if '--enable-table' in opts:
+def snapshot():
+    return (uc.context_save(), bytes(uc.mem_read(0x04000000, 0x40000)), dict(mem))
+
+
+def restore(snap):
+    uc.context_restore(snap[0])
+    uc.mem_write(0x04000000, snap[1])
+    mem.clear()
+    mem.update(snap[2])
+    adc.clear()
+    SEL[0] = 0
+
+
+if '--status-map' in opts:
+    cmd = int(opts['--status-map'], 0)
+    regs = [int(x, 0) for x in opts['--inputs'].split(',')] if '--inputs' in opts else \
+        [0x080016e8] + [0xd4019000 + b * 0x100 for b in range(8)]
+    snap = snapshot()
+
+    def dtcm_after(reg, value):
+        restore(snap)
+        sense.clear()
+        if reg is not None:
+            sense[reg] = value
+        run(cmd, {})
+        return bytes(uc.mem_read(0x04000000, 0x40000))
+
+    base = dtcm_after(None, 0)
+    print('status command %d; an input bit set alone -> the DTCM words that change' % cmd)
+    for reg in regs:
+        for bit in range(32):
+            got = dtcm_after(reg, 1 << bit)
+            diff = []
+            for off in range(0, 0x40000, 4):
+                if got[off:off + 4] != base[off:off + 4] and not BLOCK <= off < BLOCK + CORE['size']:
+                    a, b = struct.unpack_from('<I', base, off)[0], struct.unpack_from('<I', got, off)[0]
+                    diff.append('+%#x: bits %#x' % (off, a ^ b))
+            if diff:
+                name = 'input bit %d' % bit if reg == 0x080016e8 else \
+                    'gpio%d' % (((reg - 0xd4019000) >> 8) * 32 + bit) if 0xd4019000 <= reg < 0xd4019800 else \
+                    '%#x bit %d' % (reg, bit)
+                print('  %-14s -> %s' % (name, '; '.join(diff[:4])))
+    sense.clear()
+elif '--scan' in opts:
+    reg = int(opts['--scan'], 0)
+    snap = snapshot()
+
+    def sig(cmd, fields, value):
+        restore(snap)
+        sense[reg] = value
+        out, polled, stopped, text = run(cmd, fields)
+        n = reads[reg]
+        return (tuple(x.split(';')[0] for x in out if x.startswith('stepper')),
+                'runs on' if 'still running' in stopped else 'ends', text.strip()), n
+
+    for spec in args[1:]:
+        parts = spec.split(',')
+        fields = {int(k, 0): int(v, 0) for k, v in (kv.split('=') for kv in parts[1:])}
+        cmd = int(parts[0], 0)
+        s0, n0 = sig(cmd, fields, 0)
+        s1, n1 = sig(cmd, fields, 0xffffffff)
+        print('==== cmd %s: register %#x read %d times at 0, %d times at all ones' % (spec, reg, n0, n1))
+        print('   at 0:        %s, %s %s' % (s0[1], '; '.join(s0[0]) or 'no stepper writes', repr(s0[2]) if s0[2] else ''))
+        print('   at all ones: %s, %s %s' % (s1[1], '; '.join(s1[0]) or 'no stepper writes', repr(s1[2]) if s1[2] else ''))
+        if s0 == s1:
+            print('   no reaction to this register')
+            continue
+        setb = [b for b in range(32) if sig(cmd, fields, 1 << b)[0] != s0]
+        clrb = [b for b in range(32) if sig(cmd, fields, 0xffffffff ^ (1 << b))[0] != s1]
+        print('   bits that matter when set alone: %s; when cleared alone: %s' % (setb or '-', clrb or '-'))
+    sense.pop(reg, None)
+elif '--enable-table' in opts:
     base, _, _, _ = run(36, {8: 0})
     print('cmd 36, mask 0: ' + ', '.join(base))
     print('bit: lines that change against mask 0')

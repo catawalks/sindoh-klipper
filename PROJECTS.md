@@ -422,8 +422,9 @@ corrections are in the procedure.
 sends commands to the FM program in the emulator as the motion
 program does. On the 1X it gives the enable table and which stepper
 block each motor drives, the PWM channel of each heater and fan and
-the ADC input of each heater, and every point agrees with our config.
-Not yet: the home sensors' pins, speeds, the smaller outputs.
+the ADC input of each heater, the input each homing command watches
+and the input behind each status bit, and every point agrees with our
+config. Not yet: speeds, the smaller outputs.
 
 **Next (TODO 59 to 64):** the rest of the command probe; the blind run's readers into
 `tools/`; the database lookup as one reader; then the 2X run, then

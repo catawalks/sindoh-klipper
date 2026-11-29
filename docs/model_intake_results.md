@@ -45,8 +45,14 @@ plus the machine. Not from the emulator: it runs the start-up only.
 | Motor bit 3 | block 3 (and a short write to 4) | extruder `smot_step3` |
 | Motor bit 6 (0x40, `...MoveE` / `...MoveC`) | block 4 | feed `smot_step4` |
 | Homing commands 28, 29 (Y) and 26, 27 (Z) | blocks 1 and 2 | Y and Z |
-| Homing command 30 (X long jump) | refuses from the probe's start state ("FM_X_STRANGE") | not compared |
-| Home sensor pins | not found (see the gaps) | 99, 82, 83 |
+| Homing commands 30, 31 with the carriage field (+0x3c) 0x100 | block 0, watches input bit 31 | X: `smot_step0`, endstop `gpio99` |
+| The same with carriage 1 (the first head, not on a 1X) | block 5, input bit 6 | not in the config |
+| Y homing (28, 29) | input bit 14 | endstop `gpio82` |
+| Z homing (26, 27) | input bit 15 | endstop `gpio83` |
+| Sense | a set bit ends the long move early and holds the find-home move | "high at home" on all three |
+| Status command 25: input bit 13 | status bit 0x1000000 | the leveling probe `gpio81` |
+| Status command 25: GPIO 80, 120 | status bits 0x20000, 0x80000 | bay and extruder-entry filament switches `gpio80`, `gpio120` |
+| Status command 25: the rest | input bits 0, 6, 26; GPIO 76, 121 | not in the config (second-head model, or unused) |
 | Extruder heater (heater index 1: the 1X's head is head 2) | PWM channel 4 | `pwm5` (our names count from 1) |
 | Extruder temperature input | ADC input 1 | `adc1` |
 | Bed heater (heater index 2) | PWM channel 27 | `pwm28` |
@@ -57,6 +63,13 @@ plus the machine. Not from the emulator: it runs the start-up only.
 | Fan number 11 | PWM channel 9 | power supply fan `pwm10` |
 | Fan number 13 | PWM channel 13 | noted as the two-head model's fan output `pwm14` |
 | All other fan numbers | PWM channel 21 | noted as the two-head model's fan output `pwm22` |
+
+**UPC input register (local 0x16e8): bit n is GPIO 68 + n.** Fitted,
+not read from documentation: four known lines agree (bit 13 = 81,
+14 = 82, 15 = 83, 31 = 99) and none disagrees. By that rule the first
+head's X home is GPIO 74, and bits 0 and 26 are GPIO 68 and 94. The
+status word's bits 0x100, 0x2 and 0x4 for X, Y and Z are the ones the
+blind run read from the motion program (bits 8, 1 and 2).
 
 Every point it gives agrees with the config. IO commands: block at
 DTCM 0xa8a0, 104 bytes; 5 = fan (number at +0x1c, percent at +0x20),
