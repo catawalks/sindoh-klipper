@@ -21,7 +21,7 @@ BAD_PATH = re.compile(
     r"^\./(root/.|etc/dp200/|home/klipper/\.ssh/|home/klipper/printer_data/(database|gcodes|logs|timelapse)/.)|"
     r"printer_data/config/(printer\.cfg|variables\.cfg|x1_machine\.cfg|printer-.*\.cfg)$")
 BAD_TEXT = re.compile(rb"BEGIN [A-Z ]*PRIVATE KEY|^\s*(psk|ssid)\s*=|ssh-(rsa|ed25519) AAAA|ecdsa-sha2-nistp\d+ AAAA", re.M)
-TEXT_EXT = (".cfg", ".conf", ".sh", ".txt", ".json", ".ini", ".service", ".env", ".py")
+TEXT_EXT = (".cfg", ".conf", ".sh", ".txt", ".json", ".ini", ".service", ".env")   # not .py: code that parses such lines
 
 
 def main():

@@ -284,9 +284,11 @@ support.
 3. Settings kept per printer on the stick (Z offset, PID, mesh, nozzle
    offsets): a folder per printer named by its MAC address, as the
    installer's stock backups are.
-4. Stick layout: stock mounts FAT only, our system needs a Linux file
-   system, so an image file on the FAT stick, loop-mounted (Fredrik's
-   way), unless a second partition proves better.
+4. Stick layout (owner, 2026-11-29): a disk image with two partitions
+   on every model, FAT for stock's hook and ext4 for our system. The
+   1X's stock kernel has no loop driver, so Fredrik's loop-mounted
+   image file cannot work there; one form for all models is simpler
+   than two.
 5. A rule for portable mode: nothing is written to the printer, checked
    per model. Pull the stick, power cycle, and it is stock again.
 6. "Install to this printer" from the running portable system, taking

@@ -25,8 +25,11 @@ for t in sfdisk mkfs.vfat mmd mcopy mke2fs tar dd; do
     command -v $t >/dev/null || { echo "missing tool: $t"; exit 1; }
 done
 if [ "$(id -u)" = 0 ]; then FR=""; else
-    command -v fakeroot >/dev/null || { echo "run as root or install fakeroot"; exit 1; }
-    FR=fakeroot
+    FR=""
+    for f in fakeroot fakeroot-tcp; do          # WSL 1 has no SysV IPC: only the TCP flavor works there
+        command -v $f >/dev/null && $f true 2>/dev/null && { FR=$f; break; }
+    done
+    [ -n "$FR" ] || { echo "run as root or install a working fakeroot"; exit 1; }
 fi
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
@@ -47,10 +50,18 @@ $FR sh -c "
     for d in proc sys dev run tmp var/log var/tmp root; do mkdir -p $W/root/\$d; done
     chmod 1777 $W/root/tmp $W/root/var/tmp
     echo '$STAMP' > $W/root/KLIPPER_USB
+    # owner-specific leftovers a root in use can still hold: recordings, build
+    # files, staged configs, saved variables, Moonraker's identity, DNS setting
+    rm -f $W/root/stage/*.log $W/root/stage/rootfs.tar.gz $W/root/stage/movewatch* $W/root/stage/regwatch*
+    rm -f $W/root/home/klipper/printer_data/config/printer.cfg.* $W/root/home/klipper/printer_data/config/*variables.cfg
+    rm -rf $W/root/home/klipper/printer_data/.moonraker.uuid $W/root/home/klipper/printer_data/certs $W/root/home/klipper/printer_data/misc
+    : > $W/root/etc/resolv.conf
+    # the user config a first start gets: this checkout's template, never a copy in use
+    cp $HERE/../../../klipper/config/x1/printer.cfg $W/root/stage/printer.cfg
     # the start scripts as they are in this checkout (the root in use can hold older ones)
     for f in x1_boot.sh x1_machine_cfg.sh; do cp $HERE/../\$f $W/root/stage/\$f; chmod 755 $W/root/stage/\$f; done
     [ -f $W/root/stage/x1_boot.sh ] || { echo 'no stage/x1_boot.sh in the root archive'; exit 1; }
-    mke2fs -q -t ext4 -L klipper1x -O ^metadata_csum,^64bit -d $W/root $W/p2.img ${P2MB}M
+    mke2fs -q -t ext4 -L klipper1x -O ^metadata_csum,^64bit,^orphan_file -d $W/root $W/p2.img ${P2MB}M
 "
 echo "== disk image"
 dd if=/dev/zero of="$OUT" bs=1M count=$SIZE status=none

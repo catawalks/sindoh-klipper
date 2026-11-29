@@ -61,6 +61,16 @@ cat > $X <<'EOF'
 ./home/klipper/printer_data/config/*.bak
 ./home/klipper/printer_data/config/*.before_*
 ./stage/*.before_*
+./stage/*.log
+./stage/rootfs.tar.gz
+./stage/movewatch*
+./stage/regwatch*
+./home/klipper/printer_data/config/printer.cfg.*
+./home/klipper/printer_data/config/*variables.cfg
+./home/klipper/printer_data/.moonraker.uuid
+./home/klipper/printer_data/certs
+./home/klipper/printer_data/misc
+./etc/resolv.conf
 ./usr/local/bin/*.before_*
 EOF
 tar -czf - -X $X . 2>/tmp/x1_stick_tar.err

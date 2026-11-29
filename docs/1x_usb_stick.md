@@ -1,7 +1,8 @@
 # 1X: a run-from-USB stick for testers
 
-**Status (2026-11-29): scripts written and checked on the PC; not yet
-run on a printer, no image built.** The stick runs our system on a
+**Status (2026-11-29): an image is built and checked on the PC
+(`1x_usb_build/x1_usb.img` beside the repositories, local, 3.6 GB); not
+yet run on a printer.** The stick runs our system on a
 3DWOX 1X without writing anything to the printer (PROJECTS #13, the
 portable form). It is meant for a tester who has a 1X and wants to try
 our system; taking the stick out and a power cycle gives stock back.
@@ -33,7 +34,22 @@ the uninstall path is not tested.
 - Nothing of ours is written to the eMMC: mount points and flags are
   under `/tmp`; logs, settings and print files are on the stick.
 
-## Building one (not done yet)
+## Building one (done once, 2026-11-29)
+
+The first image: archive read from the owner's idle 1X (324 MB
+packed), checker passed, built in WSL as a normal user. Verified in
+the image: both partitions, the start file, the marker, a clean file
+system check, file owners kept, this checkout's `printer.cfg` template
+and start scripts, no network folder, no `/root` content, no database,
+print files, logs or saved variables. WSL needs `dosfstools`, `mtools`
+and `fakeroot` (in WSL 1 the builder uses `fakeroot-tcp`). The file
+system is made without `metadata_csum`, `64bit` and `orphan_file`, for
+the printer's 4.2 kernel.
+
+**One form for every model (owner, 2026-11-29):** the stick is a disk
+image with two partitions, also on models whose stock kernel could
+loop-mount an image file. One approach to build and test; the
+loop-mounted file is left out.
 
 1. **A clean root archive** from a root in use, on an idle printer:
    `make_stick_root.sh ROOT > x1_usb_root.tar.gz` (read only; about
