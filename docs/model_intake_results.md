@@ -131,9 +131,18 @@ program the same day (nothing here is confirmed on a machine):
   uses bits 0 to 4, 8, 20 and 21 only (the same on the 1X). They are
   in the mask stock uses when motor release is switched off by a
   setting. Left out of the config on purpose.
-- **Inputs GPIO 68 and 94** set status bits 0x20000000 and
-  0x10000000; only the main thread tests those, once each. What they
-  are is not read yet.
+- **Inputs GPIO 68 and 94** (status bits 0x20000000 and 0x10000000)
+  are most likely the two "Extruder Pressure Home Sensor" inputs
+  (2026-11-29, read from the program and the stock screen's files).
+  The main thread packs them, after the four home sensors and before
+  the filament switches, into the word it sends to the screen's
+  sensor check page. That page lists fifteen sensors; every one but
+  those two pressure home sensors is accounted for by another bit or
+  call. Which of the two is head 1's is not read. The press-position
+  commands (60, 61) do not watch the input register themselves, so
+  the probe could not tie them. A hand test on the machine would
+  settle it (stock's sensor page, or reading the two lines while a
+  press lever is moved): the owner's call.
 - Found on the way, also not in the 2X config: the **latch solenoid**
   command (42 on, 43 off; index 1 switches PWM channel 17, index 2
   channel 7: `pwm18`, `pwm8`; the 1X config has `pwm8` as its
@@ -171,6 +180,41 @@ that were measured. Either the block's clock is about 195.8 MHz or
 the measurement's time base was that much off; not settled. The
 direction bit of the X long move is 1, and our config has the set bit
 as "moves left".
+
+Ramps: the probe now adds each ramp's length, time and average
+acceleration. X and Y long homing moves on the 1X: 750 pulses
+(9.4 mm) up in 0.324 s, from 17.5 to 104.2 mm/s, an average of
+268 mm/s2; 675 pulses down in 0.294 s. Z: 750 pulses up in 0.273 s,
+25.6 mm/s2. Our note from the machine says "ramps of about
+223 mm/s2" for the same moves, fitted to recorded moves as one
+constant acceleration; the stock ramp is not a straight line (it
+starts slowly), so the two figures are not the same quantity. Not
+settled further.
+
+## Where every line of the 1X config can now come from
+
+Checked 2026-11-29 against
+[x1_printer.cfg](../klipper/config/x1/x1_printer.cfg), firmware only:
+
+| Config item | Source |
+|---|---|
+| Step engine and enable line of X, Y, Z, extruder, feed | command probe (`--moves`, `--enable-table`) |
+| X, Y, Z home inputs and their sense | command probe (`--scan`), with the bit-to-pad rule |
+| Steps per mm, limits, home positions, back-offs | motion program (blind run) |
+| Homing speeds | command probe (2.1 % above measured) |
+| Heater channels and their ADC inputs | command probe (`--io --heaters`, `--adc`) |
+| Thermistor tables | motion program's tables |
+| Part fan, right exhaust, power supply fan (PWM) | command probe (`--io --fans`) |
+| Hot end fan 188, left exhaust 112, power supply fan enable 127, nozzle voltage 69, leveling sensor enable 153 | the motion program's own GPIO list (`sindoh_engine_gpio.py`; the blind run had all five with their names) |
+| Leveling probe 81, filament switches 80 and 120 | command probe (`--status-map`) |
+| Motor current outputs and the offset rule | command probe (`--currents`) |
+| Cartridge latch | command probe (command 42) |
+| Lamp, beeper | motion program's PWM table |
+| Driver set-up (TMC registers) | motion program (blind run) |
+| **Filament motion pick-ups, GPIO 65 and 67** | **not found yet** |
+| **Second bed sensor input (`adc3`)** | **not found yet** (the bed's control reacts to input 2 only) |
+| Direction of each axis on the machine (which way is left, front, up) | not in the firmware as such: the direction bit per move is, the physical side is not |
+| Fan rules (which fan with which heater, the power supply fan rule) | motion program, not read in full yet |
 
 FM command numbers and who sends them come out of
 `intake_test_1x/scripts/args.py ENGINE.elf upc_start upc_start_new`

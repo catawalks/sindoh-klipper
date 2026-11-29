@@ -241,17 +241,26 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     fan number 13 on PWM channel 13 (`pwm14`) at 100 % in idle,
     during and after a print; the motion program calls it the
     control fan. Neither config drives it
-    (docs/model_intake_results.md, 2026-11-29). Owner: is there a
-    fan on the mainboard or electronics bay of each machine, and
-    does it run under our system? If it does not, add it to both
-    configs.
+    (docs/model_intake_results.md, 2026-11-29). Owner 2026-11-29:
+    the 1X has no such fan; the 2X is not open far enough to see.
+    To do with the owner at the 2X: switch `pwm14` on and listen.
+    If a fan runs, add it to the 2X config.
 67. **2X config: outputs found by the probe and not defined:** latch
     solenoids `pwm18` (head 1) and `pwm8` (head 2), press clutch
     lines GPIO 148 and 191. Read from stock's routines when each is
-    switched before adding anything. Inputs GPIO 68 and 94 (status
-    bits 0x20000000, 0x10000000): find what the main thread does
-    with them. Enable lines 77 and 41: not used by the 2X's
+    switched before adding anything. Inputs GPIO 68 and 94: most likely
+    the two extruder pressure home sensors (by elimination on
+    stock's sensor page); which is head 1's needs a hand test with
+    the owner. Enable lines 77 and 41: not used by the 2X's
     program, leave out.
+68. **Intake tools, what no tool finds yet** (from the 1X coverage
+    table in docs/model_intake_results.md): the filament motion
+    pick-ups' inputs (GPIO 65 and 67 on the 1X), the second bed
+    sensor input (`adc3`), the fan rules read in full, the IO
+    program's PID parameters and limits. Then the DP200 through the
+    same procedure with its own tools, then a fresh blind session
+    on the 1X for the full validation (owner 2026-11-29), before
+    any new model.
 65. **Screen app: print time estimates are off** (owner 2026-11-29,
     1X printing): the screen showed 29:00 and "2:49 remaining" while
     Mainsail showed 3:17 to 3:22 remaining in both of its estimates.

@@ -361,10 +361,18 @@ scripts, and anything else that watches the stock programs. `S`
   - A bit of the UPC input register is a pad of the SoC; the bit to
     pad rule is a property of the 88PA6270 and is in the results page
     with the points that prove it. In a blind test, report bits.
-- What the probe cannot do yet goes in "Unknown": accelerations as
-  numbers (the pulse rates of a ramp are printed, not fitted), and
-  moves whose parameters come from tables the motion program fills
-  at run time.
+- Each ramp is printed with its length, time and average
+  acceleration. Stock's ramps are not straight lines: give the three
+  figures, not one fitted number.
+- What the probe cannot do yet goes in "Unknown": moves whose
+  parameters come from tables the motion program fills at run time,
+  and inputs that only the stepper hardware or the motion program
+  watches (found by other steps, or not at all).
+- **Tie loose ends to stock's own sensor check page:** the screen
+  app's service pages list every sensor by name, and the motion
+  program packs the status bits for that page in a fixed order. An
+  input the probe shows with no name can often be named by
+  elimination there. Say when a name is by elimination.
 - Read out: PWM channels and their periods (heaters 1000, others 100
   on the 6270), ADC channels and control words, GPIO directions and
   start levels, the motor driver pin groups, the enable command's
@@ -677,8 +685,10 @@ on the printer we compare with.
   home sensors and status inputs; motor currents, solenoid and clutch
   outputs; speeds of any move. Open:
   - the IO program's PID parameters and error limits;
-  - accelerations fitted from the ramps; the 2.1 % between the
-    probe's speeds and the measured ones (results page);
+  - the 2.1 % between the probe's speeds and the measured ones, and
+    the ramp figures against the measured fit (results page);
+  - the filament motion pick-ups (encoder inputs) and a second sensor
+    on one heater: no tool finds their inputs yet;
   - the bit-to-pad rule of the UPC input register is fitted to known
     sensors (results page), not read from the SoC's documentation or
     the device tree;

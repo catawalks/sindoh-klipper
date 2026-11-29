@@ -430,7 +430,14 @@ fans, switches), plus four lines our config does not have (TODO 66).
 Motor currents, latch, lamp and beeper match too, and the probe's
 homing speeds are within 2.1 % of the ones measured on the 1X. It
 also showed a fan stock runs that neither config drives (TODO 66).
-Not yet: the 7X.
+A coverage table for the 1X config (results page) shows what can
+now come from firmware alone: everything but the filament motion
+pick-ups' inputs and the second bed sensor input.
+
+**Order from here (owner 2026-11-29):** map what is still missing
+(TODO 68), try the DP200 through the procedure, then hand the 1X to a
+fresh blind session for a full validation, and only then take in
+other models.
 
 **Next (TODO 59 to 64):** the rest of the command probe; the blind run's readers into
 `tools/`; the database lookup as one reader; then the 2X run, then

@@ -259,14 +259,27 @@ def run(cmd, fields, ticks=None):
                 c = d.get(0x84, 0)
                 segs.append((d.get(0x80, 0), c >> 16, c & 0xffff, d.get(0x78, 0)))
         if segs:
-            per = [p * max(dv, 1) for p, e, m, dv in segs if p]      # ticks per half pulse
-            edges = sum(e for p, e, m, dv in segs)
-            out.append('stepper block %d moves: %d starts, %d pulses in all, direction bit %d, '
-                       'pulses/s %.0f at the start, %.0f fastest, %.0f at the end (clock %g MHz; '
-                       'period x divider %d..%d)'
-                       % (n, len(segs), edges // 2, (d.get(0x6c, 0) >> 4) & 1,
-                          CLOCK / (2.0 * per[0]) if per else 0, CLOCK / (2.0 * min(per)) if per else 0,
-                          CLOCK / (2.0 * per[-1]) if per else 0, CLOCK / 1e6, min(per or [0]), max(per or [0])))
+            # each start is one stretch at a constant rate: rate = clock / (2 * period * divider),
+            # lasting pulses / rate. A ramp is a run of stretches with changing rates.
+            st = [(CLOCK / (2.0 * p * max(dv, 1)), e / 2.0) for p, e, m, dv in segs if p]
+            rates = [r for r, n in st]
+            pulses = sum(n for r, n in st)
+            line = ('stepper block %d moves: %d starts, %d pulses in all, direction bit %d, pulses/s %.0f at '
+                    'the start, %.0f fastest, %.0f at the end (clock %g MHz)'
+                    % (n, len(st), pulses, (d.get(0x6c, 0) >> 4) & 1, rates[0], max(rates), rates[-1], CLOCK / 1e6))
+            if len(st) > 2 and max(rates) > rates[0]:
+                top = rates.index(max(rates))
+                last = len(rates) - 1 - rates[::-1].index(max(rates))
+                t_up = sum(n / r for r, n in st[:top])
+                t_dn = sum(n / r for r, n in st[last + 1:])
+                n_up = sum(n for r, n in st[:top])
+                n_dn = sum(n for r, n in st[last + 1:])
+                line += ('; ramp up %.0f pulses in %.3f s = %.0f pulses/s2'
+                         % (n_up, t_up, (max(rates) - rates[0]) / t_up if t_up else 0))
+                if t_dn:
+                    line += ('; ramp down %.0f pulses in %.3f s = %.0f pulses/s2'
+                             % (n_dn, t_dn, (max(rates) - rates[-1]) / t_dn))
+            out.append(line)
         out.append('stepper block %d: %d writes; last values %s'
                    % (n, len(ws), ' '.join('+%#x=%#x' % kv for kv in d.items())))
     polled = [(a, n) for a, n in reads.most_common(6)
