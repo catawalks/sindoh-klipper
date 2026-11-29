@@ -387,7 +387,20 @@ and from the owner's bench to the owner of that model.
 can take a model in as a side project with no guessing: every value
 names where in stock's files it was read. Not yet tried as written.
 
-**Next:** test the procedure with a fresh session, blind, on a model
-we know (the 2X or the 1X) and compare its result with ours; every
-miss becomes a change to the procedure. Then the 7X. The 30X stays
-out: its firmware key is unknown.
+**The database (owner 2026-11-29):** the update package has no
+`karas.db`, and none is needed. The database is on every printer and
+nothing of ours ever writes it or its partition, so it is there under
+stock and under our system. The intake therefore produces a
+**lookup** (which table, column and row holds each value we need, and
+its conversion), and our system reads the values on the machine. We
+hold four databases from three models (two DP200, 1X, 2X; 16 engine
+tables with 290 columns are in all four) to build and test the lookup
+with. Not built yet beyond the 1X's motor currents
+(`install/x1/x1_machine_cfg.sh`).
+
+**Next:** the blind test with a fresh session, the 1X first (the model
+we know best, so a difference points at the procedure), then the 2X
+(does it find what we are missing, does it agree with what we have);
+every miss becomes a change to the procedure. Then the database
+lookup as one reader for all models, then the 7X. The 30X stays out:
+its firmware key is unknown.

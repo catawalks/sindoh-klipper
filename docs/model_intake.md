@@ -258,27 +258,50 @@ scripts, and anything else that watches the stock programs. `S`
   asked. `C`
 - Sheet: one row per heater, sensor, fan and output.
 
-### 13. The settings database
+### 13. The settings database: a lookup, not a copy
 
-- **The update package does not carry `karas.db`** (checked on the 7X
-  and 2X packages, 2026-11-29). Find where stock creates it and with
-  what defaults: the motion program's and `UIManager`'s create and
-  default-value code, and the `/app` scripts that touch it
-  (`sqlite3.sh`, `karas_*util.sh`). Not done for any model yet; until
-  it is, the defaults come from a sibling's database, where the
-  engine tables hold a row per machine family (row `NO=4` is the
-  family the printer belongs to; what the other rows are is to be
-  established, not assumed). `C` `S`, else `I`
-- Table list against the sibling's; for each engine table, which row
-  the program reads (`db_get_var`), and which program variable each
-  column loads into (`engine_loadDBValue`; `stockparams.py`), with its
-  unit and conversion. `C` `D`
-- Mark every value that is calibrated per printer (Z offsets, nozzle
-  offsets, leveling points, motor current offsets, cleaning gaps):
-  those are read from the unit's own database at install, never typed
-  in by us (`install/x1/x1_machine_cfg.sh` is the pattern).
-- Sheet: table list, column-to-variable map, per-printer values, and
-  the diff against the sibling.
+The update package does not carry `karas.db` (checked on the 7X and 2X
+packages, 2026-11-29), and it does not have to. The database is on
+every printer; neither our installer nor a portable start ever writes
+it or its partition, so it is there whether the machine runs stock or
+ours. So the intake does not collect database **values**. It writes
+the **lookup**: which table, column and row holds each value our
+system needs, and how to convert it. Our system reads the values from
+the unit's own database when it runs there (owner's decision,
+2026-11-29). `install/x1/x1_machine_cfg.sh` is the pattern; today it
+covers the 1X's motor currents only.
+
+- What stock reads: every `db_get_var` call in the motion program
+  (`engine_loadDBValue` and the routines), and the queries in
+  `UIManager`. For each: table, column, the row (`NO=4` is the row the
+  program reads in the engine tables on the DP200, 1X and 2X; confirm
+  it in this model's code, do not assume), the program variable it
+  loads into, unit and conversion (`stockparams.py`). `C`
+- Which of those our system needs: each value in the draft config,
+  the macros and the screen app that stock takes from the database
+  gets a lookup row: our item, table, column, row, conversion, the
+  range stock accepts, and what we do when the value is missing or
+  out of range (keep the config's default and say so). `C`
+- Mark each row *per printer* (Z offsets, nozzle offsets, leveling
+  points, motor current offsets, cleaning gaps: calibrated at the
+  factory or by the owner) or *per model* (lengths, speeds,
+  temperatures: the same on every unit, but still read, not typed in).
+- Schema check against the databases we hold: four, from three models
+  (two DP200, the 1X, the 2X; local only). They share 49 tables; 16
+  engine tables with 290 columns are in all four; the 1X adds
+  `CONF_ENGINE_ACTIVELEVELING`, the 2X that and
+  `CONF_ENGINE_GEAR_RATIO`. A column the new model's program reads
+  that is in all four is very likely there under the same name; one
+  that is in none is listed as "not seen in a database we hold". `D`
+- Test the lookup against those four databases on the PC: it must
+  return the values we already use on those printers.
+- Tables with private content (serial numbers, network, accounts,
+  history) are never read by the lookup and never printed.
+- Where stock creates the database and its defaults is still unknown;
+  it no longer blocks an intake. It matters only for a printer whose
+  database is damaged.
+- Sheet: the lookup table, the per-printer marks, the columns not seen
+  in a database we hold.
 
 ### 14. Every routine, move by move
 
@@ -433,10 +456,15 @@ Run it blind on a model whose answers we have, and compare.
    unclear, a source that was not named, a tool that is missing, or a
    new line in the carry-over checklist.
 
-Known limits of the test: an update package has no database (step
-13), so database values can only be compared once the defaults'
-source is found; and the Drive's 1X package is older than the
-firmware on the owner's 1X.
+Known limits of the test: an update package has no database, so the
+test compares the **lookup** (step 13), run against our backup of that
+model's database, with the values we use; and the Drive's 1X package
+is older than the firmware on the owner's 1X.
+
+Order (owner, 2026-11-29): the 1X first, because it is the model we
+know best, so a difference is most likely the procedure's fault. If
+that matches, the 2X: does it find what we are still missing, and does
+it agree with what we have.
 
 ## Gaps today
 
@@ -450,6 +478,10 @@ firmware on the owner's 1X.
 - Routines are decoded by reading disassembly; there is no tool that
   turns a routine into a move list on the 6270 (on the 6170 `fmseq.py`
   does part of it).
-- Where the database's defaults come from is not established (step 13).
+- The database lookup (step 13) is not built: `x1_machine_cfg.sh`
+  reads the 1X's motor currents and nothing else. One reader for all
+  models, tested against the four databases we hold, is to be written.
+- Where stock creates the database's defaults is not established; that
+  matters only for a damaged database.
 - The carry-over checklist is as complete as our memory of what the
   printers taught us; it grows with every model.
