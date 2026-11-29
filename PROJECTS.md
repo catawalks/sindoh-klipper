@@ -31,7 +31,7 @@ The numbers are stable; other documents refer to them.
 | 11 | G-code and log storage | Decided; to build with the end-goal install |
 | 12 | Wi-Fi chip firmware study | Low priority; a side session has started |
 | 13 | Portable version on a USB stick | Idea 11-29; future, near v1.0 |
-| 14 | Taking in a model without the hardware | Discussed 11-29; proposal, not decided |
+| 14 | Taking in a model without the hardware | Procedure written 11-29 (docs/model_intake.md); to be tested blind on a known model |
 
 ---
 
@@ -382,5 +382,12 @@ and from the owner's bench to the owner of that model.
 4. **A recorder in the survey** for volunteers: run a stock load, unload
    or tool change while it logs the pins, as was done on the 2X.
 
-**Next:** nothing now; decide on the proposal when the 2X prints. The
-30X stays out: its firmware key is unknown.
+**The procedure (owner 2026-11-29):** written out step by step in
+[docs/model_intake.md](docs/model_intake.md), so that a new session
+can take a model in as a side project with no guessing: every value
+names where in stock's files it was read. Not yet tried as written.
+
+**Next:** test the procedure with a fresh session, blind, on a model
+we know (the 2X or the 1X) and compare its result with ours; every
+miss becomes a change to the procedure. Then the 7X. The 30X stays
+out: its firmware key is unknown.
