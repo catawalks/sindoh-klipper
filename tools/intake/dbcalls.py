@@ -1,0 +1,98 @@
+# dbcalls.py ENGINE.elf func|0xADDR:SIZE [func...]
+# For every call of a db_get_var*/db_set_var* function inside the range: the table (r0), the column (r1),
+# the third argument (r2: value for set, row/type for get), and for get calls the global (GOT symbol + offset)
+# the result is stored to next. Works on Sindoh's -O0 PIC code.
+import sys, struct
+import os, sys                                   # modules: see tools/intake/README.md
+sys.path[:0] = [p for p in os.environ.get('SINDOH_PYLIBS', r'D:\DP200\backup\tools_ext\pylibs').split(os.pathsep) if p]
+from elftools.elf.elffile import ELFFile
+from elftools.elf.relocation import RelocationSection
+from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM
+
+f = ELFFile(open(sys.argv[1], 'rb'))
+segs = [(s['p_vaddr'], s.data()) for s in f.iter_segments() if s['p_type'] == 'PT_LOAD']
+dyn = f.get_section_by_name('.dynsym')
+syms = {s.name: s for s in dyn.iter_symbols() if s.name and s['st_shndx'] != 'SHN_UNDEF'}
+byaddr = {s['st_value'] & ~1: n for n, s in syms.items()}
+got = f.get_section_by_name('.got')['sh_addr']
+ro = f.get_section_by_name('.rodata'); ro0, ro1 = ro['sh_addr'], ro['sh_addr'] + ro['sh_size']
+
+
+def rd(a, n):
+    for va, d in segs:
+        if va <= a < va + len(d):
+            return d[a - va:a - va + n]
+
+
+def word(a):
+    b = rd(a, 4)
+    return struct.unpack('<I', b)[0] if b and len(b) == 4 else None
+
+
+def cstr(a):
+    b = (rd(a, 100) or b'').split(b'\0')[0]
+    return b.decode('latin1')
+
+
+md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
+for fn in sys.argv[2:]:
+    if fn.startswith('0x'):
+        a0, size = int(fn.split(':')[0], 16), int(fn.split(':')[1], 0)
+    else:
+        a0, size = syms[fn]['st_value'] & ~1, syms[fn]['st_size']
+    code = rd(a0, size)
+    lit, cur, gotreg = {}, {}, set()
+    pend = None          # pending get call waiting for its store
+    lastgot = None
+    for off in range(0, len(code) - 3, 4):
+        a = a0 + off
+        ins = next(md.disasm(code[off:off + 4], a), None)
+        if ins is None:
+            continue
+        m, o = ins.mnemonic, ins.op_str
+        ops = [x.strip() for x in o.split(',')]
+        if m == 'ldr' and '[pc' in o:
+            imm = int(o.split('#')[1].rstrip(']'), 16) if '#-' not in o else -int(o.split('#-')[1].rstrip(']'), 16)
+            lit[ops[0]] = word(a + 8 + imm); cur.pop(ops[0], None); gotreg.discard(ops[0])
+        elif m == 'add' and len(ops) == 3 and ops[1] == 'pc' and ops[2] in lit:
+            t = (lit[ops[2]] + a + 8) & 0xffffffff
+            if t == got:
+                gotreg.add(ops[0])
+            else:
+                cur[ops[0]] = ('"%s"' % cstr(t)) if ro0 <= t < ro1 else byaddr.get(t, '%#x' % t)
+        elif m == 'ldr' and len(ops) == 3 and ops[1].lstrip('[') in gotreg and ops[2].rstrip(']') in lit:
+            t = word((got + lit[ops[2].rstrip(']')]) & 0xffffffff)
+            lastgot = byaddr.get(t, '%#x' % (t or 0))
+            cur[ops[0]] = '&' + lastgot
+        elif m in ('mov', 'movw') and len(ops) == 2:
+            if ops[1].startswith('#'):
+                cur[ops[0]] = int(ops[1][1:], 0)
+            elif ops[1] in cur:
+                cur[ops[0]] = cur[ops[1]]
+            else:
+                cur.pop(ops[0], None)
+        elif m == 'movt' and isinstance(cur.get(ops[0]), int):
+            cur[ops[0]] = (int(ops[1][1:], 0) << 16) | (cur[ops[0]] & 0xffff)
+        elif m == 'mvn' and len(ops) == 2 and ops[1].startswith('#'):
+            cur[ops[0]] = ~int(ops[1][1:], 0)
+        elif m in ('str', 'strb', 'strh', 'vstr') and pend and len(ops) >= 2 and ops[1].lstrip('[').rstrip(']') not in ('fp', 'sp'):
+            base = ops[1].lstrip('[').rstrip(']')
+            offs = ops[2].rstrip(']') if len(ops) > 2 else '#0'
+            print('%s  -> %s %s%s' % (pend, cur.get(base, '?'), m, offs))
+            pend = None
+        elif m == 'bl' and o.startswith('#'):
+            t = int(o[1:], 16)
+            n = byaddr.get(t, '')
+            if pend:
+                print(pend + '  -> (no store before next call)')
+                pend = None
+            if n.startswith('db_get_var') or n.startswith('db_set_var'):
+                line = '%x %-18s %s . %s  arg2=%s' % (a, n, cur.get('r0', '?'), cur.get('r1', '?'), cur.get('r2', '?'))
+                if n.startswith('db_get'):
+                    pend = line
+                else:
+                    print(line)
+            for r in ('r0', 'r1', 'r2', 'r3'):
+                cur.pop(r, None)
+        elif ops and ops[0] in cur and m not in ('cmp', 'str', 'strb', 'strh', 'push', 'b', 'bne', 'beq', 'vstr', 'tst'):
+            cur.pop(ops[0], None)

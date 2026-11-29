@@ -31,6 +31,11 @@ usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
   CMD and OFF and VAL are numbers (0x.. allowed); OFF is a byte offset in the
   block, VAL a 32-bit word. Example: 36,8=0x100   29   0,8=2,0x90=1,0x94=800
 options:
+  --soc=6170          the 88PA6170 (DP200 family): its console UART, command block (0x95c0),
+                      checksum (0x91d0), preload layout and stepper block register offsets
+                      (0x28 lower than the 88PA6270's). FM only; its enable lines are bits of
+                      the stepper blocks, so there is no --enable-table, and the block fields
+                      of --moves are the 6270's. Use --survey and commands by number.
   --io                the IO core program (default: FM)
   --block=0xac80      DTCM offset of the command block (IO: 0xa8a0)
   --tick=N            after each command run the timer interrupt N times
@@ -61,18 +66,24 @@ opts = dict((a.split('=', 1) + [''])[:2] for a in sys.argv[1:] if a.startswith('
 if not args:
     sys.exit(__doc__)
 IO = '--io' in opts
+OLD = opts.get('--soc') == '6170'
+# stepper block register offsets: period, edges<<16|mode, divider, start, done, control
+SR = dict(per=0x58, cmd=0x5c, div=0x50, start=0x60, done=0x88, ctl=0x44) if OLD else \
+    dict(per=0x80, cmd=0x84, div=0x78, start=0x88, done=0xb0, ctl=0x6c)
+UART = 0xf8060000 if OLD else 0xd4030000
 # per core: block offset and size; the two local registers ANDed for "host command
 # pending" and the bit; the same for the timer interrupt (IO only)
 if IO:
     CORE = dict(block=0xa8a0, size=104, irq=(0x080018c0, 0x08001880, 0x20),
                 fiq=(0x080018d0, 0x080018b0, 0x1000000), prog='io_ucode_data')
 else:
-    CORE = dict(block=0xac80, size=700, irq=(0x08001840, 0x08001800, 0x200), fiq=None, prog='fm_ucode_data')
+    CORE = dict(block=0x95c0 if OLD else 0xac80, size=700, irq=(0x08001840, 0x08001800, 0x200),
+                fiq=None, prog='fm_ucode_data')
 BLOCK = int(opts.get('--block', hex(CORE['block'])), 0)
 TICK = int(opts.get('--tick', '0'), 0)
 CLOCK = float(opts.get('--clock', '200e6'))
 ADC0 = int(opts.get('--adc-level', '0x3c0'), 0)
-SUM = int(opts.get('--sum', '0xa728'), 0)
+SUM = int(opts.get('--sum', '0x91d0' if opts.get('--soc') == '6170' else '0xa728'), 0)
 COUNT = int(opts.get('--count', '3000000'), 0)
 sense = {}
 for kv in filter(None, opts.get('--sense', '').split(',')):
@@ -85,6 +96,11 @@ LAYOUT = [(0x0000, 'adc_temp_mC_lookup_table', 7752, 0), (0x1e48, 'adc_bed_mC_lo
           (0x61b8, 'EAccelPWM_M', 5464, 0), (0x7710, 'CAccelPWM_M', 5464, 0),
           (0x8c68, 'ZAccelPWM_M', 6680, 0), (0xa680, 'defaultAccelTbl_InMainCode', 168, 0),
           (0xa908, 'machine_Constraints', 144, 0), (0xabbc, 'sindoh_Constraints', 96, 0x98c)]
+if opts.get('--soc') == '6170':            # the DP200's, as tools/fmseq.py builds it
+    LAYOUT = [(0, 'adc_temp_mC_lookup_table', 0x1e48, 0), (0x1e48, 'adc_bed_mC_lookup_table', 0x1a0c, 0),
+              (0x3854, 'pwm_power_mW_lookup_table', 0x1f48, 0), (0x579c, 'XYAccelPWM_M', 0xa1c, 0),
+              (0x61b8, 'EAccelPWM_M', 0x1558, 0), (0x7710, 'ZAccelPWM_M', 0x1a18, 0),
+              (0x9128, 'defaultAccelTbl_InMainCode', 0xa8, 0), (0x93a8, 'machine_Constraints', 0x48, 0)]
 if '--layout' in opts:
     LAYOUT = []
     for line in open(opts['--layout']):
@@ -139,13 +155,13 @@ def rd(base):
         reads[a] += 1
         if a in sense:
             return sense[a]
-        if a == 0xd4030014:
+        if a == UART + 0x14:
             return 0x60                  # console UART: transmitter empty
         if a in PEND:
             return PEND[a]               # interrupt pending and enabled
         if 0xf930a180 <= a < 0xf930a1a8:
             return adc.get(SEL[0], ADC0)  # ADC result for the input selected last: --adc-level unless set
-        if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == 0xb0 and '--busy' not in opts:
+        if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == SR['done'] and '--busy' not in opts:
             return 0x100                 # stepper block: move done (so a command runs to its end)
         return mem.get(a, 0)
     return f
@@ -154,7 +170,7 @@ def rd(base):
 def wr(base):
     def f(u, off, size, val, ud):
         a = base + off
-        if a == 0xd4030000:
+        if a == UART:
             uart.append(val & 0xff)
             return
         mem[a] = val
@@ -259,9 +275,9 @@ def run(cmd, fields, ticks=None):
         segs = []                        # (period, edges, mode, divider) at each start
         for r, v in ws:
             d[r] = v
-            if r == 0x88 and v == 1:     # start: +0x80 period, +0x84 edges<<16|mode, +0x78 divider
-                c = d.get(0x84, 0)
-                segs.append((d.get(0x80, 0), c >> 16, c & 0xffff, d.get(0x78, 0)))
+            if r == SR['start'] and v == 1:  # start: period, edges<<16|mode, divider (offsets in SR)
+                c = d.get(SR['cmd'], 0)
+                segs.append((d.get(SR['per'], 0), c >> 16, c & 0xffff, d.get(SR['div'], 0)))
         if segs:
             # each start is one stretch at a constant rate: rate = clock / (2 * period * divider),
             # lasting pulses / rate. A ramp is a run of stretches with changing rates.
@@ -272,7 +288,7 @@ def run(cmd, fields, ticks=None):
             pulses = sum(n for r, n in st)
             line = ('stepper block %d moves: %d starts, %d pulses in all, direction bit %d, pulses/s %.0f at '
                     'the start, %.0f fastest, %.0f at the end (clock %g MHz)'
-                    % (n, len(st), pulses, (d.get(0x6c, 0) >> 4) & 1, rates[0], max(rates), rates[-1], CLOCK / 1e6))
+                    % (n, len(st), pulses, (d.get(SR['ctl'], 0) >> 4) & 1, rates[0], max(rates), rates[-1], CLOCK / 1e6))
             if len(st) > 2 and max(rates) > rates[0]:
                 top = rates.index(max(rates))
                 last = len(rates) - 1 - rates[::-1].index(max(rates))
@@ -289,7 +305,7 @@ def run(cmd, fields, ticks=None):
         out.append('stepper block %d: %d writes; last values %s'
                    % (n, len(ws), ' '.join('+%#x=%#x' % kv for kv in d.items())))
     polled = [(a, n) for a, n in reads.most_common(40 if '--reads' in opts else 6)
-              if (n > 2 or '--reads' in opts) and a not in PEND and a != 0xd4030014]
+              if (n > 2 or '--reads' in opts) and a not in PEND and a != UART + 0x14]
     return out, polled, stopped, bytes(uart).decode('ascii', 'replace')
 
 
@@ -340,7 +356,8 @@ def brief(out):
             if n not in pw:
                 pw.append(n)
         elif x.startswith('stepper block'):
-            st.append(x.split(':')[0].split()[-1])
+            if x.split()[2].rstrip(':') not in st:
+                st.append(x.split()[2].rstrip(':'))
         else:
             other += 1
     parts = []

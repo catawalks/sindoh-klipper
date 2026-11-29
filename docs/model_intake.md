@@ -142,27 +142,30 @@ what the probe does not cover yet:
    Needs `pyelftools`, `capstone`, `unicorn`. The motion program keeps
    its dynamic symbol table, so functions and variables have names.
 
-   Found in the blind run:
-   - Under `python -I` the three modules are not on the path of this
-     PC's Python 3.15. Until they are installed properly, a wrapper
-     that adds their folders works (`intake_test_1x/scripts/t.py`).
+   **The readers written for the intake** are in
+   [tools/intake/](../tools/intake/README.md): `untar.py`, `syms.py`,
+   `cutsym.py`, `fn.py` (disassembly with strings and globals
+   resolved), `calls.py` (a function as its calls with arguments),
+   `args.py` (every call of a function in the program with its
+   constants), `callers.py`, `xref.py`, `dbcalls.py`, `dblookup.py`,
+   `fdt.py`, and `run.py`, the wrapper for the tools one level up.
+   Their README says how the three modules are found under
+   `python -I`.
+
+   Limits of the older tools:
    - `sindoh_engine_gpio.py` needs a listing made with
      `arm-linux-gnueabihf-objdump -d` (in the WSL Debian).
    - `elfdis.py` does not resolve strings in the 6270 motion program
-     (position-independent code); `elfcalls.py` shows calls without
-     their arguments; `stockparams.py` needs a decompiler snapshot and
-     DP200 names; `dbdump.py` and `dbcols.py` print whole tables, so
-     not for private ones; `gen_thermistors.py` has the DP200's table
-     sizes built in: check them against the new program's symbols.
-   - Readers written in the first blind run, local in `intake_test_1x/scripts/`,
-     to be cleaned up and moved into `tools/`: `calls.py` (every call
-     of a function with its arguments followed back), `dbcalls.py`
-     (every database read and write with table, column and target),
-     `dblookup.py` (runs a lookup against a database, engine tables
-     only), `fdt.py` (device tree reader), `fn.py` (listing with
-     strings, globals and literals), `xref.py`, `callers.py`,
-     `cutsym.py` (cut a data symbol out), `untar.py` (unpack on
-     Windows: regular files, full list with link targets).
+     (position-independent code): use `fn.py`. `elfcalls.py` shows
+     calls without their arguments: use `calls.py`. `stockparams.py`
+     needs a decompiler snapshot and DP200 names: use `dbcalls.py`.
+     `dbdump.py` and `dbcols.py` print whole tables, so not for
+     private ones. `gen_thermistors.py` has the DP200's table sizes
+     built in: check them against the new program's symbols.
+   - `x1_cmd_probe.py` knows two chips: the 88PA6270 by default and
+     the 88PA6170 with `--soc=6170` (FM program; enable lines there
+     are bits of the stepper blocks, and the input registers are the
+     local ones at 0x1658 and 0x165c).
 
 ## Steps
 
@@ -659,7 +662,8 @@ so far and their results: [model_intake_results.md](model_intake_results.md).
 
 1. **Start a fresh session** with this page and the model's update
    package only. Its brief (the first run's is the pattern, local:
-   `intake_test_1x/BRIEF.md`) lists what is open and what is off
+   `intake_test_1x/BRIEF.md`; the full validation's:
+   `intake_test_1x_v2/BRIEF.md`) lists what is open and what is off
    limits: that model's and its nearest siblings' pages, plans,
    configs, install scripts and local files, our earlier unpack of the
    package, the results page, TODO, PROJECTS, STATUS and the history.
@@ -700,10 +704,12 @@ on the printer we compare with.
   program's fan and heater PWM channels and each heater's ADC input;
   home sensors and status inputs; motor currents, solenoid and clutch
   outputs; speeds of any move. Open:
-  - the filament motion pick-ups (encoder inputs): no tool finds
-    them yet;
-  - fan delays and switch-on conditions (the timed switch-offs and
-    the fan numbers are read);
+  - the filament motion pick-ups: the mechanism is found (channels
+    of the sensor block that the IO program counts; the pin script
+    puts a block of four pads on that function), the channel-to-pad
+    table is not, so the exact pad of each pick-up stays "Unknown";
+  - fan switch-on conditions in the main thread, and the delays the
+    callers pass to the one-second thread;
   - the 2.1 % between the probe's speeds and the measured ones, and
     the ramp figures against the measured fit (results page);
   - the bit-to-pad rule of the UPC input register is fitted to known

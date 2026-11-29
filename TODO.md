@@ -220,11 +220,6 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     block fields read from the motion program automatically; the
     run-time parameter tables; then the 7X's programs. The 2X's
     programs ran 2026-11-29: every point agrees with its config.
-60. **Move the blind run's readers into `tools/`** (`calls.py`,
-    `dbcalls.py`, `dblookup.py`, `fdt.py`, `untar.py`, `cutsym.py`;
-    local in `intake_test_1x/scripts/`), without the hard-coded module
-    path, and install `pyelftools`, `capstone`, `unicorn` where
-    `python -I` finds them.
 61. **Database lookup reader** for all models, from the blind run's
     338-pair list; test against the four databases we hold.
 62. **Look at two differences the blind run showed on the 1X:** Y
@@ -254,12 +249,13 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     the owner. Enable lines 77 and 41: not used by the 2X's
     program, leave out.
 68. **Intake tools, what no tool finds yet** (from the 1X coverage
-    table in docs/model_intake_results.md): the filament motion
-    pick-ups' inputs (65 and 67 on the 1X; the pad table itself was
-    found in stock's `pinconf.sh` 2026-11-29); the fan delays and
-    switch-on conditions. Done 2026-11-29: `adc3` (stock
-    does not use it), limits and PID values, fan numbers. Then the DP200 through the
-    same procedure with its own tools, then a fresh blind session
+    table in docs/model_intake_results.md): the sensor block's
+    channel-to-pad table (the filament motion pick-ups: mechanism
+    found, pads not); the fan switch-on conditions and the delays
+    callers pass. Done 2026-11-29: `adc3` (stock
+    does not use it), limits and PID values, fan numbers. The DP200's FM program ran
+    in the probe 2026-11-29 (`--soc=6170`) and agrees with its config;
+    its IO program is not done. Then a fresh blind session
     on the 1X for the full validation (owner 2026-11-29), before
     any new model.
 65. **Screen app: print time estimates are off** (owner 2026-11-29,

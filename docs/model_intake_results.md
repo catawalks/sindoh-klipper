@@ -211,7 +211,7 @@ Checked 2026-11-29 against
 | Cartridge latch | command probe (command 42) |
 | Lamp, beeper | motion program's PWM table |
 | Driver set-up (TMC registers) | motion program (blind run) |
-| **Filament motion pick-ups, GPIO 65 and 67** | **not found yet** |
+| **Filament motion pick-ups, GPIO 65 and 67** | **mechanism only:** among the four pads the pin script puts on the sensor function; the pad per pick-up needs a machine |
 | Second bed sensor input (`adc3`) | stock does not use it: nothing to find |
 | Step and direction pads of each stepper block | device tree pin groups with the pad table from `pinconf.sh` |
 | Temperature limits, PID values | command probe (error lines), motion program and database |
@@ -230,9 +230,22 @@ and 188 to 190. GPIO 99 is the X home input. An earlier version of
 this page guessed that the sensor group was the filament motion
 pick-ups: wrong.
 
-**Filament motion pick-ups (GPIO 65 and 67 on the 1X): still not
-found** in the firmware. The status command does not read them, and
-the load command waits on the feed's stepper block, not on a GPIO.
+**Filament motion pick-ups (GPIO 65 and 67 on the 1X): the
+mechanism is found, the exact pads are not.** The IO program sets up
+four channels of the sensor block (0xF9301000) at start and reads two
+of its counters in every timer pass. Stock's pin script puts GPIO 64,
+65, 66 and 67 on alternate function 2 as a block of four, and the
+three pick-up lines we know from the machines (1X 65 and 67, 2X head
+1 on 66) are among those four. Which channel is which pad is a table
+of the SoC we do not have; the 2X's bay pick-up on GPIO 186 is
+outside this block. For a new model the sheet can say "pick-ups are
+among the pads the pin script puts on the sensor function"; the pad
+per pick-up needs a machine.
+
+**Timed switch-offs** (1X, one-second thread): the cooling fans go
+off 5 s after their task is queued, the idle heater retry runs after
+60 s; the other delays (main fans, nozzle fans, preheat, lamp, holding
+torque, sleep) are passed in by the caller and are not read yet.
 
 **The second bed input (`adc3`): stock does not use it.** With the
 bed heating in the emulator, no reading on input 3 (or 5 to 8)
@@ -268,6 +281,26 @@ moves, 12 to 16 and 38, 39, 50 filament routines, 20, 21 Z offset,
 25 status, 26 to 31 homing, 36 enable, 37 level, 40, 41 run and stop,
 42 to 47 solenoid and clutches, 59 motor current offsets, 60, 61 press
 position, 62 zigzag, 63, 64 factory test).
+
+## The command probe on the DP200 (2026-11-29, PC only)
+
+`x1_cmd_probe.py --soc=6170` on the DP200's motion program, against
+[dp200_printer.cfg](../klipper/config/dp200_printer.cfg):
+
+| What | Probe | Our config |
+|---|---|---|
+| X long homing move (command 35) | block 0, 16667 pulses/s = 208.3 mm/s, watches bit 10 of the second input word | `smot_step0`, "stock seeks at 208 mm/s", `xena42` (32 + 10) |
+| X slow search (36) | 833 pulses/s = 10.4 mm/s | "stock's 10.4 approach" |
+| Y (33, 34) | block 1, bit 11 | `smot_step1`, `xena43` |
+| Z (31, 32) | block 2, bit 12 | `smot_step2`, `xena44` |
+| Extruder (16, 44 and the filament commands) | block 3 | `smot_step3` |
+
+The two speed figures in the config came from `fmseq.py`, the older
+emulator, so that row checks the probe against the older tool, not
+against a measurement. The engines and input bits were confirmed on
+the machine long ago. Not run on the DP200: its IO program, the
+status map, the motor currents (command 2 writes PWM blocks 5, 7, 26,
+28, 29, 30 there).
 
 ## Other answers the procedure's steps used to carry
 
