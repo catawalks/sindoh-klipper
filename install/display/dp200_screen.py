@@ -3202,7 +3202,7 @@ class UI:
         for i, a in enumerate('XYZ'):
             ok = a.lower() in homed
             val = '--' if a == 'X' and idle else '%.1f' % pos[i]
-            d.text((20 + i * 150, 204), '%s %s' % (a, val if ok else ('--' if two else 'not homed')),
+            d.text((20 + i * 150, 204), '%s %s' % (a, val if ok else '--'),
                    font=font(22), fill=C_TXT if ok else C_WARN)
         top = 236
         if two:
