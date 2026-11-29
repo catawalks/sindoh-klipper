@@ -217,7 +217,8 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     on four known lines: find it in the device tree or the SoC's
     pin list); speeds from the stepper block values;
     block fields read from the motion program automatically; the
-    run-time parameter tables; then the 2X's and the 7X's programs.
+    run-time parameter tables; then the 7X's programs. The 2X's
+    programs ran 2026-11-29: every point agrees with its config.
 60. **Move the blind run's readers into `tools/`** (`calls.py`,
     `dbcalls.py`, `dblookup.py`, `fdt.py`, `untar.py`, `cutsym.py`;
     local in `intake_test_1x/scripts/`), without the hard-coded module
@@ -235,6 +236,13 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     processors. Check our 1X and 2X start scripts and any future
     6270 kernel plan against it (never a stock start with another
     count); write it into sindoh `docs/1x.md`.
+66. **2X: four things the command probe shows that our config does
+    not have** (docs/model_intake_results.md, 2026-11-29): enable
+    lines GPIO 77 and 41, fan 13 on PWM channel 13 (`pwm14`), inputs
+    GPIO 68 and 94. Find in the motion program what uses each (who
+    sets mask bits 10 and 14, who calls the fan command with 13,
+    who reads status bits 0x20000000 and 0x10000000); anything on
+    the machine is the owner's call.
 65. **Screen app: print time estimates are off** (owner 2026-11-29,
     1X printing): the screen showed 29:00 and "2:49 remaining" while
     Mainsail showed 3:17 to 3:22 remaining in both of its estimates.

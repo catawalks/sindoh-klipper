@@ -84,6 +84,48 @@ offset 0xac80, 700 bytes, first word the command number; the preload
 layout is the one `upc_driver_init` builds (ten tables, checksum at
 0xa728).
 
+## The command probe on the 2X (2026-11-29, PC only)
+
+The owner's 2X motion program (`PRIME_210419_2`), against
+[x2_printer.cfg](../klipper/config/x2/x2_printer.cfg). What had to be
+read from its motion program first: the preload layout
+(`machine_Constraints` is 152 bytes, the last table sits at 0xac9c
+and comes from another place in `sindoh_Constraints`; local file
+`2x_files/probe/layout_2x.txt`) and the FM block's offset (0xad60).
+Checksum offset, IO block and all command numbers are the 1X's.
+
+| What | Probe | Our config |
+|---|---|---|
+| Head 1 X (carriage field 1) | block 5, enable bit 0 = GPIO 56, home input bit 6 = GPIO 74 | `smot_step5`, `gpio56`, endstop `gpio74` |
+| Head 2 X (carriage field 0x100) | block 0, GPIO 164, input bit 31 = GPIO 99 | `smot_step0`, `gpio164`, `gpio99` |
+| Y | block 1, GPIO 170, bit 14 = GPIO 82 | `smot_step1`, `gpio170`, `gpio82` |
+| Z | block 2, GPIO 38, bit 15 = GPIO 83 | `smot_step2`, `gpio38`, `gpio83` |
+| Extruders | block 3 for both; enable bits 3 and 4 = GPIO 53 and 44 | shared `smot_step3`, enables `gpio53`, `gpio44` |
+| Cartridge feeds | block 4; enable bits 20 and 21 = GPIO 96 and 50 | shared `smot_step4`, enables `gpio96`, `gpio50` |
+| Heater 0 (head 1) | PWM channel 24, ADC input 4 | `pwm25`, `adc4` |
+| Heater 1 (head 2) | PWM channel 4, ADC input 1 | `pwm5`, `adc1` |
+| Bed | PWM channel 27, ADC input 2 | `pwm28`, `adc2` |
+| Fan 5 | channel 1 | part fan head 2 `pwm2` |
+| Fan numbers without a channel of their own | channel 21 | part fan head 1 `pwm22` |
+| Fan 8 | channel 19 | right exhaust `pwm20` |
+| Fan 11 | channel 9 | power supply fan `pwm10` |
+| Status: GPIO 76, 80 | status bits 0x10000, 0x20000 | bay switches head 1 and 2 |
+| Status: GPIO 135, 134 | status bits 0x40000, 0x80000 | extruder-entry switches head 1 and 2 (the 1X's are 121 and 120: the probe shows the shift) |
+| Status: input bit 13 = GPIO 81 | status bit 0x1000000 | leveling probe `gpio81` |
+
+Every point agrees. GPIO 74 for head 1's X home is a fifth line on
+the "bit n = GPIO 68 + n" rule, and it was predicted from the 1X's
+program before this run.
+
+**In the probe and not in our 2X config** (candidates for what we are
+still missing; none is confirmed on the machine):
+- enable bits 10 and 14: GPIO 77 and 41 (a 1X and a 2X program both
+  switch them; two more driver enables, or the clutch and solenoid the
+  motion program has functions for);
+- fan number 13 on PWM channel 13 (`pwm14`);
+- inputs bit 0 (GPIO 68) and bit 26 (GPIO 94), which set status bits
+  0x20000000 and 0x10000000.
+
 ## Other answers the procedure's steps used to carry
 
 - **Device trees:** the 2X's `mv6270-Prime-r2.dtb` is the 1X's

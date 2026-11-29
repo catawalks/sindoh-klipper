@@ -293,7 +293,8 @@ scripts, and anything else that watches the stock programs. `S`
   real tables or any command set.
 - Diff the log against the sibling's, write for write.
 - **Commands, FM program** (`x1_cmd_probe.py ENGINE.elf`, `U`):
-  - First read from the motion program what the probe needs: the
+  - First read from the motion program what the probe needs (it
+    differs between models that otherwise look the same): the
     preload layout (`upc_driver_init`: each table's offset, symbol and
     size, and where the checksum goes), the command block's offset
     and size (`upc_start_new`: the first ioctl's argument and the

@@ -424,7 +424,10 @@ program does. On the 1X it gives the enable table and which stepper
 block each motor drives, the PWM channel of each heater and fan and
 the ADC input of each heater, the input each homing command watches
 and the input behind each status bit, and every point agrees with our
-config. Not yet: speeds, the smaller outputs.
+config. The 2X's programs give the same agreement with the 2X's
+config (both heads, shared engines and their enable lines, heaters,
+fans, switches), plus four lines our config does not have (TODO 66).
+Not yet: speeds, the smaller outputs, the 7X.
 
 **Next (TODO 59 to 64):** the rest of the command probe; the blind run's readers into
 `tools/`; the database lookup as one reader; then the 2X run, then
