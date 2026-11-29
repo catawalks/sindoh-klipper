@@ -48,8 +48,11 @@ done
 say "motion program up after $n s"
 sleep 20
 fi
-# a Sindoh update stick: stock's own programs handle it
+# a Sindoh update stick: stock's own programs handle it. (X1_USB: we were
+# started from our own run-from-USB stick, install/x1/usb; a real update on
+# that stick, update.she, still stops us.)
 for m in /mnt/sda1 /mnt/sdb1 /mnt/sd; do
+    [ -n "$X1_USB" ] && [ ! -f $m/_update_rodin_1x/update.she ] && continue
     [ -d $m/_update_rodin_1x ] && skip "Sindoh update stick in ($m)"
 done
 [ -n "$DRY" ] && skip "dry run: would start x1_stage4.sh and x1_web.sh from $ROOT"

@@ -287,6 +287,11 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     tables in the probe), the factory test, the move planner.
     (f) The carry-over row on motor current offsets: reword (model
     values on the 1X, still read from the unit).
+72. **1X run-from-USB stick for a tester** (docs/1x_usb_stick.md,
+    2026-11-29): scripts written and checked on the PC. With the owner
+    at an idle 1X: make the clean root archive, check it, build the
+    image (WSL as root or with fakeroot), run the eight tests in the
+    page, then the owner sends it.
 65. **Screen app: print time estimates are off** (owner 2026-11-29,
     1X printing): the screen showed 29:00 and "2:49 remaining" while
     Mainsail showed 3:17 to 3:22 remaining in both of its estimates.

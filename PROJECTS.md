@@ -309,7 +309,11 @@ ours in it; (4) their unit's values read from their database at
 start; (5) one full test on the owner's 1X from a blank stick,
 including pulling the stick; (6) a short instruction page. Not known:
 the tester's firmware version, and whether stock's hook runs at
-power-on with the stick in on every version.
+power-on with the stick in on every version. **Written the same
+day:** the start file, its packer, the clean-root maker and checker,
+the image builder and the tester's README (`install/x1/usb/`,
+[docs/1x_usb_stick.md](docs/1x_usb_stick.md)); not yet run on a
+printer, no image built (TODO 72).
 
 **Decisions (owner, 2026-11-29):**
 - Both forms run on the stock kernel. Our kernel is on the dev DP200

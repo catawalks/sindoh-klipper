@@ -1,0 +1,61 @@
+#!/bin/sh
+# 3DWOX 1X run-from-USB stick: build the disk image the tester writes to a
+# stick. Runs on a Linux PC or in WSL; no loop device and no mount needed.
+#
+#   sh build_stick_image.sh ROOT.tar.gz HOOK.she OUT.img [SIZE_MB]
+#
+#   ROOT.tar.gz  the clean root made by make_stick_root.sh and passed by
+#                check_stick_root.py
+#   HOOK.she     _update_rodin_1x/unmistakable_klipper_usb.she from pack_usb.py
+#   SIZE_MB      size of the image (default 3600: fits a "4 GB" stick)
+#
+# Layout: MBR; partition 1 FAT32, 64 MB, label KLIPPER1X, with
+# _update_rodin_1x/unmistakable_klipper_usb.she and README.txt; partition 2
+# ext4, the rest, label klipper1x, our root with the marker file
+# KLIPPER_USB (one line: build date and the Klipper fork's commit).
+#
+# Needs: sfdisk, mkfs.vfat, mtools (mmd, mcopy), mke2fs with -d, tar, and
+# either root or fakeroot (file owners and device nodes in the root must
+# survive). It never uses sudo: run it as root in WSL, or install fakeroot.
+set -e
+ROOTTAR=${1:?usage: build_stick_image.sh ROOT.tar.gz HOOK.she OUT.img [SIZE_MB]}
+HOOK=${2:?}; OUT=${3:?}; SIZE=${4:-3600}
+HERE=$(cd "$(dirname "$0")" && pwd)
+for t in sfdisk mkfs.vfat mmd mcopy mke2fs tar dd; do
+    command -v $t >/dev/null || { echo "missing tool: $t"; exit 1; }
+done
+if [ "$(id -u)" = 0 ]; then FR=""; else
+    command -v fakeroot >/dev/null || { echo "run as root or install fakeroot"; exit 1; }
+    FR=fakeroot
+fi
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+P1MB=64
+P2MB=$((SIZE - P1MB - 1))
+echo "== partition 1 (FAT32, $P1MB MB)"
+dd if=/dev/zero of=$W/p1.img bs=1M count=$P1MB status=none
+mkfs.vfat -F 32 -n KLIPPER1X $W/p1.img >/dev/null
+mmd -i $W/p1.img ::_update_rodin_1x
+mcopy -i $W/p1.img "$HOOK" ::_update_rodin_1x/unmistakable_klipper_usb.she
+[ -f $HERE/README_stick.txt ] && mcopy -i $W/p1.img $HERE/README_stick.txt ::README.txt
+echo "== partition 2 (ext4, $P2MB MB)"
+STAMP="built $(date -u +%Y-%m-%d) from $(basename "$ROOTTAR")"
+$FR sh -c "
+    set -e
+    mkdir $W/root
+    tar -xzf '$ROOTTAR' -C $W/root
+    for d in proc sys dev run tmp var/log var/tmp root; do mkdir -p $W/root/\$d; done
+    chmod 1777 $W/root/tmp $W/root/var/tmp
+    echo '$STAMP' > $W/root/KLIPPER_USB
+    # the start scripts as they are in this checkout (the root in use can hold older ones)
+    for f in x1_boot.sh x1_machine_cfg.sh; do cp $HERE/../\$f $W/root/stage/\$f; chmod 755 $W/root/stage/\$f; done
+    [ -f $W/root/stage/x1_boot.sh ] || { echo 'no stage/x1_boot.sh in the root archive'; exit 1; }
+    mke2fs -q -t ext4 -L klipper1x -O ^metadata_csum,^64bit -d $W/root $W/p2.img ${P2MB}M
+"
+echo "== disk image"
+dd if=/dev/zero of="$OUT" bs=1M count=$SIZE status=none
+printf 'label: dos\n2048,%s,c\n%s,,83\n' $((P1MB * 2048)) $((2048 + P1MB * 2048)) | sfdisk -q "$OUT"
+dd if=$W/p1.img of="$OUT" bs=1M seek=1 conv=notrunc status=none
+dd if=$W/p2.img of="$OUT" bs=1M seek=$((1 + P1MB)) conv=notrunc status=none
+sfdisk -l "$OUT" | tail -n 3
+echo "done: $OUT ($STAMP)"
