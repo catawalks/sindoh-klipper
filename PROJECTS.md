@@ -418,7 +418,13 @@ the machines and from the 2X's core programs matching the 1X's; the
 intake today gives everything but the pins. The table and the
 corrections are in the procedure.
 
-**Next (TODO 59 to 64):** the command probe for the 6270 core
-programs, proven on the 1X's known pins; the blind run's readers into
+**Command probe, first version (2026-11-29):** `tools/x1_cmd_probe.py`
+sends commands to the FM program in the emulator as the motion
+program does. On the 1X it gives the enable table and which stepper
+block each motor drives, and every point agrees with our config. Not
+yet: heaters, fans and ADC (the IO program), the home sensors' pins,
+speeds.
+
+**Next (TODO 59 to 64):** the rest of the command probe; the blind run's readers into
 `tools/`; the database lookup as one reader; then the 2X run, then
 the 7X. The 30X stays out: its firmware key is unknown.

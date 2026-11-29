@@ -31,6 +31,29 @@ Where the pins of the models we run really came from: the 1X's from
 the machine (recorded under stock, then tried), the 2X's from the 1X
 plus the machine. Not from the emulator: it runs the start-up only.
 
+## The command probe on the 1X (2026-11-29, PC only)
+
+`tools/x1_cmd_probe.py` on the owner's 1X motion program, against
+[x1_printer.cfg](../klipper/config/x1/x1_printer.cfg):
+
+| What | Probe | Our config (from the machine) |
+|---|---|---|
+| Enable command 36, bit to GPIO (low = on) | bit 0: 56, 1: 170, 2: 38, 3: 53, 4: 44, 8: 164, 10: 77, 14: 41, 20: 96, 21: 50 | X 164, Y 170, Z 38, extruder 44, feed 50: all five in the table; the same ten lines as read from the disassembly on 11-27 |
+| Move, motor bit 0 (the bit `StepperRelativeMoveX2` sets) | stepper block 0 | X `smot_step0` |
+| Motor bit 1 (`...MoveY`) | block 1 | Y `smot_step1` |
+| Motor bit 2 | block 2 | Z `smot_step2` |
+| Motor bit 3 | block 3 (and a short write to 4) | extruder `smot_step3` |
+| Motor bit 6 (0x40, `...MoveE` / `...MoveC`) | block 4 | feed `smot_step4` |
+| Homing commands 28, 29 (Y) and 26, 27 (Z) | blocks 1 and 2 | Y and Z |
+| Homing command 30 (X long jump) | refuses from the probe's start state ("FM_X_STRANGE") | not compared |
+| Home sensor pins | not found (see the gaps) | 99, 82, 83 |
+| Heaters, fans, ADC | not done (IO program) | |
+
+Every point it gives agrees with the config. Command block: DTCM
+offset 0xac80, 700 bytes, first word the command number; the preload
+layout is the one `upc_driver_init` builds (ten tables, checksum at
+0xa728).
+
 ## Other answers the procedure's steps used to carry
 
 - **Device trees:** the 2X's `mv6270-Prime-r2.dtb` is the 1X's

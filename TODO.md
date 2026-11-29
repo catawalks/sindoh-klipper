@@ -206,14 +206,14 @@ shipped config or the slicer profiles.
 
 Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
 [docs/model_intake.md](docs/model_intake.md)):
-59. **Command probe for the 88PA6270 core programs:** load the real
-    parameter table (from the database defaults in the motion
-    program), send each command the motion program sends, log the
-    register writes. PC only, no printer. Test: it must give the pins
-    we know, on the 2X's core programs first (owner 2026-11-29), then
-    the 1X's.
-    Without it an intake has no pins for a model with new core
-    programs (the 7X's are new).
+59. **Command probe for the 88PA6270 core programs**
+    (`tools/x1_cmd_probe.py`, PC only). First version 2026-11-29: on
+    the 1X the FM program's enable table and motor-to-engine map
+    agree with our config (docs/model_intake_results.md). Still to
+    do: the IO program's commands (heaters, fans, ADC); the home
+    sensors' inputs and pads; speeds from the stepper block values;
+    block fields read from the motion program automatically; the
+    run-time parameter tables; then the 2X's and the 7X's programs.
 60. **Move the blind run's readers into `tools/`** (`calls.py`,
     `dbcalls.py`, `dblookup.py`, `fdt.py`, `untar.py`, `cutsym.py`;
     local in `intake_test_1x/scripts/`), without the hard-coded module
@@ -231,6 +231,11 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     processors. Check our 1X and 2X start scripts and any future
     6270 kernel plan against it (never a stock start with another
     count); write it into sindoh `docs/1x.md`.
+65. **Screen app: print time estimates are off** (owner 2026-11-29,
+    1X printing): the screen showed 29:00 and "2:49 remaining" while
+    Mainsail showed 3:17 to 3:22 remaining in both of its estimates.
+    Find what the two screen numbers are computed from and make them
+    agree with Mainsail's. After the intake work.
 64. **Blind run on the 2X** once 59 to 61 are in (owner's order: 1X
     first, then the 2X).
 

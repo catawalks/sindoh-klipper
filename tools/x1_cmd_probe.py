@@ -1,0 +1,250 @@
+"""Send commands to a stock 88PA6270 FM core program in an emulator and log
+what each one does to the hardware. PC only: nothing here touches a printer.
+
+The motion program hands the FM core a command as a 700-byte block written
+to the shared DTCM (offset 0xac80 on the 1X; the first word is the command
+number) followed by an interrupt (upc_start_new: ioctl 0xc0047524 with the
+offset, a write of 700 bytes, ioctl 0xc0087530). This tool does the same
+under Unicorn: it runs the start-up to the idle loop, then for each command
+writes the block and enters the interrupt vector, and prints the GPIO lines
+switched, the stepper blocks written, the PWM writes and the registers the
+code keeps reading (the sensors it waits for).
+
+usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
+       x1_cmd_probe.py ENGINE.elf --enable-table     cmd 36 with one mask bit at a time
+       x1_cmd_probe.py ENGINE.elf --moves            cmd 0, one motor bit at a time
+  CMD and OFF and VAL are numbers (0x.. allowed); OFF is a byte offset in the
+  block, VAL a 32-bit word. Example: 36,8=0x100   29   0,8=2,0x90=1,0x94=800
+options:
+  --block=0xac80      DTCM offset of the command block
+  --sum=0xa728        DTCM offset of the preloaded tables' checksum
+  --layout=FILE       preload layout: lines "OFFSET SYMBOL SIZE [SYMBOL_OFFSET]"
+                      (default: the 1X's, read from upc_driver_init)
+  --count=N           instruction limit per command (default 3000000)
+  --sense=A=V,...     value a register read returns (default: what was written, else 0)
+  --busy              stepper blocks never report "done" (shows where a command waits)
+  -v                  print every register write
+"""
+import sys, struct, io, collections
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UcError, UC_HOOK_MEM_UNMAPPED
+from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_CPSR
+from elftools.elf.elffile import ELFFile
+
+args = [a for a in sys.argv[1:] if not a.startswith('-')]
+opts = dict((a.split('=', 1) + [''])[:2] for a in sys.argv[1:] if a.startswith('-'))
+if not args:
+    sys.exit(__doc__)
+BLOCK = int(opts.get('--block', '0xac80'), 0)
+SUM = int(opts.get('--sum', '0xa728'), 0)
+COUNT = int(opts.get('--count', '3000000'), 0)
+sense = {}
+for kv in filter(None, opts.get('--sense', '').split(',')):
+    k, v = kv.split('=')
+    sense[int(k, 0)] = int(v, 0)
+
+# The 1X's preload, in the order upc_driver_init copies it (offset, symbol, size, offset in symbol)
+LAYOUT = [(0x0000, 'adc_temp_mC_lookup_table', 7752, 0), (0x1e48, 'adc_bed_mC_lookup_table', 6668, 0),
+          (0x3854, 'pwm_power_mW_lookup_table', 8008, 0), (0x579c, 'XYAccelPWM_M', 2588, 0),
+          (0x61b8, 'EAccelPWM_M', 5464, 0), (0x7710, 'CAccelPWM_M', 5464, 0),
+          (0x8c68, 'ZAccelPWM_M', 6680, 0), (0xa680, 'defaultAccelTbl_InMainCode', 168, 0),
+          (0xa908, 'machine_Constraints', 144, 0), (0xabbc, 'sindoh_Constraints', 96, 0x98c)]
+if '--layout' in opts:
+    LAYOUT = []
+    for line in open(opts['--layout']):
+        f = line.split('#')[0].split()
+        if f:
+            LAYOUT.append((int(f[0], 0), f[1], int(f[2], 0), int(f[3], 0) if len(f) > 3 else 0))
+
+elf = ELFFile(open(args[0], 'rb'))
+syms = {s.name: (s['st_value'], s['st_size']) for s in elf.get_section_by_name('.dynsym').iter_symbols()}
+segs = [(s['p_vaddr'], s.data()) for s in elf.iter_segments() if s['p_type'] == 'PT_LOAD']
+
+
+def rdm(a, n):
+    for va, d in segs:
+        if va <= a < va + len(d):
+            return d[a - va:a - va + n].ljust(n, b'\0')
+    return bytes(n)                      # .bss: zero until the program fills it
+
+
+def sym(prefix):
+    name = [n for n in syms if n.startswith(prefix) and not n.endswith('_length')][0]
+    return rdm(*syms[name])
+
+
+fm = sym('fm_ucode_data')
+tb = bytearray(0x10000)
+for off, name, size, soff in LAYOUT:
+    tb[off:off + size] = rdm(syms[name][0] + soff, size)
+cs = sum(tb[:SUM]) & 0xffffffff
+struct.pack_into('<II', tb, SUM, cs, (~cs) & 0xffffffff)
+
+uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+uc.mem_map(0, 0x10000)
+uc.mem_write(0, fm)
+uc.mem_map(0x04000000, 0x40000)
+uc.mem_write(0x04000000, bytes(tb))
+mem = {}
+log = []
+reads = collections.Counter()
+uart = []
+STEP0, STEPN = 0xf8150000, 6
+
+
+def rd(base):
+    def f(u, off, size, ud):
+        a = base + off
+        reads[a] += 1
+        if a in sense:
+            return sense[a]
+        if a == 0xd4030014:
+            return 0x60                  # console UART: transmitter empty
+        if a in (0x08001840, 0x08001800):
+            return 0x200                 # host command interrupt pending and enabled
+        if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == 0xb0 and '--busy' not in opts:
+            return 0x100                 # stepper block: move done (so a command runs to its end)
+        return mem.get(a, 0)
+    return f
+
+
+def wr(base):
+    def f(u, off, size, val, ud):
+        a = base + off
+        if a == 0xd4030000:
+            uart.append(val & 0xff)
+            return
+        mem[a] = val
+        log.append((u.reg_read(UC_ARM_REG_PC), a, val))
+    return f
+
+
+for b, s in [(0x08000000, 0x10000), (0xf9300000, 0x10000), (0xf8000000, 0x200000),
+             (0xd4000000, 0x100000), (0xd0600000, 0x100000)]:
+    uc.mmio_map(b, s, rd(b), None, wr(b), None)
+
+
+def on_unmapped(u, access, addr, size, value, ud):
+    base = addr & ~0xfff
+    try:
+        u.mmio_map(base, 0x1000, rd(base), None, wr(base), None)
+    except UcError:
+        return False
+    return True
+
+
+uc.hook_add(UC_HOOK_MEM_UNMAPPED, on_unmapped)
+try:
+    uc.emu_start(0, 0xffffffff, count=6000000)
+except UcError as e:
+    print('start-up stopped:', e)
+idle = uc.reg_read(UC_ARM_REG_PC)
+print('start-up: idle at %#x, console %r' % (idle, bytes(uart).decode('ascii', 'replace')[-60:]))
+gpio_dir = {}
+
+
+def gpio_event(a, v):
+    """GPIO block at 0xd4019000: a bank per 0x100; +8 set, +0xc clear, +0x1c output, +0x20 input."""
+    if not 0xd4019000 <= a < 0xd4019800:
+        return None
+    bank, r = (a - 0xd4019000) >> 8, a & 0xff
+    what = {0x08: 'high', 0x0c: 'low', 0x1c: 'output', 0x20: 'input'}.get(r)
+    if what is None:
+        return 'gpio bank %d reg +%#x = %#x' % (bank, r, v)
+    return ['gpio%d %s' % (bank * 32 + i, what) for i in range(32) if v >> i & 1]
+
+
+for pc, a, v in log:                     # remember start-up directions
+    pass
+log.clear()
+
+
+def run(cmd, fields):
+    blk = bytearray(700)
+    struct.pack_into('<I', blk, 0, cmd)
+    for off, val in fields.items():
+        struct.pack_into('<I', blk, off, val & 0xffffffff)
+    uc.mem_write(0x04000000 + BLOCK, bytes(blk))
+    log.clear()
+    reads.clear()
+    uart.clear()
+    uc.reg_write(UC_ARM_REG_CPSR, (uc.reg_read(UC_ARM_REG_CPSR) & ~0x1f) | 0x92)
+    uc.reg_write(UC_ARM_REG_SP, 0x0403c000 - 0x100)
+    uc.reg_write(UC_ARM_REG_LR, idle + 4)
+    stopped = ''
+    try:
+        uc.emu_start(0x18, idle, count=COUNT)
+    except UcError as e:
+        stopped = ' STOPPED: %s at %#x' % (e, uc.reg_read(UC_ARM_REG_PC))
+    if uc.reg_read(UC_ARM_REG_PC) != idle and not stopped:
+        stopped = ' (still running after %d instructions, pc %#x)' % (COUNT, uc.reg_read(UC_ARM_REG_PC))
+    out = []
+    eng = collections.OrderedDict()
+    for pc, a, v in log:
+        g = gpio_event(a, v)
+        if g is not None:
+            out.extend(g if isinstance(g, list) else [g])
+        elif STEP0 <= a < STEP0 + STEPN * 0x1000:
+            eng.setdefault((a - STEP0) >> 12, []).append((a & 0xfff, v))
+        elif 0xf9304000 <= a < 0xf9306000:
+            out.append('pwm %#x reg +%#x = %#x' % ((a & ~0xff), a & 0xff, v))
+        elif not 0x08000000 <= a < 0x08010000 or '-v' in opts:
+            out.append('write %#010x = %#x' % (a, v))
+    for n, ws in eng.items():
+        d = collections.OrderedDict()
+        for r, v in ws:
+            d[r] = v
+        out.append('stepper block %d: %d writes; last values %s'
+                   % (n, len(ws), ' '.join('+%#x=%#x' % kv for kv in d.items())))
+    polled = [(a, n) for a, n in reads.most_common(6)
+              if n > 2 and a not in (0x08001840, 0x08001800, 0xd4030014)]
+    return out, polled, stopped, bytes(uart).decode('ascii', 'replace')
+
+
+def show(title, cmd, fields):
+    out, polled, stopped, text = run(cmd, fields)
+    print('==== %s%s' % (title, stopped))
+    if text.strip():
+        print('   console: %r' % text[:200])
+    prev, rep = None, 0
+    for line in out:
+        if line == prev:
+            rep += 1
+            continue
+        if rep:
+            print('      (x%d more)' % rep)
+            rep = 0
+        print('   ' + line)
+        prev = line
+    if rep:
+        print('      (x%d more)' % rep)
+    if polled:
+        print('   reads: ' + ', '.join('%#010x x%d' % p for p in polled))
+    return out
+
+
+if '--enable-table' in opts:
+    base, _, _, _ = run(36, {8: 0})
+    print('cmd 36, mask 0: ' + ', '.join(base))
+    print('bit: lines that change against mask 0')
+    for bit in range(32):
+        out, _, stopped, _ = run(36, {8: 1 << bit})
+        diff = [x for x in out if x not in base]
+        print('  bit %2d (%#010x): %s%s' % (bit, 1 << bit, ', '.join(diff) or '-', stopped))
+        run(36, {8: 0})
+elif '--moves' in opts:
+    for bit in range(8):
+        f = {8: 1 << bit}
+        for i in range(5):               # the same one-segment move in each of the five sub-blocks
+            o = 0xc + i * 0x84
+            f.update({o: 1, o + 4: 800, o + 0x24: int(opts.get('--speed', '5394'), 0),
+                      o + 0x44: 0, o + 0x64: 0})
+        f[0x2a0] = 0x100
+        show('cmd 0 motor bit %d (%#x), 800 pulses' % (bit, 1 << bit), 0, f)
+else:
+    for spec in args[1:]:
+        parts = spec.split(',')
+        fields = {}
+        for kv in parts[1:]:
+            k, v = kv.split('=')
+            fields[int(k, 0)] = int(v, 0)
+        show('cmd %s %s' % (parts[0], ' '.join(parts[1:])), int(parts[0], 0), fields)

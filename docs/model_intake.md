@@ -83,11 +83,17 @@ The firmware is two layers, and they hold different things.
   them. They hold every motor pin, sensor pin and level, PWM and ADC
   channel, every speed and acceleration, and the safety limits.
 
-Nothing is missing from the package. What limits us is our tool:
+Nothing is missing from the package. What limits us is our tools.
 `x1_ucode_probe.py` runs a core program's **start-up** on the PC and
-nothing after it. Steps 8, 10, 11, 12 and 14 are finished only when
-the core programs' **commands** have been run or read. Until the
-command probe exists ("Gaps today"):
+nothing after it. `x1_cmd_probe.py` (first version, 2026-11-29) sends
+**commands** to the FM program in the emulator, the way the motion
+program does, and logs what each one switches: so far the enable
+command's bit-to-pin table, which stepper block each motor bit of a
+move drives, and the stepper block writes of any command. It does not
+yet do the IO program (heaters, fans, ADC), decode speeds, or find the
+pin behind a home sensor ("Gaps today"). Steps 8, 10, 11, 12 and 14
+are finished only as far as the commands have been run or read. For
+what the probe does not cover yet:
 
 - Compare the core programs' checksums with those of the models we
   have on the bench (the list is in the results page; in a blind test
@@ -285,9 +291,27 @@ scripts, and anything else that watches the stock programs. `S`
   "TABLE Corrupted" halt) and it loads an all-zero table: the log is the **start-up path only**, not what the
   real tables or any command set.
 - Diff the log against the sibling's, write for write.
-- The enable command's bit-to-pin table, which engine is which axis,
-  and every per-command behavior need the command probe, which does
-  not exist yet for the 6270. Without it they go in "Unknown".
+- **Commands, FM program** (`x1_cmd_probe.py ENGINE.elf`, `U`):
+  - First read from the motion program what the probe needs: the
+    preload layout (`upc_driver_init`: each table's offset, symbol and
+    size, and where the checksum goes), the command block's offset
+    and size (`upc_start_new`: the first ioctl's argument and the
+    write's length), and the number of the enable command
+    (`StepperMotorHolding`) and of the moves (`StepperRelativeMove*`,
+    `StepperHome*`), with the block fields each one sets. Give the
+    probe a layout file if they differ from its defaults.
+  - `--enable-table`: the enable command with one mask bit at a time
+    gives bit to GPIO.
+  - `--moves`: a move with one motor bit at a time gives motor bit to
+    stepper block. Which motor a bit is comes from the motion
+    program (the `StepperRelativeMove<axis>` that sets it); the step
+    and direction pads of a stepper block come from the device tree's
+    pin groups (step 7).
+  - Any other command by number shows its stepper block writes and the
+    registers it keeps reading.
+- What the probe cannot do yet goes in "Unknown": heater, fan and ADC
+  channels (the IO program's commands), speeds, and the pin behind
+  each home sensor.
 - Read out: PWM channels and their periods (heaters 1000, others 100
   on the 6270), ADC channels and control words, GPIO directions and
   start levels, the motor driver pin groups, the enable command's
@@ -589,15 +613,22 @@ on the printer we compare with.
 
 ## Gaps today
 
-- **No command probe for the 88PA6270 core programs** (the `fmseq.py`
-  of this SoC): load the real parameter table, built from the
-  database defaults the motion program contains, send each command the
-  motion program sends (the enable mask, the moves, the heater and fan
-  commands) and log the register writes. This is the tool that turns
-  an intake into a config with pins. Until it exists, pins come from a
-  model with the same core programs or from a machine. It runs on the
-  PC only, like the start-up probe: no printer is involved. First
-  test: the core programs of the models whose pins we know.
+- **The command probe (`x1_cmd_probe.py`) is a first version.** It
+  runs on the PC only. Done: the FM program's enable table, motor bit
+  to stepper block, the stepper block writes of any command. Open:
+  - the IO program's commands (heater, fan, ADC channels): how the
+    motion program sends them is not read yet;
+  - the home sensors: the long homing moves did not react to the
+    status register they poll, so the stop on a sensor is taken to be
+    in the stepper block's own hardware (its control word differs
+    between the long move and the find-home move); which input that
+    is, and its pad, is not decoded;
+  - speeds and accelerations from the stepper block values;
+  - the block fields of every command, taken from the motion program
+    automatically instead of by hand;
+  - the parameter tables the motion program fills at run time
+    (`machine_Constraints` and the database values) are zero in the
+    probe.
 - Some tools carry a known model's values as defaults or in comments
   (`gen_thermistors.py`'s table sizes; `tools/README.md` has bring-up
   notes per model). A blind session reports what it saw.
