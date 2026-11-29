@@ -15,7 +15,8 @@ the printer is in [STATUS.md](STATUS.md); open work is in
    for that step. Ask again after a print: the part is still on the bed.
 3. **Z homes upward.** Never home Z (G28, PRINT_START, any probe command)
    unless the owner has just confirmed the bed is empty. `BED_CLEAR` then
-   tells Klipper so.
+   tells Klipper so. If a homing was refused in the last 5 minutes,
+   `BED_CLEAR` also starts that homing (since 2026-11-28).
 4. The printer forgets its homing after 10 idle minutes. A script that
    needs a homed printer must check `toolhead.homed_axes` and home again
    (with rule 3).

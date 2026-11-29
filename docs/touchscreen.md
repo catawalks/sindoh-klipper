@@ -91,7 +91,7 @@ is greyed out and says "not set up yet". For a new model, write these:
 | `JOG AXIS=<X/Y/Z> D=<mm>` | MOVE, JOG | Refuses an axis that is not homed, stops at the limits. |
 | `PRINT_START` variables `steps` and `step` | the "Starting print" page | `steps` is a list of step names in the order the start runs them, `step` the index of the running one (the macro sets it with `SET_GCODE_VARIABLE` as it goes; 0 while the bed question is open). The page lists them and marks the running one. A model without these variables gets the DP200's fixed list, with the step guessed from temperatures. |
 | `BED_FORWARD` | MOVE, BED FORWARD | Only Y moves (homes Y first if needed, never Z: a part may be on the bed). Refuses while printing. |
-| `G28`, `BED_CLEAR` | MOVE, HOME | Z homing needs `BED_CLEAR` first. |
+| `G28`, `BED_CLEAR` | MOVE, HOME | Z homing needs `BED_CLEAR` first. A homing that was refused waits 5 minutes for the answer: YES (`BED_CLEAR`) starts it, NO cancels it. |
 | `BED_LEVEL SCRUB=<0/1>` | MOVE, BED LEVEL, on a model without a mesh probe | Three touches with the nozzle. The page shows the macro's `M117` line while it runs, then reads the result from the macro `_LEVEL`: `back`, `fl`, `fr` (touch heights), `click` (mm per wheel click), `cw_raises`, `ok`. A model that defines `BED_MESH_CALIBRATE` gets the DP200's mesh-and-screws page instead. |
 | `SCREEN_TIMEOUT`, `SCREEN_WAKE` | the idle timeout | `variable_display`, `variable_lamp` say what goes dark. |
 | `LAMP_TOGGLE` | LAMP | |
