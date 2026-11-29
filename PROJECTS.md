@@ -299,6 +299,10 @@ support.
 - Pulling the stick during a print is the user's mistake and a matter
   for the documentation. Our part: the system must survive the pull
   (heaters off, no damage).
+- **The payload never assumes where it lives** (agreed 2026-11-29):
+  every script and config takes its root from one setting, as
+  `X1_ROOT` does on the 1X and 2X. Kept to from now on, so that the
+  portable form needs no rework later.
 - Future release work; it must not slow down the current lists.
 
 ## 14. Taking in a model without the hardware
@@ -322,20 +326,48 @@ From the firmware alone:
 - The apps and scripts: model IDs, board checks, the update hook, the
   storage layout.
 
-Not from the firmware:
-- Which board revision a given printer has, and what is actually fitted
-  (driver boards, Wi-Fi module, sensors).
-- What only showed up on the machine. On the 2X: a parked head stands
-  inside its home sensor's zone (`homing_retract_dist` 25), the notch
-  height and Z 0 (stock's database 1.255, the paper test 1.420), which
-  enable line picks which head (recorded under stock), the click size of
-  the leveling wheels.
-- Our own reading mistakes: only a machine finds those.
+**What looked like "only the hardware shows it", and was not (owner,
+2026-11-29):**
+- *A parked head stands inside its home sensor's zone* (2X,
+  `homing_retract_dist` 25). Known from the 1X, which has the same
+  board and the same rule (`home_off_x`, `_SINDOH_HOME_AXIS`), and
+  readable in stock's homing and parking routines: the moves and the
+  signals they wait for give where each sensor trips and how wide its
+  zone is. We missed carrying it over; the printer only reminded us.
+- *Which enable line picks which head.* Recorded under stock because
+  that was quicker; the tool change routine writes those lines and
+  could have been read.
+- *Z 0.* Stock's database on the printer holds that unit's own value
+  (1.255); the paper test's 1.420 is the same point in our convention
+  (the drag point is Z 0.1). A unit's calibration is read from its own
+  database at install, not worked out by us.
+- *Board revisions.* Stock's install scripts and apps tell the boards
+  apart and take a separate path for each (the 3DWOX 1's board-select
+  pin and its TMC set-up, for one). Following those paths gives how to
+  detect each board and what each one needs from us; the installer and
+  the start script then do the same detection on the unit.
 
-**Proposal (not decided):** shift the hardware work from exploring to
-confirming, and from the owner's bench to the owner of that model.
+**What is left for a real machine:**
+- **Our own code on that board.** Our firmware replaces stock's motion
+  programs (the six-engine build for the 2X is ours), and Klipper's
+  homing, timing and heater control are not stock's. This is what a
+  first run tests: our software, not Sindoh's hardware.
+- **Our reading mistakes** and what we failed to carry over from a
+  sibling model (see above): a checklist per model family in the
+  extraction, so that every rule known for a board is applied to every
+  model on that board.
+- **What no code describes:** noise, wear, missing screws, the click
+  size of a leveling wheel, a fault on one unit.
+- **Tuning that Klipper does its own way:** PID values, input shaping.
+  Run by the owner at bring-up.
+
+**Proposal (owner 2026-11-29: keep it here and update it as we talk;
+not decided):** shift the hardware work from exploring to confirming,
+and from the owner's bench to the owner of that model.
 1. **One repeatable extraction** per firmware: a tool that produces the
-   pin table, the database values and a draft config for a model, so
+   pin table, the database values, the decoded homing, parking and
+   station moves (with each sensor's trip point and zone) and a draft
+   config for a model, plus the board paths stock takes for it, so
    that taking in the 7X is running it on the 7X's firmware. Today
    these steps are done by hand per model.
 2. **Three marks per model**, shown in the docs and by the installer:
