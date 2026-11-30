@@ -281,7 +281,8 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     240 mm, or 50 mm for material rows 6, 7, 12; ours has the 240).
     Rows 6, 7, 12 are FLEX, PVA, PVA+ (results page). Our 1X
     unload has the 50 mm for them (owner 2026-11-30; `MATERIAL=`,
-    the screen passes it): compiled, **not deployed, not run**.
+    the screen passes it): on the owner's 1X since 2026-11-30
+    (with the screen app of that day), **no unload run with it yet**.
     Left: each sensor's pressed level; `machine_Constraints` and the
     filtering block into the probe's preload; the DP200 with the
     same tools instead of `fmseq.py`.
