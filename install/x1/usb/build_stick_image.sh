@@ -60,10 +60,10 @@ $FR sh -c "
     cp $HERE/../../../klipper/config/x1/printer.cfg $W/root/stage/printer.cfg
     # git checkouts on the stick: files keep their times but get new inode
     # numbers and change times, and git would then read every file again at
-    # each "git describe --dirty" (Klipper does that at start: 4.5 minutes on
+    # each git describe --dirty (Klipper does that at start: 4.5 minutes on
     # a slow stick, first test 2026-11-29). Compare time and size only.
     for g in $W/root/home/klipper/*/.git; do
-        [ -f \$g/config ] && printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config
+        if [ -f \$g/config ]; then printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config; fi
     done
     # the start scripts as they are in this checkout (the root in use can hold older ones)
     for f in x1_boot.sh x1_machine_cfg.sh x1_web.sh; do cp $HERE/../\$f $W/root/stage/\$f; chmod 755 $W/root/stage/\$f; done
@@ -71,6 +71,7 @@ $FR sh -c "
     [ -f $W/root/stage/x1_boot.sh ] || { echo 'no stage/x1_boot.sh in the root archive'; exit 1; }
     mke2fs -q -t ext4 -L klipper1x -O ^metadata_csum,^64bit,^orphan_file -d $W/root $W/p2.img ${P2MB}M
 "
+[ -s $W/p2.img ] || { echo "partition 2 was not made (see the lines above)"; exit 1; }
 echo "== disk image"
 dd if=/dev/zero of="$OUT" bs=1M count=$SIZE status=none
 printf 'label: dos\n2048,%s,c\n%s,,83\n' $((P1MB * 2048)) $((2048 + P1MB * 2048)) | sfdisk -q "$OUT"

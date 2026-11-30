@@ -47,9 +47,47 @@ while [ ! -b $P2 ]; do
 done
 : > $W/started
 
+# First start on a stick larger than the image: partition 2 is stretched
+# to the end of the stick and its file system grown, once (the next start
+# finds nothing to do). Only on our own partition (ext4, label klipper1x),
+# with the printer's own fdisk (to make the kernel read the table again),
+# e2fsck and resize2fs. Done before partition 2 is mounted. Anything that
+# does not look right: the stick is left as it is and runs at its size.
+grow() {
+    D=${P1%1}; N=${D#/dev/}
+    s=$(cat /sys/block/$N/${N}2/start 2>/dev/null); z=$(cat /sys/block/$N/${N}2/size 2>/dev/null)
+    t=$(cat /sys/block/$N/size 2>/dev/null)
+    [ -n "$s" ] && [ -n "$z" ] && [ -n "$t" ] || { say "grow: sizes not readable"; return; }
+    new=$(( (t - s) / 2048 * 2048 ))         # whole MB, to the end of the stick
+    [ $new -gt $((z + 204800)) ] || return   # less than 100 MB to gain: nothing to do
+    [ "$(dd if=$P2 bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
+        [ "$(dd if=$P2 bs=1 skip=1144 count=9 2>/dev/null)" = klipper1x ] ||
+        { say "grow: $P2 is not our file system: not grown"; return; }
+    # the size field of partition entry 2 must hold the size the kernel shows
+    [ "$(dd if=$D bs=1 skip=474 count=4 2>/dev/null | hexdump -v -e '1/4 "%u"')" = "$z" ] ||
+        { say "grow: the partition table does not match the kernel: not grown"; return; }
+    n=0                                      # Sindoh's update script unmounts partition 1 after us
+    while grep -q "^${D}1 " /proc/mounts; do n=$((n+1)); [ $n -gt 30 ] && break; sleep 1; done
+    grep -q "^$D" /proc/mounts && { say "grow: the stick is still mounted: not grown"; return; }
+    say "grow: partition 2 from $((z / 2048)) MB to $((new / 2048)) MB"
+    o=$(printf '\\%03o\\%03o\\%03o\\%03o' $((new & 255)) $((new >> 8 & 255)) $((new >> 16 & 255)) $((new >> 24 & 255)))
+    printf "$o" | dd of=$D bs=1 seek=474 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
+    sync
+    printf 'w\n' | fdisk $D >> $LOG 2>&1     # writes the same table back and has the kernel read it
+    n=0
+    while [ "$(cat /sys/block/$N/${N}2/size 2>/dev/null)" != $new ]; do
+        n=$((n+1)); [ $n -gt 10 ] && { say "grow: the kernel did not take the new size: next start"; return; }
+        sleep 1
+    done
+    e2fsck -fy $P2 >> $LOG 2>&1
+    [ $? -le 1 ] || { say "grow: e2fsck found errors: file system not grown"; return; }
+    resize2fs $P2 >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
+}
+
 job() {
     R=$W/root
     mkdir -p $R
+    grow
     grep -q " $R ext4 " /proc/mounts || mount -t ext4 -o noatime $P2 $R >> $LOG 2>&1 ||
         { say "could not mount $P2: stock stays"; return; }
     [ -f $R/stage/x1_boot.sh ] && [ -f $R/KLIPPER_USB ] ||

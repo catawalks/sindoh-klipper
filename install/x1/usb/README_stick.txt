@@ -15,8 +15,10 @@ Start
 2. Put the stick in the front USB port. Switch the printer on.
 3. Sindoh's own program starts first, as always (it heats the nozzle for
    a moment: that is its normal start). After about one minute our screen
-   takes over. The printer is ready a little later; on a slow stick the
-   very first start can take several minutes. Use a good, fast stick.
+   takes over. The printer is ready a little later. The very first start
+   also stretches the stick's storage to fill the whole stick and can take
+   several minutes, more on a slow stick. Use a good, fast stick of 4 GB
+   or more.
 4. In a browser on the same network: http://<the printer's address>/
    (Mainsail). The printer keeps the network settings it had under
    Sindoh's software.
