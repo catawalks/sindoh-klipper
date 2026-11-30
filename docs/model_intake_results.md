@@ -407,8 +407,9 @@ heater; stock runs it from print start or load and stops it 180 s
 after the targets are 0: same effect while hot, ours is the safer
 one. (b) Ours leaves the exhaust to the user; stock runs it at 80 %
 except with ABS. (c) Ours runs the power supply fan with any heater;
-stock holds it at 80 % from engine start until sleep. (b) and (c)
-are the owner's to decide. Not read: the unit of the mainfan delay
+stock holds it at 80 % from engine start until sleep. (c) is settled
+(owner 2026-11-30): stock keeps a heater on whenever it is awake, so
+the two rules are the same and ours says why; (b) is open. Not read: the unit of the mainfan delay
 (taken as seconds, as the thread counts), the part fan's saved value
 on resume, the factory test routines.
 
