@@ -266,7 +266,10 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     `EXHAUST=0` kept over the end macro, off 10 s after done, part
     fan untouched by other fan numbers). Left: a real print without
     and one with an exhaust value from the slicer. The 2X config
-    gets the same after that.
+    has the macros and the 50 mm unload too, on the owner's 2X since
+    2026-11-30 with that day's screen app (fan-command checks pass);
+    its print start and end macros do not exist yet and are to call
+    `_EXHAUST_AUTO`.
 70. **1X config, Y is 0.19 mm off stock's** (results page,
     2026-11-29): stock has the Y trip at 5.31 mm and rests at -0.19;
     ours has the trip at 5.5 and the rest point as 0. Proposed:
