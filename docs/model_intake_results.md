@@ -409,7 +409,9 @@ one. (b) Ours leaves the exhaust to the user; stock runs it at 80 %
 except with ABS. (c) Ours runs the power supply fan with any heater;
 stock holds it at 80 % from engine start until sleep. (c) is settled
 (owner 2026-11-30): stock keeps a heater on whenever it is awake, so
-the two rules are the same and ours says why; (b) is open. Not read: the unit of the mainfan delay
+the two rules are the same and ours says why. (b) is decided too:
+the slicer wins and stock's rule is the fallback (`_EXHAUST` in
+`x1_macros.cfg`). Not read: the unit of the mainfan delay
 (taken as seconds, as the thread counts), the part fan's saved value
 on resume, the factory test routines.
 

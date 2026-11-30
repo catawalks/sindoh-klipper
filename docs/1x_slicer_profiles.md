@@ -102,6 +102,25 @@ A Cura post-processing script in the archive
 screen shows: `;ESTIMATION_TIME`, `;TOTAL_LAYER`, `;DIMENSION`,
 `;ESTIMATION_FILAMENT_CARTRIDGE_0`.
 
+## Exhaust fans: the slicer wins, stock's rule is the fallback
+
+Stock runs both exhaust fans at 80 % during a print and switches
+them off with ABS; it knows the material from the cartridge. Ours
+(owner 2026-11-30, `_EXHAUST` in `x1_macros.cfg`):
+
+- The start code passes the material: `PRINT_START BED=... EXTRUDER=...
+  MATERIAL=[filament_type]`. With no exhaust setting from the user,
+  the fans run at 80 %, or stay off when the material is ABS. After
+  the print they run on for 10 s and stop.
+- A user who sets the exhaust in the slicer wins: either
+  `EXHAUST=<0..100>` in the start code (0 = off for the whole print)
+  or the slicer's own exhaust fan command in the file (`M106 P3`).
+  From then on our end and cancel macros leave the fans as the file
+  set them.
+- The part cooling fan is not touched by any of this.
+
+Written and compiled, not run on a printer yet (TODO 68).
+
 ## Mirroring: nothing in Sindoh's chain does it, and none is needed
 
 - 3DWOX Desktop does not mirror: the calibration cube's engraved Z,

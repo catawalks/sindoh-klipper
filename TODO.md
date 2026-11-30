@@ -257,10 +257,13 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     **Fan rules against our 1X config:** power supply fan decided
     (owner 2026-11-30): ours stays, "runs with any heater"; stock
     keeps a heater on whenever it is awake, so the two are the same
-    and ours says why. Open: the exhaust (stock: 80 % in every print
-    state, off with ABS, off 10 s after done or pause; ours: left to
-    the user). Proposed: the rule as a macro in the config, the
-    material passed by the slicer's start code.
+    and ours says why. Exhaust (owner 2026-11-30: the slicer wins,
+    stock's rule as fallback): written into `x1_macros.cfg`
+    (`_EXHAUST`, `M106 P3`, `PRINT_START MATERIAL= EXHAUST=`), the
+    templates compile; **not on the printer yet and not run.** To
+    do with the owner: deploy, then one print without and one with
+    an exhaust value from the slicer. The 2X config gets the same
+    after that.
 70. **1X config, Y is 0.19 mm off stock's** (results page,
     2026-11-29): stock has the Y trip at 5.31 mm and rests at -0.19;
     ours has the trip at 5.5 and the rest point as 0. Proposed:
