@@ -18,8 +18,12 @@ The list as it stood before 2026-11-12, with all results:
   it heats the nozzle, clutch on, extruder and feed forward at 5 mm/s
   until the sensor comes on (44.6 mm at most), clutch off. The 1X's
   program does this for its head (head 2: GPIO 191 and 68). Written:
-  `CAM_HOME` in `x2_printer.cfg` and `x1_macros.cfg` (compiles, **not
-  installed, not run**; not yet called from LOAD). With the owner:
+  `CAM_HOME` in `x2_printer.cfg` and `x1_macros.cfg` (compiles; a
+  timer switches the clutch off 20 s later even after an error).
+  Installed on the 2X 2026-11-30 (file before: `x2_printer.cfg.before_cam`;
+  with it the tool change's 2 mm push): both cam sensors read "at home"
+  with nothing moved (a zero-distance FEED_UNTIL). **CAM_HOME not run;
+  not on the 1X** (it was printing); not yet called from LOAD. With the owner:
   (1) the 1X has the cam: stock's
   load on the owner's 1X (2026-11-21, recorded, docs/1x_port_plan.md)
   printed "PressToOnMovedStep, E:10495, C:5038" (usual about 5075 and
