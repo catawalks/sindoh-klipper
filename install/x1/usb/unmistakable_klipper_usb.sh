@@ -48,47 +48,69 @@ done
 : > $W/started
 
 # First start on a stick larger than the image: partition 2 is stretched
-# to the end of the stick and its file system grown, once (the next start
-# finds nothing to do). Only on our own partition (ext4, label klipper1x),
-# with the printer's own fdisk (to make the kernel read the table again),
-# e2fsck and resize2fs. Done before partition 2 is mounted. Anything that
-# does not look right: the stick is left as it is and runs at its size.
+# to the end of the stick and its file system grown, once. Only on our own
+# partition (ext4, label klipper1x), with the printer's own fdisk (it has
+# the kernel read the table again), e2fsck and resize2fs, before partition
+# 2 is mounted. Anything that does not look right: the stick is left as it
+# is and runs at its size.
+# The kernel's re-read makes the printer's device manager drop the stick's
+# partition entries in /dev and not make them again (first test,
+# 2026-11-30), so this script uses its own device node for partition 2,
+# made from the numbers in /sys ($PD). A stick whose table was grown but
+# whose file system was not (that first test) is finished on the next start.
+D=${P1%1}; N=${D#/dev/}; PD=$W/part2
+node() {
+    rm -f $PD
+    mm=$(cat /sys/block/$N/${N}2/dev 2>/dev/null)
+    [ -n "$mm" ] && mknod $PD b ${mm%:*} ${mm#*:}
+}
+le32() { dd if=$1 bs=1 skip=$2 count=4 2>/dev/null | hexdump -v -e '1/4 "%u"'; }
 grow() {
-    D=${P1%1}; N=${D#/dev/}
+    node || { say "grow: no partition 2 in /sys"; return; }
+    [ "$(dd if=$PD bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
+        [ "$(dd if=$PD bs=1 skip=1144 count=9 2>/dev/null)" = klipper1x ] ||
+        { say "grow: partition 2 is not our file system: not grown"; return; }
     s=$(cat /sys/block/$N/${N}2/start 2>/dev/null); z=$(cat /sys/block/$N/${N}2/size 2>/dev/null)
     t=$(cat /sys/block/$N/size 2>/dev/null)
     [ -n "$s" ] && [ -n "$z" ] && [ -n "$t" ] || { say "grow: sizes not readable"; return; }
     new=$(( (t - s) / 2048 * 2048 ))         # whole MB, to the end of the stick
-    [ $new -gt $((z + 204800)) ] || return   # less than 100 MB to gain: nothing to do
-    [ "$(dd if=$P2 bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
-        [ "$(dd if=$P2 bs=1 skip=1144 count=9 2>/dev/null)" = klipper1x ] ||
-        { say "grow: $P2 is not our file system: not grown"; return; }
-    # the size field of partition entry 2 must hold the size the kernel shows
-    [ "$(dd if=$D bs=1 skip=474 count=4 2>/dev/null | hexdump -v -e '1/4 "%u"')" = "$z" ] ||
-        { say "grow: the partition table does not match the kernel: not grown"; return; }
-    n=0                                      # Sindoh's update script unmounts partition 1 after us
-    while grep -q "^${D}1 " /proc/mounts; do n=$((n+1)); [ $n -gt 30 ] && break; sleep 1; done
-    grep -q "^$D" /proc/mounts && { say "grow: the stick is still mounted: not grown"; return; }
-    say "grow: partition 2 from $((z / 2048)) MB to $((new / 2048)) MB"
-    o=$(printf '\\%03o\\%03o\\%03o\\%03o' $((new & 255)) $((new >> 8 & 255)) $((new >> 16 & 255)) $((new >> 24 & 255)))
-    printf "$o" | dd of=$D bs=1 seek=474 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
-    sync
-    printf 'w\n' | fdisk $D >> $LOG 2>&1     # writes the same table back and has the kernel read it
-    n=0
-    while [ "$(cat /sys/block/$N/${N}2/size 2>/dev/null)" != $new ]; do
-        n=$((n+1)); [ $n -gt 10 ] && { say "grow: the kernel did not take the new size: next start"; return; }
-        sleep 1
-    done
-    e2fsck -fy $P2 >> $LOG 2>&1
+    if [ $new -gt $((z + 204800)) ]; then    # 100 MB or more to gain: the table first
+        # the size field of partition entry 2 must hold the size the kernel shows
+        [ "$(le32 $D 474)" = "$z" ] ||
+            { say "grow: the partition table does not match the kernel: not grown"; return; }
+        n=0                                  # Sindoh's update script unmounts partition 1 after us
+        while grep -q "^${D}1 " /proc/mounts; do n=$((n+1)); [ $n -gt 30 ] && break; sleep 1; done
+        grep -q "^$D" /proc/mounts && { say "grow: the stick is still mounted: not grown"; return; }
+        say "grow: partition 2 from $((z / 2048)) MB to $((new / 2048)) MB"
+        o=$(printf '\%03o\%03o\%03o\%03o' $((new & 255)) $((new >> 8 & 255)) $((new >> 16 & 255)) $((new >> 24 & 255)))
+        printf "$o" | dd of=$D bs=1 seek=474 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
+        sync
+        printf 'w\n' | fdisk $D >> $LOG 2>&1 # writes the same table back and has the kernel read it
+        n=0
+        while [ "$(cat /sys/block/$N/${N}2/size 2>/dev/null)" != $new ]; do
+            n=$((n+1)); [ $n -gt 10 ] && { say "grow: the kernel did not take the new size: next start"; return; }
+            sleep 1
+        done
+        z=$new
+        sleep 2; node || { say "grow: partition 2 gone after the re-read"; return; }
+    fi
+    # the file system: blocks (superblock +4) of 1024 << log size (+24) bytes
+    bc=$(le32 $PD 1028); lg=$(le32 $PD 1048)
+    [ -n "$bc" ] && [ -n "$lg" ] || { say "grow: superblock not readable"; return; }
+    fs=$(( bc * (2 << lg) ))                 # in 512-byte sectors
+    [ $z -gt $((fs + 204800)) ] || return    # the file system fills the partition: done
+    say "grow: file system from $((fs / 2048)) MB to $((z / 2048)) MB"
+    e2fsck -fy $PD >> $LOG 2>&1
     [ $? -le 1 ] || { say "grow: e2fsck found errors: file system not grown"; return; }
-    resize2fs $P2 >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
+    resize2fs $PD >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
 }
 
 job() {
     R=$W/root
     mkdir -p $R
     grow
-    grep -q " $R ext4 " /proc/mounts || mount -t ext4 -o noatime $P2 $R >> $LOG 2>&1 ||
+    [ -b $PD ] || node
+    grep -q " $R ext4 " /proc/mounts || mount -t ext4 -o noatime $PD $R >> $LOG 2>&1 ||
         { say "could not mount $P2: stock stays"; return; }
     [ -f $R/stage/x1_boot.sh ] && [ -f $R/KLIPPER_USB ] ||
         { say "$P2 is not our system (no stage/x1_boot.sh or KLIPPER_USB): stock stays"; umount $R; return; }
@@ -133,7 +155,7 @@ lost() {
 watch_stick() {
     while :; do
         sleep 2
-        if [ ! -b $P2 ] || ! ls $R/stage > /dev/null 2>&1; then
+        if [ ! -e /sys/block/$N/${N}2 ] || ! ls $R/stage > /dev/null 2>&1; then
             lost
             return
         fi
