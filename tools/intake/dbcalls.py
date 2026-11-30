@@ -1,7 +1,8 @@
 # dbcalls.py ENGINE.elf func|0xADDR:SIZE [func...]
 # For every call of a db_get_var*/db_set_var* function inside the range: the table (r0), the column (r1),
 # the third argument (r2: value for set, row/type for get), and for get calls the global (GOT symbol + offset)
-# the result is stored to next. Works on Sindoh's -O0 PIC code.
+# the result is stored to next. A store into a table indexed by a loop variable (the per-material
+# rows) is printed as str[BASE+N*row]: the field of row 0 and the step per row. Works on Sindoh's -O0 PIC code.
 import sys, struct
 import os, sys                                   # modules: see tools/intake/README.md
 sys.path[:0] = [p for p in os.environ.get('SINDOH_PYLIBS', r'D:\DP200\backup\tools_ext\pylibs').split(os.pathsep) if p]
@@ -42,6 +43,7 @@ for fn in sys.argv[2:]:
         a0, size = syms[fn]['st_value'] & ~1, syms[fn]['st_size']
     code = rd(a0, size)
     lit, cur, gotreg = {}, {}, set()
+    ex = {}              # register -> (global or None, constant, step per row): an address or index being built
     pend = None          # pending get call waiting for its store
     lastgot = None
     for off in range(0, len(code) - 3, 4):
@@ -51,6 +53,23 @@ for fn in sys.argv[2:]:
             continue
         m, o = ins.mnemonic, ins.op_str
         ops = [x.strip() for x in o.split(',')]
+        if m == 'ldr' and len(ops) >= 2 and ops[1].startswith('[fp'):
+            ex[ops[0]] = (None, 0, 1)                                 # a local: taken as the row counter
+        elif m == 'add' and len(ops) == 3 and ops[1] in ex and ops[2].startswith('#'):
+            g, c, st = ex[ops[1]]
+            ex[ops[0]] = (g, c + int(ops[2][1:], 0), st)
+        elif m == 'lsl' and len(ops) == 3 and ops[1] in ex and ops[2].startswith('#') and not ex[ops[1]][0]:
+            g, c, st = ex[ops[1]]
+            ex[ops[0]] = (None, c << int(ops[2][1:], 0), st << int(ops[2][1:], 0))
+        elif m == 'add' and len(ops) == 3 and ops[1] in ex and ops[2] in ex and bool(ex[ops[1]][0]) != bool(ex[ops[2]][0]):
+            x, y = ex[ops[1]], ex[ops[2]]
+            ex[ops[0]] = (x[0] or y[0], x[1] + y[1], x[2] + y[2])
+        elif m == 'mov' and len(ops) == 2 and ops[1] in ex:
+            ex[ops[0]] = ex[ops[1]]
+        elif m == 'bl':
+            ex.clear()
+        elif m not in ('str', 'strb', 'strh', 'vstr', 'cmp', 'tst', 'push', 'b', 'bne', 'beq') and ops and ops[0] in ex                 and not (m == 'ldr' and len(ops) == 3 and ops[1].lstrip('[') in gotreg):
+            ex.pop(ops[0], None)
         if m == 'ldr' and '[pc' in o:
             imm = int(o.split('#')[1].rstrip(']'), 16) if '#-' not in o else -int(o.split('#-')[1].rstrip(']'), 16)
             lit[ops[0]] = word(a + 8 + imm); cur.pop(ops[0], None); gotreg.discard(ops[0])
@@ -64,6 +83,7 @@ for fn in sys.argv[2:]:
             t = word((got + lit[ops[2].rstrip(']')]) & 0xffffffff)
             lastgot = byaddr.get(t, '%#x' % (t or 0))
             cur[ops[0]] = '&' + lastgot
+            ex[ops[0]] = (lastgot, 0, 0)
         elif m in ('mov', 'movw') and len(ops) == 2:
             if ops[1].startswith('#'):
                 cur[ops[0]] = int(ops[1][1:], 0)
@@ -78,7 +98,15 @@ for fn in sys.argv[2:]:
         elif m in ('str', 'strb', 'strh', 'vstr') and pend and len(ops) >= 2 and ops[1].lstrip('[').rstrip(']') not in ('fp', 'sp'):
             base = ops[1].lstrip('[').rstrip(']')
             offs = ops[2].rstrip(']') if len(ops) > 2 else '#0'
-            print('%s  -> %s %s%s' % (pend, cur.get(base, '?'), m, offs))
+            b = ex.get(base)
+            idx = ex.get(offs) if len(ops) > 2 and not offs.startswith('#') else None
+            sh = int(ops[3].rstrip(']').split('#')[1], 0) if len(ops) > 3 and 'lsl' in ops[3] else 0
+            if b and b[0] and idx and not idx[0] and idx[2]:          # [global, index, lsl #n]
+                print('%s  -> &%s %s[%#x+%d*row]' % (pend, b[0], m, b[1] + (idx[1] << sh), idx[2] << sh))
+            elif b and b[0] and b[2] and offs.startswith('#'):        # [address built from the row, #d]
+                print('%s  -> &%s %s[%#x+%d*row]' % (pend, b[0], m, b[1] + int(offs[1:], 0), b[2]))
+            else:
+                print('%s  -> %s %s%s' % (pend, cur.get(base, '?'), m, offs))
             pend = None
         elif m == 'bl' and o.startswith('#'):
             t = int(o[1:], 16)

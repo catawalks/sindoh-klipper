@@ -283,6 +283,83 @@ moves, 12 to 16 and 38, 39, 50 filament routines, 20, 21 Z offset,
 42 to 47 solenoid and clutches, 59 motor current offsets, 60, 61 press
 position, 62 zigzag, 63, 64 factory test).
 
+## Filament sequences on the 1X (2026-11-30, PC only)
+
+Method: step 14 of the procedure. Inputs: the 1X's motion program and
+the owner's unit database (read only). Files (local, not published):
+`1x_files/probe/param_1x.txt`, `ramps_1x.txt`.
+
+**Shared memory map** (`paramblk.py`; offsets in the DTCM):
+
+| Offset | Bytes | Written by | Holds |
+|---|---|---|---|
+| 0xa730 | 4 | `mech_declareEmergency` | emergency word |
+| 0xa8a0 | 104 | `extruder_send_config` | IO command block |
+| 0xa908 | 144 | driver set-up (`UpcSetMachineConstraints` has no caller) | `machine_Constraints` |
+| 0xa998 | 172 | `UpcSetInsertParam` | load: 13 material temperatures, 13 thresholds, then CONF_ENGINE_INSERT |
+| 0xaa44 | 248 | `UpcSetRejectParam` | unload: 3 x 13 material temperatures, then CONF_ENGINE_EJECT |
+| 0xab3c | 104 | `UpcSetCleanParam` | pipe cleaning: 13 thresholds, then CONF_ENGINE_CLEANPIPE |
+| 0xaba4 | 24 | `UpcSetFilaCheck` | CONF_ENGINE_FILACHECK |
+| 0xabbc | 96 | driver set-up | filtering |
+| 0xac1c | 76 | `UpcSetSPModeParam` | CONF_ENGINE_SPMODE |
+| 0xac68 | 8 | `UpcSetMaterial` | material row of nozzle 1 and 2 |
+| 0xac80 | 700 | `upc_start_new` | FM command block |
+| 0xaf40, 0xaf4c | 4, 1 | read by the heater routines | temperature, stability |
+| 0xaf50 | 196 | read into `machine_status` | status block |
+| 0xb018 | 224 | `UpcSetTestParam` | test parameters |
+
+The material tables have one entry per row of MCONF_FILAMENT_TYPE
+(NO 0 to 12): the FM program picks the entry by the row number in
+0xac68.
+
+**Ramp tables.** `EAccelPWM_M`, `CAccelPWM_M` and `ZAccelPWM_M` hold
+no data in the file; `acceltable_init` fills them: period = 198010000
+/ (2 x speed / distance per pulse), from the speed tables
+`EAccelSpeedmm` and `ZAccelSpeedmm`. So the stepper clock the motion
+program itself counts with is **198.01 MHz** (the probe's default
+since this run; it was 200), and one pulse is 0.00217948 mm on the
+extruder (458.83 per mm), 0.004541 mm on the feed motor (220.2 per
+mm), 1/2560 mm on Z. With 198.01 MHz the probe's homing speed is
+103.2 mm/s, 1.1 % above the measured one (was 2.1 %); the figures
+further up this page were made with 200 MHz and are 1 % high.
+
+**Commands.** The 1X's motion program sends 12 (load), 16 (unload)
+and 38 (pipe cleaning); its FM program does not know 13, 14, 15, 39
+and 50 (it answers `[FM]? n`). Before a load the motion program
+holds X, Y, Z (mask 0x107) and adds the extruder and feed motor:
+enable command 36 with mask 0x11f.
+
+**Sensors.** The FM program picks its filament sensor lines by the
+enable mask: with bit 21 the level of GPIO 80, with bit 20 GPIO 76,
+with bit 4 GPIO 120, with bit 3 alone GPIO 121. With the 1X's mask
+the sequences poll **GPIO 120**. Our 1X config, found on the printer,
+has GPIO 120 as the extruder entry sensor and GPIO 80 as the bay
+switch: both match. This closes "filament pick-up pads" as a gap of
+the readers. The two encoder counts are words of the status block
+another core keeps: +0x10 and +0x18.
+
+**Sequences** (extruder = stepper block 3, feed motor = block 4;
+speeds from the ramp tables):
+
+| Command | Stage | What moves | Ends on | Error if not |
+|---|---|---|---|---|
+| 12 load | L1 | feed forward from 20 mm/s, ramping | first sensor state | 411 |
+| | | feed forward | encoder +0x18 counts 3 | 412 after 44046 pulses (200 mm) |
+| | | | GPIO 120 state | 413 |
+| | L3 | extruder and feed forward, both to 30 mm/s | encoder +0x10 starts counting (inferred: passes with it counting, fails without) | 414 after 61736 feed pulses (280 mm) |
+| | L4 | both at 30 mm/s, about 19400 extruder pulses (42 mm) | pulse count; encoder +0x10 must have counted 779 | 415 |
+| 16 unload | U-2 | extruder back 22941 pulses (50 mm) at 10 mm/s | pulse count | |
+| | U-3 | extruder and feed back at 30 mm/s | GPIO 120 changes | 422 after 123780 pulses |
+| | U-5 | extruder back 9176 pulses (20 mm); feed back at 60 mm/s | next input | 421 after 159784 feed pulses |
+| 38 cleaning | N1 | extruder and feed back at 30 mm/s | GPIO 120 changes | 423 after 614722 pulses |
+| | N2, N3 | feed back 4405 pulses (20 mm), then 39639 (180 mm) at 30 mm/s | pulse counts | |
+
+The pulse counts of the unload and cleaning stages are the database's
+(103_04_PRE_PULSE 22941, 104_01_PULSE 9176, 204_04_IGNORE_PULSE
+39638). Not done: which input ends U-5, and each stage's sensor
+level (pressed is high or low) against the printer; the inputs were
+stepped by hand at fixed read counts.
+
 ## The command probe on the DP200 (2026-11-29, PC only)
 
 `x1_cmd_probe.py --soc=6170` on the DP200's motion program, against

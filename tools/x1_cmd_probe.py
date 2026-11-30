@@ -39,14 +39,30 @@ options:
   --io                the IO core program (default: FM)
   --block=0xac80      DTCM offset of the command block (IO: 0xa8a0)
   --tick=N            after each command run the timer interrupt N times
-  --clock=HZ          stepper block clock for the pulses/s figure (default 200e6; see the docs)
+  --clock=HZ          stepper block clock for the pulses/s figure (default 198.01e6: the constant the
+                      motion program divides by when it builds its ramp tables; see the docs)
   --adc-set=N=V,...   value ADC input N returns (overrides --adc-level for that input)
   --adc-level=V       value every ADC result register returns (default 0x3c0: a warm room in the tables seen so far)
   --sum=0xa728        DTCM offset of the preloaded tables' checksum
   --layout=FILE       preload layout: lines "OFFSET SYMBOL SIZE [SYMBOL_OFFSET]"
                       (default: layout A, as one known 6270 program builds it)
+  --pre=FILE          tables to put into the preload before the start-up, inside the checksum:
+                      the ramp tables the motion program computes itself (same line format
+                      as --mem; tools/intake/runfn.py writes the file)
+  --mem=FILE          parameter blocks to put into the shared memory after the start-up, as the
+                      motion program does before the first filament command (lines: OFFSET
+                      HEXBYTES; tools/intake/paramblk.py writes the file)
+  --poke=OFF=VAL,...  32-bit words to put into the shared memory after --mem (the loaded
+                      material's row number, for one)
   --count=N           instruction limit per command (default 3000000)
   --sense=A=V,...     value a register read returns (default: what was written, else 0)
+  --after=A=N=V,...   register A returns V from its N-th read in a command on (a sensor that
+                      trips while the command runs: a filament sensor on a GPIO level register)
+  --countup=A=N,...   the word at address A (shared memory is at 0x04000000) goes up by one
+                      every N reads: a counter another core keeps (the filament encoder)
+  --peek=A,...        print the words at these addresses after the start-up and each command
+  --seq               list what a command does in order: console lines, moves (one line per
+                      run of equal starts), lines switched, PWM writes
   --inputs=0xREG,...  input registers for --status-map (default: the UPC input register
                       0x080016e8 and the level registers of GPIO banks 0 to 7)
   --scan=0xREG        for each command: run it with REG reading 0, all ones, each single
@@ -70,8 +86,8 @@ if not args:
 IO = '--io' in opts
 OLD = opts.get('--soc') == '6170'
 # stepper block register offsets: period, edges<<16|mode, divider, start, done, control
-SR = dict(per=0x58, cmd=0x5c, div=0x50, start=0x60, done=0x88, ctl=0x44) if OLD else \
-    dict(per=0x80, cmd=0x84, div=0x78, start=0x88, done=0xb0, ctl=0x6c)
+SR = dict(per=0x58, cmd=0x5c, div=0x50, start=0x60, done=0x88, ctl=0x44, busy=0x64, pos=0x78) if OLD else \
+    dict(per=0x80, cmd=0x84, div=0x78, start=0x88, done=0xb0, ctl=0x6c, busy=0x8c, pos=0xa0)
 UART = 0xf8060000 if OLD else 0xd4030000
 # per core: block offset and size; the two local registers ANDed for "host command
 # pending" and the bit; the same for the timer interrupt (IO only)
@@ -83,11 +99,15 @@ else:
                 fiq=None, prog='fm_ucode_data')
 BLOCK = int(opts.get('--block', hex(CORE['block'])), 0)
 TICK = int(opts.get('--tick', '0'), 0)
-CLOCK = float(opts.get('--clock', '200e6'))
+CLOCK = float(opts.get('--clock', '198.01e6'))
 ADC0 = int(opts.get('--adc-level', '0x3c0'), 0)
 SUM = int(opts.get('--sum', '0x91d0' if opts.get('--soc') == '6170' else '0xa728'), 0)
 COUNT = int(opts.get('--count', '3000000'), 0)
 sense = {}
+after = {}                               # register -> (read number, value from that read on)
+for kv in filter(None, opts.get('--after', '').split(',')):
+    k, n, v = kv.split('=')
+    after[int(k, 0)] = (int(n, 0), int(v, 0))
 for kv in filter(None, opts.get('--sense', '').split(',')):
     k, v = kv.split('=')
     sense[int(k, 0)] = int(v, 0)
@@ -131,6 +151,12 @@ fm = sym(CORE['prog'])
 tb = bytearray(0x10000)
 for off, name, size, soff in LAYOUT:
     tb[off:off + size] = rdm(syms[name][0] + soff, size)
+if '--pre' in opts:                      # tables the motion program computes at start-up (not in the file)
+    for line in open(opts['--pre'], encoding='utf-8'):
+        f = line.split('#')[0].split()
+        if len(f) == 2:
+            b = bytes.fromhex(f[1])
+            tb[int(f[0], 0):int(f[0], 0) + len(b)] = b
 cs = sum(tb[:SUM]) & 0xffffffff
 struct.pack_into('<II', tb, SUM, cs, (~cs) & 0xffffffff)
 
@@ -146,6 +172,8 @@ for _kv in filter(None, opts.get('--adc-set', '').split(',')):
     adc[int(_kv.split('=')[0], 0)] = int(_kv.split('=')[1], 0)
 SEL = [0]                                # low byte of the last ADC instruction written: the input
 log = []
+pos = collections.Counter()              # stepper block -> edges started (read back at the position register)
+ulog = []                                # console bytes with their place in the log (for --seq)
 reads = collections.Counter()
 uart = []
 STEP0, STEPN = 0xf8150000, 6
@@ -165,6 +193,12 @@ def rd(base):
             return adc.get(SEL[0], ADC0)  # ADC result for the input selected last: --adc-level unless set
         if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == SR['done'] and '--busy' not in opts:
             return 0x100                 # stepper block: move done (so a command runs to its end)
+        if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == SR['busy'] and '--busy' not in opts:
+            return 0                     # stepper block: not busy (bit 8; the program writes the bit to clear it)
+        if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == SR['pos']:
+            return pos[(a - STEP0) >> 12] & 0xffffffff   # edges sent so far (the program measures moves with it)
+        if a in after and reads[a] >= after[a][0]:
+            return after[a][1]           # --after: an input that changes while the command runs
         return mem.get(a, 0)
     return f
 
@@ -174,8 +208,11 @@ def wr(base):
         a = base + off
         if a == UART:
             uart.append(val & 0xff)
+            ulog.append((len(log), val & 0xff))
             return
         mem[a] = val
+        if STEP0 <= a < STEP0 + STEPN * 0x1000 and (a & 0xfff) == SR['start'] and val == 1:
+            pos[(a - STEP0) >> 12] += mem.get((a & ~0xfff) + SR['cmd'], 0) >> 16
         if 0xf930a200 <= a < 0xf930a228:
             SEL[0] = val & 0xff
         log.append((u.reg_read(UC_ARM_REG_PC), a, val))
@@ -204,7 +241,40 @@ except UcError as e:
 idle = uc.reg_read(UC_ARM_REG_PC)
 print('start-up (%s): idle at %#x, console %r'
       % ('IO' if IO else 'FM', idle, bytes(uart).decode('ascii', 'replace')[-60:]))
+if '--mem' in opts:
+    for line in open(opts['--mem'], encoding='utf-8'):
+        f = line.split('#')[0].split()
+        if len(f) == 2:
+            uc.mem_write(0x04000000 + int(f[0], 0), bytes.fromhex(f[1]))
+for kv in filter(None, opts.get('--poke', '').split(',')):
+    uc.mem_write(0x04000000 + int(kv.split('=')[0], 0), struct.pack('<I', int(kv.split('=')[1], 0) & 0xffffffff))
 gpio_dir = {}
+cup = {}
+for kv in filter(None, opts.get('--countup', '').split(',')):
+    cup[int(kv.split('=')[0], 0)] = [int(kv.split('=')[1], 0), 0]
+
+
+def on_count(u, access, addr, size, value, ud):
+    c = cup.get(addr & ~3)
+    if c:
+        c[1] += 1
+        if c[1] % c[0] == 0:
+            u.mem_write(addr & ~3, struct.pack('<I', (struct.unpack('<I', bytes(u.mem_read(addr & ~3, 4)))[0] + 1) & 0xffffffff))
+
+
+if cup:
+    from unicorn import UC_HOOK_MEM_READ
+    for _a in cup:
+        uc.hook_add(UC_HOOK_MEM_READ, on_count, begin=_a, end=_a + 3)
+
+
+def peek():
+    for a in filter(None, opts.get('--peek', '').split(',')):
+        a = int(a, 0)
+        print('   peek %#010x = %#x' % (a, struct.unpack('<I', bytes(uc.mem_read(a, 4)))[0]))
+
+
+peek()
 
 
 def gpio_event(a, v):
@@ -243,6 +313,7 @@ def enter(vector, mode, pend):
 def run(cmd, fields, ticks=None):
     stopped = ''
     log.clear()
+    ulog.clear()
     reads.clear()
     uart.clear()
     if cmd is not None:
@@ -311,9 +382,78 @@ def run(cmd, fields, ticks=None):
     return out, polled, stopped, bytes(uart).decode('ascii', 'replace')
 
 
+def seq():
+    """The last command's log in order: console lines, moves, GPIO and PWM writes. A move
+    is a run of starts on one stepper block with the rate going one way (up, level or
+    down): one line with the pulses and the first and last rate."""
+    out, d, text, ui = [], {}, bytearray(), 0
+    runs = collections.OrderedDict()     # block -> [mode, direction, trend, starts, pulses, first rate, last rate]
+
+    def flush(n=None):
+        for k in ([n] if n is not None else list(runs)):
+            r = runs.pop(k, None)
+            if r:
+                rate = ('%.0f pulses/s' % r[5]) if abs(r[5] - r[6]) < 0.5 else '%.0f -> %.0f pulses/s' % (r[5], r[6])
+                out.append('block %d: %d pulses%s, %s, direction bit %d, mode %#x'
+                           % (k, r[4], ' in %d starts' % r[3] if r[3] > 1 else '', rate, r[1], r[0]))
+
+    def console(upto):
+        nonlocal ui
+        while ui < len(ulog) and ulog[ui][0] <= upto:
+            c = ulog[ui][1]
+            ui += 1
+            if c == 10:
+                flush()
+                out.append('console: ' + text.decode('ascii', 'replace').strip())
+                text.clear()
+            else:
+                text.append(c)
+    for i, (pc, a, v) in enumerate(log):
+        console(i)
+        g = gpio_event(a, v)
+        if g is not None:
+            flush()
+            out.extend(g if isinstance(g, list) else [g])
+        elif STEP0 <= a < STEP0 + STEPN * 0x1000:
+            n, r = (a - STEP0) >> 12, a & 0xfff
+            d[(n, r)] = v
+            if r == SR['start'] and v == 1:
+                c = d.get((n, SR['cmd']), 0)
+                per, dv = d.get((n, SR['per']), 0), d.get((n, SR['div']), 0)
+                rate = CLOCK / (2.0 * per * max(dv, 1)) if per else 0
+                mode, dr = c & 0xffff, (d.get((n, SR['ctl']), 0) >> 4) & 1
+                cur = runs.get(n)
+                if cur:
+                    trend = (rate > cur[6] + 0.5) - (rate < cur[6] - 0.5)
+                    if cur[0] != mode or cur[1] != dr or (cur[3] > 1 and trend != cur[2]):
+                        flush(n)
+                        cur = None
+                    else:
+                        cur[2] = trend
+                if not cur:
+                    cur = runs[n] = [mode, dr, 0, 0, 0, rate, rate]
+                cur[3] += 1
+                cur[4] += (c >> 16) // 2
+                cur[6] = rate
+        elif 0xf9304000 <= a < 0xf9306000:
+            flush()
+            n = ((a & ~0xff) - 0xf9304100) >> 8
+            out.append(('pwm %d reg +%#x = %#x' % (n, a & 0xff, v)) if n >= 0 else 'pwm control +%#x = %#x' % (a & 0xff, v))
+    console(len(log))
+    flush()
+    return out
+
+
 def show(title, cmd, fields):
     out, polled, stopped, text = run(cmd, fields)
     print('==== %s%s' % (title, stopped))
+    if '--seq' in opts:
+        for line in seq():
+            print('   ' + line)
+        if polled:
+            print('   reads: ' + ', '.join('%#010x x%d' % p for p in polled))
+        peek()
+        return out
     if text.strip():
         print('   console: %r' % text[:200])
     if '-q' in opts:

@@ -249,10 +249,9 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     the owner. Enable lines 77 and 41: not used by the 2X's
     program, leave out.
 68. **Intake tools, what no tool finds yet** (from the 1X coverage
-    table in docs/model_intake_results.md): the sensor block's
-    channel-to-pad table (the filament motion pick-ups: mechanism
-    found, pads not); the fan switch-on conditions and the delays
-    callers pass. Done 2026-11-29: `adc3` (stock
+    table in docs/model_intake_results.md): the fan switch-on conditions and the delays
+    callers pass. Done 2026-11-30: the filament sensor lines (the FM
+    program reads GPIO levels picked by the enable mask; TODO 71). Done 2026-11-29: `adc3` (stock
     does not use it), limits and PID values, fan numbers. The DP200's FM program ran
     in the probe 2026-11-29 (`--soc=6170`) and agrees with its config;
     its IO program is not done. Then a fresh blind session
@@ -263,18 +262,15 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     ours has the trip at 5.5 and the rest point as 0. Proposed:
     `position_endstop: 5.31` plus the unit's `HomeYOffset`. Owner's
     decision; then a homing check with the owner at the printer.
-71. **Probe: the filament sequences inside the FM program** (load,
-    unload, pipe cleaning: commands 12 to 16, 38, 39, 50). They need
-    the parameter blocks the motion program writes first. Recipe
-    found 2026-11-29: `UpcSetInsertParam` writes 172 bytes from a
-    structure to DTCM offset 43416, `UpcSetMaterial` 8 bytes to
-    44136, and the same pattern for the reject and clean parameters;
-    the structures are globals that `engine_loadDBValue` fills from
-    the database. To build: column to global (`dbcalls.py`), global
-    to block offset (the callers' pointer), values from the model's
-    defaults or a unit's database; then run the commands in the
-    probe with the sensors stepped. This is what `fmseq.py` does for
-    the DP200.
+71. **Filament sequences in the probe: what is left.** Done
+    2026-11-30 on the 1X (load 12, unload 16, pipe cleaning 38 run
+    with the real parameter blocks and ramp tables; results page;
+    tools `paramblk.py`, `runfn.py`, probe `--pre --mem --seq
+    --countup --after`). Left: the same on the 2X (its own commands
+    and mask, two heads); which input ends the unload's last stage
+    and each sensor's pressed level; `machine_Constraints` and the
+    filtering block into the probe's preload; the DP200 with the
+    same tools instead of `fmseq.py`.
 69. **From the second blind run on the 1X (2026-11-29):** (a) Done:
     stock's TMC settings differ per model; no contradiction (results
     page). On the 2X, which drivers get the program's three writes

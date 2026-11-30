@@ -467,3 +467,8 @@ other models.
 **Next (TODO 59 to 64):** the rest of the command probe; the blind run's readers into
 `tools/`; the database lookup as one reader; then the 2X run, then
 the 7X. The 30X stays out: its firmware key is unknown.
+
+**2026-11-30:** the filament sequences inside the FM program now run in
+the probe on the PC (1X: load, unload, pipe cleaning, with the stages'
+speeds, limits, error numbers and sensor lines; results page). Next:
+the same on the 2X, then the fan switch-on conditions (TODO 68, 71).

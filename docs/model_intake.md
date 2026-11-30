@@ -632,6 +632,45 @@ does with Z.
 - Power-off, and what happens on an error.
 - Sheet: one table per routine.
 
+**The filament sequences inside the FM program** (load, unload, pipe
+cleaning) are commands like any other, but they only run as on the
+printer when the probe holds what the motion program puts into the
+shared memory first. Build that on the PC, then run the commands:
+
+1. Parameter blocks: `tools/intake/paramblk.py ENGINE.elf DATABASE
+   --out=param.txt`. It finds every routine that writes a block (place
+   and size), the global each caller passes, and the database column
+   the loader stores at each offset, one value or one per material
+   row. DATABASE is a unit's file or the text from `sqldefaults.py`.
+   Its list is also the map of the shared memory (command blocks,
+   status block). A block it reports as "not built" is filled by a
+   routine: read that routine.
+2. Ramp tables: tables the driver set-up copies from symbols that
+   hold no data in the file are computed at start-up. Find the
+   routine that fills them (`fieldtst.py ENGINE.elf SYMBOL` shows the
+   writer) and run it: `tools/intake/runfn.py ENGINE.elf ROUTINE
+   --dump=SYMBOL@OFFSET,... --out=ramps.txt`, the offsets from the
+   layout. Read the routine too: its formula gives the clock constant
+   and the distance per pulse of each motor.
+3. The command numbers: `blk.py` on the motion program's filament
+   routines. What the caller sends before (the enable mask of the
+   motors it holds, the material's row number): `calls.py` on the
+   callers. The FM program picks its sensor lines by that mask, so a
+   run without the enable command reads no sensor.
+4. Run: `x1_cmd_probe.py ENGINE.elf ENABLE_CMD,8=MASK CMD
+   --pre=ramps.txt --mem=param.txt --poke=OFFSET=ROW,... --seq`.
+   `--seq` lists console lines, moves and switched lines in order.
+   A stage that waits for a counter another core keeps (the filament
+   encoders in the status block) needs `--countup=ADDRESS=N`; a
+   sensor that trips on the way, `--sense=` for its resting level and
+   `--after=REGISTER=N=VALUE`. Run each command at least twice: with
+   nothing tripping (every stage then ends in its own error message
+   after its pulse limit, which names the stage's limit and sensor)
+   and with the inputs stepped so it runs through.
+5. Per stage, record: motor, direction, pulses or the limit, speed,
+   the input that ends it, the error number if it does not. The
+   level registers the run polls are the filament sensor lines.
+
 ### 15. Print files
 
 - The G-code the parser handles (the list of codes), what each
@@ -784,22 +823,22 @@ on the printer we compare with.
   program's fan and heater PWM channels and each heater's ADC input;
   home sensors and status inputs; motor currents, solenoid and clutch
   outputs; speeds of any move. Open:
-  - the filament motion pick-ups: the mechanism is found (channels
-    of the sensor block that the IO program counts; the pin script
-    puts a block of four pads on that function), the channel-to-pad
-    table is not, so the exact pad of each pick-up stays "Unknown";
   - fan switch-on conditions in the main thread, and the delays the
     callers pass to the one-second thread;
-  - the 2.1 % between the probe's speeds and the measured ones, and
-    the ramp figures against the measured fit (results page);
+  - the 1.1 % left between the probe's speeds and the measured ones
+    (the clock constant now comes from the motion program's ramp
+    table routine), and the ramp figures against the measured fit
+    (results page);
   - the bit-to-pad rule of the UPC input register is fitted to known
     sensors (results page), not read from the SoC's documentation or
     the device tree;
   - the block fields of every command, taken from the motion program
     automatically instead of by hand;
-  - the parameter tables the motion program fills at run time
-    (`machine_Constraints` and the database values) are zero in the
-    probe.
+  - the filament sequences run in the probe (step 14), with the
+    inputs stepped by hand: a model of the filament path that
+    steps them by itself is not built;
+  - `machine_Constraints` and the filtering block are still zero
+    in the probe's preload (`paramblk.py` lists both).
 - Some tools carry a known model's values as defaults or in comments
   (`gen_thermistors.py`'s table sizes; `tools/README.md` has bring-up
   notes per model). A blind session reports what it saw.
