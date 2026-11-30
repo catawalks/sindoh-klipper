@@ -586,6 +586,50 @@ def post(path, body=None):
 STOCK_INFO = '/run/dp200/stock_info'          # written at boot by dp200-start.sh (stock side)
 BUILD_FILE = '/etc/dp200/build'                # written by make_payload.sh
 ON_NAND = '/etc/dp200/on_nand'                 # written by the USB installer
+STICK_FILE = '/KLIPPER_USB'                     # written by install/x1/usb/build_stick_image.sh
+
+def root_source():
+    """The device the running root file system is on, from the kernel's own
+    mount table (works inside the chroot: the root's device numbers are
+    looked up in /proc/self/mountinfo). '' when it cannot be told."""
+    try:
+        dev = os.stat('/').st_dev
+        want = '%d:%d' % (os.major(dev), os.minor(dev))
+        with open('/proc/self/mountinfo') as f:
+            for l in f:
+                p = l.split()
+                if len(p) > 2 and p[2] == want and ' - ' in l:
+                    return l.split(' - ', 1)[1].split()[1]
+    except (OSError, IndexError):
+        pass
+    return ''
+
+def install_place():
+    """(build, installed on) for SYSTEM -> INFO, from where the root really is."""
+    src = root_source()
+    try:
+        with open(BUILD_FILE) as f:
+            build = f.readline().strip()
+    except OSError:
+        build = ''
+    if not build:
+        try:
+            with open(STICK_FILE) as f:
+                w = f.readline().split()
+            build = 'stick image %s' % w[1] if len(w) > 1 and w[0] == 'built' else ''
+        except OSError:
+            pass
+    if os.path.exists(ON_NAND) or src.startswith(('ubi', '/dev/ubi', '/dev/mtd')):
+        where = 'internal NAND'
+    elif src.startswith('/dev/sd'):
+        where = 'USB stick (portable)'
+    elif src.startswith('/dev/mmcblk1'):
+        where = 'microSD card'
+    elif src.startswith('/dev/mmcblk0'):
+        where = 'internal eMMC'
+    else:
+        where = src or '-'
+    return build or 'not stamped', where
 RECOVERY_INFO = '/etc/dp200/recovery_info'     # the installer reads it from mtd5 once
 
 def read_kv(path):
@@ -647,6 +691,7 @@ def system_info(ip):
     except OSError:
         pass
     mem = read_meminfo()
+    place = install_place()
     try:
         with open('/proc/uptime') as f:
             up = int(float(f.read().split()[0]))
@@ -654,9 +699,8 @@ def system_info(ip):
     except (OSError, ValueError):
         uptime = '-'
     return [
-        ('Build', first(BUILD_FILE, 'not stamped (SD build)')),
-        ('Installed on', 'internal NAND' if os.path.exists(ON_NAND) else
-         'microSD, beside stock' if IS_1X else 'microSD card'),
+        ('Build', place[0]),
+        ('Installed on', place[1]),
         ('Klipper', req('/printer/info', 'software_version')),
         ('Moonraker', req('/server/info', 'moonraker_version')),
         ('Mainsail', mainsail),
