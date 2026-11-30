@@ -20,7 +20,12 @@ The list as it stood before 2026-11-12, with all results:
   program does this for its head (head 2: GPIO 191 and 68). Written:
   `CAM_HOME` in `x2_printer.cfg` and `x1_macros.cfg` (compiles, **not
   installed, not run**; not yet called from LOAD). With the owner:
-  (1) does the 1X have the cam fitted; (2) on the 2X, read each cam
+  (1) the 1X has the cam: stock's
+  load on the owner's 1X (2026-11-21, recorded, docs/1x_port_plan.md)
+  printed "PressToOnMovedStep, E:10495, C:5038" (usual about 5075 and
+  2436), the cam homing ending on its sensor; and the 2X recording of
+  11-28 shows GPIO 94 changing with the feed's direction and GPIO 148
+  switching at the start and end of a feed. (2) on the 2X, read each cam
   sensor, then one CAM_HOME per head with a hot nozzle, watching
   whether the filament moves too; then decide where stock's call goes
   in our load (stock: at load, unload, print start, manual cleaning).
