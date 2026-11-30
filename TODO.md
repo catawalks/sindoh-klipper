@@ -10,6 +10,14 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
+- **Load and unload leave the nozzle off** (owner 2026-11-30, 2X: the
+  target stayed at 230 after a load; a load stopped on an error had
+  left 230, and every later load and unload put it back). Now off
+  afterwards unless a paused print waits for it. Installed on the 2X
+  (`x2_printer.cfg.before_noheat`) and the dev DP200
+  (`dp200_macros.cfg.before_noheat`) 2026-11-30; **the 1X gets it
+  after its print**; the next DP200 stick payload carries it.
+
 - **Pressure release cams, 1X and 2X** (owner 2026-11-30). Read from
   stock on the PC: each head has a cam setting the idler pressure, a
   press clutch output (head 1 GPIO 148, head 2 GPIO 191) and a cam home
