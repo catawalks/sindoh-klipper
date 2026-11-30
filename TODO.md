@@ -277,8 +277,10 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     with the real parameter blocks and ramp tables; results page;
     tools `paramblk.py`, `runfn.py`, probe `--pre --mem --seq
     --countup --after`). Done on the 2X too (both heads; its four
-    sensor lines match the config). Left: which input ends the unload's last stage
-    and each sensor's pressed level; `machine_Constraints` and the
+    sensor lines match the config). The unload's last stage is settled (bay switch, then
+    240 mm, or 50 mm for material rows 6, 7, 12; ours has the 240).
+    Left: each sensor's pressed level; which materials rows 6, 7
+    and 12 are, and whether our unload wants their 50 mm; `machine_Constraints` and the
     filtering block into the probe's preload; the DP200 with the
     same tools instead of `fmseq.py`.
 69. **From the second blind run on the 1X (2026-11-29):** (a) Done:

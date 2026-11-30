@@ -350,15 +350,24 @@ speeds from the ramp tables):
 | | L4 | both at 30 mm/s, about 19400 extruder pulses (42 mm) | pulse count; encoder +0x10 must have counted 779 | 415 |
 | 16 unload | U-2 | extruder back 22941 pulses (50 mm) at 10 mm/s | pulse count | |
 | | U-3 | extruder and feed back at 30 mm/s | GPIO 120 changes | 422 after 123780 pulses |
-| | U-5 | extruder back 9176 pulses (20 mm); feed back at 60 mm/s | next input | 421 after 159784 feed pulses |
+| | U-5 | extruder back 9176 pulses (20 mm); feed back at 60 mm/s | the bay switch (GPIO 80 on the 1X) changes, then a fixed distance more: 52851 feed pulses (240 mm), or 11010 (50 mm) for material rows 6, 7 and 12 | 421 if the bay switch has not changed after 160595 feed pulses (729 mm) |
 | 38 cleaning | N1 | extruder and feed back at 30 mm/s | GPIO 120 changes | 423 after 614722 pulses |
 | | N2, N3 | feed back 4405 pulses (20 mm), then 39639 (180 mm) at 30 mm/s | pulse counts | |
 
 The pulse counts of the unload and cleaning stages are the database's
 (103_04_PRE_PULSE 22941, 104_01_PULSE 9176, 204_04_IGNORE_PULSE
-39638). Not done: which input ends U-5, and each stage's sensor
-level (pressed is high or low) against the printer; the inputs were
-stepped by hand at fixed read counts.
+39638). The unload's last stage (read from the FM program and run,
+2026-11-30): it is a sensor and then a distance. The feed motor pulls
+back until the bay switch changes and runs on for a constant of the
+FM program, 240 mm, or 50 mm for material rows 6, 7 and 12 (the run
+prints "StopBy-U2"); a second counter, passes without the bay
+encoder moving, is printed as U1 and stops nothing in this program.
+Our 1X unload does the same: feed until the bay switch releases,
+then `bay_extra` 240 mm; it has no 50 mm case and gives up after
+900 mm where stock gives up after 729. Not done: each stage's sensor
+level (pressed is high or low) against the printer, and the names of
+material rows 6, 7 and 12; the inputs were stepped by hand at fixed
+read counts.
 
 ## Fan rules of the 1X's motion program (2026-11-30, PC only)
 
