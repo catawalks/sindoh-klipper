@@ -1,8 +1,8 @@
 # 1X: a run-from-USB stick for testers
 
-**Status (2026-11-29): an image is built and checked on the PC
-(`1x_usb_build/x1_usb.img` beside the repositories, local, 3.6 GB); not
-yet run on a printer.** The stick runs our system on a
+**Status (2026-11-30): tested on the owner's 1X from a written stick;
+release image `1x_usb_build/1x_usb_stick.img` (1.8 GB, local) built
+with every fix found in the tests. Not released.** The stick runs our system on a
 3DWOX 1X without writing anything to the printer (PROJECTS #13, the
 portable form). It is meant for a tester who has a 1X and wants to try
 our system; taking the stick out and a power cycle gives stock back.
@@ -89,7 +89,11 @@ stock boot:
 | Network pages | greyed out at first (the network was left to Sindoh's screen, which the takeover stops); our network side now runs from the stick and joining WiFi works |
 | Stick pulled while idle | the screen kept working (pages already loaded) |
 | Stick put back in | it came back as another device (`sdb`), the old mount was dead, and the screen app froze when it needed a file (homing); Klipper went on from memory. Fixed: the start file now watches the stick and, when it is gone, makes an emergency stop, ends our programs and shows a message with Sindoh's own text tool; putting it back does not restart (power off and on). The new start file is on the owner's stick; not yet tested |
-| 6 to 8 | not done yet |
+| Stick pulled during a print (new start file) | Klipper stopped almost at once and the power-cycle message appeared (owner) |
+| Storage growth, 14.6 GB stick | first try: the table grew, then the printer's device manager dropped the partition entries and the mount failed (stock stayed); fixed with the script's own device node. Second start: file system grown to 14.6 GB in 90 s, 13 GB free, our system up |
+| Klipper ready | 2 min 15 s after power-on with the one-time growth (was 5.5 min before the git fix) |
+| Printer's storage after the tests | nothing of ours; only files stock itself rewrites at every boot, and `/etc/resolv.conf` (DHCP) |
+| 6 to 8 | done above, except a full start without the growth (expected under a minute) |
 
 ## To be tested on the owner's 1X before anyone gets it
 
