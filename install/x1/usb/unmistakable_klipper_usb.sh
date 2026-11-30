@@ -68,6 +68,38 @@ job() {
     cp /tmp/x1_boot.log $R/var/log/x1_boot_last.log 2>/dev/null
     cp $LOG $R/var/log/x1_usb_last.log 2>/dev/null
     sync
+    watch_stick
+}
+# The stick pulled while our system runs (first test 2026-11-29: Klipper
+# went on from memory, the screen app died on the dead file system when the
+# stick came back as another device). Our system cannot go on without its
+# files, so it is stopped safely: Klipper's emergency stop (our firmware
+# then holds the heaters and motors off), the rest of ours ended, and a
+# message on the screen with Sindoh's own text tool. Putting the stick back
+# does not restart it (the "already started" guard above): power off and
+# on. This loop and everything it calls run from RAM and the printer's own
+# programs, not from the stick.
+lost() {
+    say "the stick is gone ($P2): emergency stop, our programs ended"
+    # x1_estopd: any connection stops Klipper. If that cannot reach Klipper
+    # (its socket's path is on the dead stick), Klipper is killed below, and
+    # our firmware shuts the heaters off by itself within 3 s: every heater
+    # output is sent with a maximum duration that only Klipper renews.
+    echo stop | /usr/bin/nc -w 2 127.0.0.1 7126 >/dev/null 2>&1
+    sleep 3
+    for p in $(ps | grep "[d]p200_screen.py\|[k]lippy.py\|[m]oonraker.py\|[u]streamer\|[n]ginx" | awk '{print $1}'); do
+        kill -9 $p 2>/dev/null
+    done
+    [ -x /app/display.sh ] && /app/display.sh "USB stick removed" "Printer stopped" "heaters and motors off" "Power off and on" >/dev/null 2>&1
+}
+watch_stick() {
+    while :; do
+        sleep 2
+        if [ ! -b $P2 ] || ! ls $R/stage > /dev/null 2>&1; then
+            lost
+            return
+        fi
+    done
 }
 # in the background: Sindoh's update script must
 # get its answer at once, and goes on to unmount the first partition

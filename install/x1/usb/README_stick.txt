@@ -35,7 +35,9 @@ Stop
 - Emergency: the printer's power switch.
 - Normal: let a print finish or cancel it, wait until the nozzle has
   cooled, switch the printer off, take the stick out.
-- Do not pull the stick while it prints: our system lives on it.
+- Do not pull the stick while it prints: our system lives on it. If it is
+  pulled anyway, the printer stops (heaters and motors off) and the screen
+  says so. Putting it back does not restart it: switch off and on.
 
 Going back to stock
 -------------------

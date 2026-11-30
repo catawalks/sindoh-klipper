@@ -85,7 +85,11 @@ stock boot:
 | 4. The first-start `printer.cfg` is the template | yes: byte for byte this checkout's template |
 | Klipper ready | **only 5.5 minutes after power-on.** It sat 4.5 minutes in `git describe --dirty`, which read every file of the checkout because the copy changed the files' inode numbers and change times; Moonraker took as long to create its database on this stick (about 20 s per table). The stick is a slow one. Fixed in the builder for the next image (git compares time and size only); the database part is the stick's write speed |
 | Network | the wired address answered; WiFi was not up, as expected: the stick brings no network settings and this printer's WiFi was set up in our installed system only |
-| 5 to 8 | not done yet |
+| Paper test (Z HEIGHT) | worked after two screen fixes (the step buttons were greyed out, the test was not at the bed center); both bugs were in the installed system too, never run there |
+| Network pages | greyed out at first (the network was left to Sindoh's screen, which the takeover stops); our network side now runs from the stick and joining WiFi works |
+| Stick pulled while idle | the screen kept working (pages already loaded) |
+| Stick put back in | it came back as another device (`sdb`), the old mount was dead, and the screen app froze when it needed a file (homing); Klipper went on from memory. Fixed: the start file now watches the stick and, when it is gone, makes an emergency stop, ends our programs and shows a message with Sindoh's own text tool; putting it back does not restart (power off and on). The new start file is on the owner's stick; not yet tested |
+| 6 to 8 | not done yet |
 
 ## To be tested on the owner's 1X before anyone gets it
 
