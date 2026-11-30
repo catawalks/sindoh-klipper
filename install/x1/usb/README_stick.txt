@@ -17,7 +17,7 @@ Start
    a moment: that is its normal start). After about one minute our screen
    takes over. The printer is ready a little later. The very first start
    also stretches the stick's storage to fill the whole stick and can take
-   several minutes, more on a slow stick. Use a good, fast stick of 4 GB
+   several minutes, more on a slow stick. Use a good, fast stick of 2 GB
    or more.
 4. In a browser on the same network: http://<the printer's address>/
    (Mainsail). The printer keeps the network settings it had under

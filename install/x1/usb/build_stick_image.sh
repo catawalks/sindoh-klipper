@@ -7,7 +7,8 @@
 #   ROOT.tar.gz  the clean root made by make_stick_root.sh and passed by
 #                check_stick_root.py
 #   HOOK.she     _update_rodin_1x/unmistakable_klipper_usb.she from pack_usb.py
-#   SIZE_MB      size of the image (default 3600: fits a "4 GB" stick)
+#   SIZE_MB      size of the image (default 1800: fits a "2 GB" stick; the first
+#                start grows partition 2 to the end of a bigger stick)
 #
 # Layout: MBR; partition 1 FAT32, 64 MB, label KLIPPER1X, with
 # _update_rodin_1x/unmistakable_klipper_usb.she and README.txt; partition 2
@@ -19,7 +20,7 @@
 # survive). It never uses sudo: run it as root in WSL, or install fakeroot.
 set -e
 ROOTTAR=${1:?usage: build_stick_image.sh ROOT.tar.gz HOOK.she OUT.img [SIZE_MB]}
-HOOK=${2:?}; OUT=${3:?}; SIZE=${4:-3600}
+HOOK=${2:?}; OUT=${3:?}; SIZE=${4:-1800}
 HERE=$(cd "$(dirname "$0")" && pwd)
 for t in sfdisk mkfs.vfat mmd mcopy mke2fs tar dd; do
     command -v $t >/dev/null || { echo "missing tool: $t"; exit 1; }
