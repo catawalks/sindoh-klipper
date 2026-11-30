@@ -538,8 +538,14 @@ their output is byte for byte what it was.
   (003_2_PULSE) at 1376 pulses/s, the third pulls back 6882
   (003_4_PULSE).
 - **Filament sensor:** the load (15) and the cleaning (43) react to
-  bit 14 of the input word 0x0800165c and to no other bit: `xena46`,
-  which the DP200 config carried as "filament/level sensor (TBC)".
+  bit 14 of the input word 0x0800165c and to no other bit: `xena46`.
+  That is the cartridge-detect lever found by hand on 2026-10-18
+  ([hardware_notes.md](hardware_notes.md); `[filament_switch_sensor
+  cartridge_lever]` in `dp200_macros.cfg`), not a second sensor:
+  stock's "filament sensor" in these sequences is that lever. With
+  open filament it is not reliable (taped up by Sindoh's own
+  open-filament mode), which is why our DP200 load and unload run
+  measured lengths.
   The home inputs are bits 10 to 12 of the same word.
 - **Fans** (`sites.py`, 65 calls in 17 routines): the motion program
   calls fan 1 the nozzle fan, 2 the cooling fan, 4 the main fan (the
@@ -581,6 +587,14 @@ fields +0x10, +0x14, +0x18, +0x1c go to PWM channels 26, 28, 29, 30:
 `pwm27`, `pwm29`, `pwm30`, `pwm31`, the config's X, Y, Z and E
 outputs. High level 100 plus the offset, low 100 minus it, as on the
 1X. The fifth field moves nothing.
+
+**Unload speed against our macro:** the motion program's reset writes
+103_04_SPD = 7192 (30 mm/s) and 103_04_PRE_SPD = 21579 (10 mm/s)
+into the model's row itself (`db_set_var_int` with constants), over
+an SQL default of 5394. So it is a model value of this program
+version, not a per-printer one. Our `unload_fast_speed` is 25 mm/s
+with 8631 in its comment: where that value came from is not traced
+(another firmware version, or the dev printer's database).
 
 Not known on the DP200: what fan 3 (`pwm3`) drives (owner's listen
 test, TODO).
