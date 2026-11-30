@@ -71,6 +71,22 @@ loop-mounted file is left out.
 6. Hand the image and `README_stick.txt` to the tester. Publishing or
    sending it is the owner's act.
 
+## First run on the owner's 1X (2026-11-29, firmware ROD1X_200916_2)
+
+Power-on from cold with the stick in, the installed hook set to a
+stock boot:
+
+| Test | Result |
+|---|---|
+| 1. Sindoh's hook runs the start file at power-on with the stick in | yes: our start file ran 15 s after power-on, by itself |
+| The stick's Linux partition mounts on the stock kernel | yes (`/dev/sda2`, ext4) |
+| 2. Our system comes up from the stick | yes: takeover finished 57 s after power-on (cores held, heater outputs off, our firmware loaded, screen and web page up) |
+| 3. `x1_machine.cfg` holds this printer's values | yes: written from the database (0, 40, 40, 50, 9) |
+| 4. The first-start `printer.cfg` is the template | yes: byte for byte this checkout's template |
+| Klipper ready | **only 5.5 minutes after power-on.** It sat 4.5 minutes in `git describe --dirty`, which read every file of the checkout because the copy changed the files' inode numbers and change times; Moonraker took as long to create its database on this stick (about 20 s per table). The stick is a slow one. Fixed in the builder for the next image (git compares time and size only); the database part is the stick's write speed |
+| Network | the wired address answered; WiFi was not up, as expected: the stick brings no network settings and this printer's WiFi was set up in our installed system only |
+| 5 to 8 | not done yet |
+
 ## To be tested on the owner's 1X before anyone gets it
 
 1. Power-on with the stick in: does Sindoh's hotplug script run the

@@ -58,6 +58,13 @@ $FR sh -c "
     : > $W/root/etc/resolv.conf
     # the user config a first start gets: this checkout's template, never a copy in use
     cp $HERE/../../../klipper/config/x1/printer.cfg $W/root/stage/printer.cfg
+    # git checkouts on the stick: files keep their times but get new inode
+    # numbers and change times, and git would then read every file again at
+    # each "git describe --dirty" (Klipper does that at start: 4.5 minutes on
+    # a slow stick, first test 2026-11-29). Compare time and size only.
+    for g in $W/root/home/klipper/*/.git; do
+        [ -f \$g/config ] && printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config
+    done
     # the start scripts as they are in this checkout (the root in use can hold older ones)
     for f in x1_boot.sh x1_machine_cfg.sh; do cp $HERE/../\$f $W/root/stage/\$f; chmod 755 $W/root/stage/\$f; done
     [ -f $W/root/stage/x1_boot.sh ] || { echo 'no stage/x1_boot.sh in the root archive'; exit 1; }
