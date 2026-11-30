@@ -119,7 +119,8 @@ them off with ABS; it knows the material from the cartridge. Ours
   set them.
 - The part cooling fan is not touched by any of this.
 
-Written and compiled, not run on a printer yet (TODO 68).
+On the owner's 1X since 2026-11-30; checked with fan commands, not
+yet in a real print (TODO 68).
 
 ## Mirroring: nothing in Sindoh's chain does it, and none is needed
 

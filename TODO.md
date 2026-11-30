@@ -260,10 +260,13 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     and ours says why. Exhaust (owner 2026-11-30: the slicer wins,
     stock's rule as fallback): written into `x1_macros.cfg`
     (`_EXHAUST`, `M106 P3`, `PRINT_START MATERIAL= EXHAUST=`), the
-    templates compile; **not on the printer yet and not run.** To
-    do with the owner: deploy, then one print without and one with
-    an exhaust value from the slicer. The 2X config gets the same
-    after that.
+    templates compile. On the owner's 1X since 2026-11-30 (the
+    file before it: `x1_macros.cfg.before_exhaust`); the six cases
+    pass with fan commands alone (PLA 80 %, ABS off, `M106 P3` and
+    `EXHAUST=0` kept over the end macro, off 10 s after done, part
+    fan untouched by other fan numbers). Left: a real print without
+    and one with an exhaust value from the slicer. The 2X config
+    gets the same after that.
 70. **1X config, Y is 0.19 mm off stock's** (results page,
     2026-11-29): stock has the Y trip at 5.31 mm and rests at -0.19;
     ours has the trip at 5.5 and the rest point as 0. Proposed:
