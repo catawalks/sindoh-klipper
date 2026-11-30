@@ -129,7 +129,10 @@ for fn in sys.argv[2:]:
                 print(pend + '  -> (no store before next call)')
                 pend = None
             if n.startswith('db_get_var') or n.startswith('db_set_var'):
-                line = '%x %-18s %s . %s  arg2=%s' % (a, n, cur.get('r0', '?'), cur.get('r1', '?'), cur.get('r2', '?'))
+                a2 = cur.get('r2', '?')
+                if isinstance(a2, int) and a2 & 0x80000000:
+                    a2 = (a2 & 0xffffffff) - (1 << 32)       # constants are signed
+                line = '%x %-18s %s . %s  arg2=%s' % (a, n, cur.get('r0', '?'), cur.get('r1', '?'), a2)
                 if n.startswith('db_get'):
                     pend = line
                 else:

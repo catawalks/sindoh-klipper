@@ -1,6 +1,7 @@
 # Taking in a model or board revision from its stock firmware
 
-**Status (2026-11-29): tried once, blind, and corrected from that run.**
+**Status (2026-11-30): run blind three times on the 1X, the third by
+another model than the one that wrote it; corrected after each run.**
 Project entry: [PROJECTS.md](../PROJECTS.md) #14.
 
 **This page holds no model's answers.** It names sources, methods and
@@ -211,11 +212,17 @@ in order: later steps lean on earlier ones.
   the strongest `I` there is. (There are no md5 lists per model yet:
   see "Gaps today".)
 
+When no sibling on the same chip is among the inputs, say so and
+skip the md5 comparison; do not take one from a hint.
+
 ### 3. Model IDs and variants
 
 Method and the lists so far: sindoh `docs/model_ids.md`.
 - `engine_getMachineModel`: the list of IDs (TLI) and the 32-bit model
-  code each gets. `C`
+  code each gets (the codes are constants stored to locals: read them
+  with `fn.py`, `calls.py` does not show them). `C`
+- Start the variant list with `fieldtst.py ENGINE.elf
+  machine_Constraints` and `args.py ... --tst=` on the family bits.
 - Every `engine_if...` test and every place the model code's bits are
   tested: for each, what the program does differently. This is the
   list of variants (no heated bed, open filament, OEM brands, market).
@@ -285,6 +292,8 @@ scripts, and anything else that watches the stock programs. `S`
   sibling's (`dtsum.py DTB nodes`: one line per node with address,
   status and pin group; `fdt.py` prints the whole tree). Stepper blocks, UPC cores, PWM, ADC, sensor blocks, I2C,
   UARTs, SD and NAND hosts. `T`
+- (`kodis.py` does not resolve a module's string literals: dump the
+  module's `.rodata` for the register names.)
 - The UPC module's ioctls against the known ones (`kodis.py
   upc_ioctl`). `K`
 - The stepper block's register layout (`dbg_print_reg` in the stepper
@@ -383,10 +392,20 @@ scripts, and anything else that watches the stock programs. `S`
   - `--adc`: with a target set, one ADC input at a time is made to
     read "too hot" or "open"; the input that changes a heater's PWM
     writes is that heater's sensor.
-  - Thermistor tables' base: run the probe twice with a known ADC
-    level each, take the temperature the IO program prints in its
-    limit messages, and find it in the motion program's table: that
-    gives table index as a function of the ADC value.
+  - Thermistor tables' base: the IO program's temperature display
+    command (the one the motion program sends from its "temp show"
+    function; `ioblk.py` gives its fields) prints the temperature it
+    computes. Run it at two ADC levels (`--adc-level`), find both
+    temperatures in the motion program's table: that gives table
+    index as a function of the ADC value. For a sensor that command
+    does not print, bisect an always-on limit (`--adc-level` stepped
+    until its error appears); that leaves the base to within one
+    step. The limit messages alone only fire at the table's ends.
+  - PWM channel n is the register block at 0xf9304100 + 0x100 n on
+    both chips (the device tree's `dec-pwmN`).
+  - Fans that the motion program's fan function switches as its own
+    GPIO lines never reach the IO program: read that function's
+    switch first, then run `--io --fans` for the rest.
   - `-q` keeps the IO program's repeated control writes out of the
     output.
   - Temperature limits: drive every input out of range
@@ -492,6 +511,9 @@ scripts, and anything else that watches the stock programs. `S`
   extruder, filament motion pick-ups, the leveling sensor and its
   enable line, door and cover switches, fan lock inputs, the power
   button. `C` `U` `S`
+- The leveling probe's input: `--scan` on the commands the Z offset
+  functions send (`StepperGetZOffset` and the like): the bit whose
+  change ends them.
 - **Trip points and zones:** from the homing, parking and station
   routines, the distance each move travels after or before a signal,
   the back-off before homing and its length. A parked head that stands
@@ -628,6 +650,8 @@ does with Z.
 
 - Homing: order of axes, per axis the back-off, seek and second
   approach, speeds, where it ends; with two heads, which goes first.
+- Read the test in front of each `(SKIP_FOR_...)` and `(UPC_FAULT)`
+  string: they mark what this model leaves out (an absent head).
 - Limits and the frame: travel per axis, origin, where 0 is against
   the bed. **Which side is which is a rule, not a reading** (owner,
   2026-11-29): X 0, Y 0 is the front left corner, the industry's
@@ -678,8 +702,12 @@ shared memory first. Build that on the PC, then run the commands:
    callers. The FM program picks its sensor lines and the
    head by that mask, so a run without the enable command reads no
    sensor. Take the mask from the routine that adds the extruder and
-   feed motor bits for a head, never from a guess; on a two-head
-   program run every command once per head.
+   feed motor bits for a head, never from a guess, and follow it
+   through the holding function, which clears and maps bits of its
+   own before it sends: the mask the core program receives is the
+   one after that. Run every filament command once per head with
+   that head's mask (a one-head model can be head 2 of the program),
+   and report which head the core program printed.
 4. Run: `x1_cmd_probe.py ENGINE.elf ENABLE_CMD,8=MASK CMD
    --pre=ramps.txt --mem=param.txt --poke=OFFSET=ROW,... --seq`.
    `--seq` lists console lines, moves and switched lines in order.
@@ -751,6 +779,8 @@ opposite.
 | Each head reaches its bin from its own wall side |
 | Motor current offsets are read from the unit's database, whether the model's reset writes them or not |
 | Command and macro names with a digit in the middle cannot take parameters |
+| Fields a caller stores in the first word of an FM block are lost: the command number is written over them |
+| A `(UPC_FAULT)` stub in place of a function marks a head this model does not have |
 
 ### 18. What our side needs
 

@@ -11,8 +11,11 @@ for l in open(sys.argv[3]):
     if m: defaults[(m.group(2).upper(), m.group(3).upper())] = m.group(4)
 missing = []
 for l in open(sys.argv[2]):
-    p = l.split()
-    t, col, rw = p[0], p[2], p[3]
+    # dbcalls.py lines: ADDRESS READER "TABLE" . "COLUMN"  arg2=...  -> target
+    m = re.search(r'(db_\w+)\s+"(\w+)" \. "(\w+)"\s+(.*)', l)
+    if not m or not m.group(1).startswith('db_get'):
+        continue
+    t, col, rw = m.group(2), m.group(3), m.group(1)
     if not OK(t): continue
     T = tables.get(t.upper())
     if not T:

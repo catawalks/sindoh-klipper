@@ -10,6 +10,14 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
+- **2X: the stock filament guide prints** (owner 2026-11-30). Stock
+  asks to print a filament guide when a load starts in open filament
+  mode. The files are in `/example/PLA` and `/example/ABS` on the 2X
+  ("Nozzle1/Nozzle2 Left/Right Guide.gcode", plus line tests), copied
+  to the PC (local `2x_files/example/`, Sindoh's, never published).
+  They are sliced for stock (3DWOX Desktop 1.4) and do not run on our
+  config as they are.
+
 - **2X head 1: the first load stalls** (owner 2026-11-30, silk PLA).
   Stepped feed with the feed motor alone: the filament moves cleanly,
   stands still for a step, moves again and stops for good after about
@@ -238,14 +246,15 @@ Model intake (PROJECTS #14). Procedure:
 per machine: [docs/model_intake_results.md](docs/model_intake_results.md);
 what was done when: docs/history/CHANGELOG.md, 2026-11-29 and 11-30.
 Only open items here.
-64. **Third blind run on the 1X: the next step** (owner 2026-11-30).
-    A fresh session follows the procedure with the package only; the
-    brief is ready (local: `D:\DP200\backup\intake_test_1x_v3\BRIEF.md`).
-    The owner starts it at the PC. Then compare item by item as the
-    procedure's "Testing this procedure" says, turn every miss into a
-    change to the page or a tool, and write the run into the results
-    page. After it: a blind run on the 2X, then the first model we do
-    not own.
+64. **Blind runs.** Third run on the 1X done 2026-11-30 (Opus 5.5;
+    output local `intake_test_1x_v3/`): right on every pin and value we
+    know, right where ours was wrong once (the encoder words per head),
+    the frame position of the X and Y home missing. Score and what
+    changed: results page, "Run 3". Next: a blind run on the 2X, then
+    the first model we do not own. Left from its feedback: an effort
+    note for step 14, the parser code list for step 15, a `--heads`
+    option in the probe, `--help` in `x1_ucode_probe.py`, a
+    `--strings` option in `kodis.py`.
 59. **Command probe, what is left:** the bit-to-pad rule of the UPC
     input register from the device tree or the SoC's pin list (it is
     fitted on five known lines); `machine_Constraints` and the

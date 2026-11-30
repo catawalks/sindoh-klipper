@@ -336,7 +336,10 @@ the sequences poll **GPIO 120**. Our 1X config, found on the printer,
 has GPIO 120 as the extruder entry sensor and GPIO 80 as the bay
 switch: both match. This closes "filament pick-up pads" as a gap of
 the readers. The two encoder counts are words of the status block
-another core keeps: +0x10 and +0x18.
+another core keeps, per head: +0x10 + 4 x head (the encoder at the
+extruder) and +0x18 + 4 x head (the bay encoder). The table below was
+run with head 0's mask, so it shows +0x10 and +0x18; the 1X's own
+head is 1, so its words are +0x14 and +0x1c (third blind run).
 
 **Sequences** (extruder = stepper block 3, feed motor = block 4;
 speeds from the ramp tables):
@@ -598,6 +601,48 @@ with 8631 in its comment: where that value came from is not traced
 
 Not known on the DP200: what fan 3 (`pwm3`) drives (owner's listen
 test, TODO).
+
+### Run 3: the 1X, 2026-11-30, the first by another model
+
+A fresh session on Claude Opus 5.5 followed the procedure as it stood
+on 2026-11-30 (brief: local `intake_test_1x_v3/BRIEF.md`; output in
+the same folder). The page and the tools were written by Claude Fable
+5.2, so this run tests the notes as much as the 1X. It reached every
+step and every routine of step 14 in two turns, touched no printer
+and reported no off-limits file opened.
+
+**Score against what we know** (our 1X config, the results above, the
+owner's printer):
+
+| Item | Result |
+|---|---|
+| Core programs, preload layout, checksum offset, block places, status block | right (the probe found the FM block itself, and the run checked it) |
+| Command numbers, FM and IO, with block fields | right, and more complete than ours (IO 6, 8, 9, 15, 20 to 22) |
+| Enable table, motor bit to stepper block, directions | right, every line |
+| Home inputs and sense; status map incl. probe and the four filament switches | right |
+| Steps per mm | right: X 80, Y 80.402, Z 2560, E 458.83, feed 220.21 (ours 220.35: ours is 0.06 % off) |
+| Heaters, ADC inputs, limits (280/297/0; 120/123/-35) | right |
+| Thermistor table base | nozzle right by a better method (IO command 6); bed 382 or 383 |
+| Fans: numbers, outputs (PWM 1, 19, 9, 13, 21; GPIO 188, 112, 225, 127), names | right, with the program's own fan names |
+| Fan rules and timed switch-offs | right, incl. ABS exhaust off at pause on the 1X |
+| Lamp PWM 6, beeper PWM 18 | right |
+| Motor currents | right for Y, Z, E, C; **new:** the X offset is sent in the bytes that share word 0 with the command number, so it never arrives and X runs at a fixed 0.5 (PWM 12 or 28). Our config writes X at 0.5029 on pwm29 (channel 28): consistent |
+| TMC2224 settings (GCONF, IHOLD_IRUN, PWMCONF, TPWMTHRS) | right, and more than ours (TPWMTHRS per motor, Z's around moves) |
+| Travel limits | X -38.2..232.5 right to the digit; Y -0.57..200.0 and Z -3.4..310.0 are stock's (ours 0..200.5 and -2..310 on purpose) |
+| X and Y home position in the frame | missing (listed Unknown; the homing sequence itself is right, incl. the 43 mm X back-off and the -20.35 mm final move) |
+| Material numbers | right |
+| Shared memory map | right |
+| Filament sequences | right, and **right where ours was wrong**: with the 1X's own head (1) the encoder words are +0x14 and +0x1c, not the +0x10 and +0x18 our run with head 0's mask printed (corrected above) |
+| Enable mask for the load | found the same trap and ran both: the mask `engine_filaLoad` builds reaches the core as 0x106 (head 0) on paper, 0x200116 (head 1) in a print; how stock picks head 1 in a load is listed Unknown |
+| Database lookup | right, every column found; row rule (`CONF` NO=4, `RECD` last row, others NO=1, `_byRowID` the material) stated more fully than ours |
+| Draft config | sound where it gives values; positions it could not read are marked as placeholders, not guessed |
+
+**Misses that are the page's or the tools':** two reader bugs
+(`dblookup.py` skipped every read: its COLS lines start with the
+address; `dbcalls.py` printed negative constants unsigned): both fixed
+2026-11-30. The other 11 points of its feedback (`feedback.md`, "Changes
+I would make") went into the procedure the same day, except the
+effort note and the parser code list (step 15), left for the next run.
 
 ### Run 2: the 1X again, 2026-11-29, after the corrections
 
