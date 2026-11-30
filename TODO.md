@@ -17,9 +17,12 @@ The list as it stood before 2026-11-12, with all results:
   100 mm of feed; in the unload the watch covers the first 380 mm.
   Checked in a Klipper batch run on the dev DP200's own Klipper (the
   config loads, the check raises its error after 120 mm with no
-  pulses). **Not installed, not run with filament.** With the owner:
-  install and restart; one load and one unload that must pass; one
-  unload with nothing loaded that must stop with the message.
+  pulses). Installed on the dev DP200 2026-11-30 (the file before
+  it: `dp200_macros.cfg.before_encwatch`): Klipper is ready, so the
+  firmware takes the pin twice, and the counter reports. **Not run
+  with filament.** With the owner: one load and one unload that must
+  pass; one unload with nothing loaded that must stop with the
+  message.
 
 Dev printer:
 2. **Load jam, filament held back mid-load** (optional; the empty-inlet
