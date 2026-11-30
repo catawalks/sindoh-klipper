@@ -260,8 +260,13 @@ eth_retry() {
     ifconfig eth0 2>/dev/null | grep -q 'inet addr' && return
     (udhcpc -R -n -p /var/run/udhcpc.eth0.pid -i eth0 > /tmp/udhcpc_eth0.out 2>&1 &)
 }
-# Our own network side, on a cold start only (x1_hook.sh; on a takeover
-# boot Sindoh's screen program has joined the WiFi and set the addresses).
+# Our own network side, on a cold start, and from the run-from-USB stick
+# (X1_USB, install/x1/usb: there Sindoh's screen is stopped by the takeover,
+# so nobody else can join a network). On a takeover from the installed system
+# Sindoh's screen program has joined the WiFi and set the addresses. The
+# scripts leave a running stock wpa_supplicant as it is and load our saved
+# networks into it; a first run imports the secured networks saved on
+# Sindoh's screen. On the stick all of it is kept on the stick.
 # These are the DP200's scripts, used as they are: the 1X has the same
 # WiFi module, wpa_supplicant and settings database.
 #   dp200-wifi.sh   first run: copies the secured networks saved on
@@ -291,7 +296,7 @@ net_seed() {
     [ -s $J.new ] && mv $J.new $J || rm -f $J.new
 }
 net_start() {
-    [ -e /tmp/x1_cold ] || return
+    [ -e /tmp/x1_cold ] || [ -n "$X1_USB" ] || return
     D=$ROOT/dp200
     [ -f $D/dp200-wifi.sh ] && [ -f $D/dp200-netd.sh ] && [ -f $D/dp200-wifi-action.sh ] ||
         { echo "x1_web: the network scripts are not in $D: WiFi not started"; return; }
@@ -362,6 +367,9 @@ screen_stop() {
     for p in $(pids /app/appBrowser); do kill -CONT $p; done
 }
 case "$1" in
+net)                                # the network side alone (it checks the same conditions)
+    net_start
+    ;;
 start)
     grep -q " $ROOT/proc " /proc/mounts || { echo "start Klipper first (x1_stage4.sh start)"; exit 1; }
     [ -n "$(pids moonraker.py)" ] && { echo "already running"; exit 0; }
