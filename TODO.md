@@ -17,6 +17,12 @@ The list as it stood before 2026-11-12, with all results:
   to the PC (local `2x_files/example/`, Sindoh's, never published).
   They are sliced for stock (3DWOX Desktop 1.4) and do not run on our
   config as they are.
+  The DP200's dump has one, `examples_P/{PLA,ABS}/Right Guide.gcode`:
+  its outer walls equal the 2X right guide's to within 0.06 mm on all
+  203 layers (same model, placed 9 mm further left; compared on the
+  PC 2026-11-30). The 2X's left guide is a different, shorter model
+  (35.8 mm against 41.6 mm), not a mirror of the right one; the
+  Nozzle1 and Nozzle2 files of each side are identical prints.
 
 - **2X head 1: the first load stalls** (owner 2026-11-30, silk PLA).
   Stepped feed with the feed motor alone: the filament moves cleanly,
