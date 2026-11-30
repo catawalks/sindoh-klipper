@@ -291,7 +291,11 @@ Only open items here.
     changed: results page, "Run 3". The 2X's first blind run done the
     same day (results page, "2X run 1"): right on every 2X pin and
     value we know, the pressure sensors answered, the TMC writes and
-    the timed delays missing. Next: the first model we do not own. Left from its feedback: an effort
+    the timed delays missing. 2X run 2 with the coverage list
+    answered both (results page, "2X run 2") and found a per-printer
+    Y factor (80.402 or 80.160 by the serial number): **the 2X
+    installer must read it** (the owner's unit: 80.402). Next: the
+    first model we do not own, two runs against the coverage list. Left from its feedback: an effort
     note for step 14, the parser code list for step 15, a `--heads`
     option in the probe, `--help` in `x1_ucode_probe.py`, a
     `--strings` option in `kodis.py`.

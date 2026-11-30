@@ -602,6 +602,46 @@ with 8631 in its comment: where that value came from is not traced
 Not known on the DP200: what fan 3 (`pwm3`) drives (owner's listen
 test, TODO).
 
+### 2X run 2, 2026-11-30: the first with the coverage list
+
+Same inputs and rules as 2X run 1, with one change: the run could
+only finish when every line of the procedure's coverage list had an
+answer (local `intake_test_2x_v2/`). Result after two turns: 19 of 20
+lines done, line 20 (every routine) partly (five screens and routines
+not reached, listed).
+
+**What the list changed.** Run 1 left two must-items out without
+flagging them; run 2 answered both:
+- **Motor drivers** (run 1: "not read"): TMC2224 on one UART, motors
+  0 to 7 picked by GPIO 146, 147, 149 and strobe 152; every motor
+  IHOLD_IRUN 0x1f00 and TPOWERDOWN 0x3a; GCONF 0x105 for E1 and E2
+  only; no CHOPCONF, PWMCONF or TPWMTHRS written. The UART index of
+  each motor came from the factory test's own list (X1 0, X2 1, Y 2,
+  Z 3, E1 4, E2 5, C1 6, C2 7). Agrees with what we had (0x105,
+  0x1f00) and adds the rest.
+- **Timed switch-offs:** read.
+
+**Where the two runs disagreed, run 2 was right:**
+- **Y steps per mm:** run 1 had `ifNewYfact` as never written; run 2
+  found `engine_serialNumberCheck`: a serial number starting "113"
+  with the number from its fifth character between 71,000,000 and
+  91,199,999 is an old Qingdao unit, 80.402 steps/mm; any other unit
+  80.160. The owner's 2X is an old unit (checked against its database
+  on the PC, the number not printed): 80.402, as our config has. **A
+  per-printer value our installer must read** (the 1X's program has
+  no such check).
+
+**Right otherwise:** every pin, engine, enable line, sensor and sense,
+heater, fan output, current channel, board revision difference, the
+tool change and the second nozzle's offsets, as in run 1. New: the
+leveling points' expected depths (the two front points 0.8 mm below
+the rear center one: notches), the screen (800 x 480 panel HJ070NA,
+touch on i2c4).
+
+**Verdict on the method:** the coverage list did what it was for: no
+must-item was left out silently, and the one disagreement between two
+runs pointed straight at the value that needed reading again.
+
 ### 2X run 1, 2026-11-30 (Opus 5.5, the 1X open as sibling)
 
 A fresh session followed the procedure for the 2X with its package
