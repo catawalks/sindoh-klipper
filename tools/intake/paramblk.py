@@ -8,6 +8,8 @@
 #      (dbcalls.py on the loader), one value or one per row of a table;
 #   4. the values, from DATABASE: a unit's SQLite file (read only) or the text
 #      sqldefaults.py writes.
+#   --global=SYMBOL@OFFSET:SIZE,...  also build a block the driver set-up copies from a
+#      global (machine_Constraints: offset and size from the layout), from the same stores
 # It prints each block with its fields and, with --out, writes a file the command probe
 # loads with --mem=FILE (lines: OFFSET HEXBYTES). No vendor code runs.
 import sys, struct, os, re, subprocess, sqlite3
@@ -170,6 +172,10 @@ else:                                     # sqldefaults.py text: TABLE . COLUMN 
         return sorted(set(k[2] for k in txt if k[0] == table.upper()))
 NO = int(opts.get('--no', '4'))           # the row the plain lookups read (the SQL text in db_get_var says which)
 
+for spec in filter(None, opts.get('--global', '').split(',')):
+    g, rest = spec.split('@')
+    writers['set-up copy of ' + g] = (int(rest.split(':')[0], 0), int(rest.split(':')[1], 0))
+    sources['set-up copy of ' + g] = {(g, 0, 'driver set-up')}
 lines = []
 for name in sorted(writers, key=lambda n: writers[n][0]):
     off, size = writers[name]

@@ -657,7 +657,8 @@ shared memory first. Build that on the PC, then run the commands:
    the loader stores at each offset, one value or one per material
    row. DATABASE is a unit's file or the text from `sqldefaults.py`.
    Its list is also the map of the shared memory (command blocks,
-   status block). A block it reports as "not built" is filled by a
+   status block). Add the blocks the driver set-up copies from a
+   global with `--global=SYMBOL@OFFSET:SIZE` (the machine settings). A block it reports as "not built" is filled by a
    routine: read that routine.
 2. Ramp tables: tables the driver set-up copies from symbols that
    hold no data in the file are computed at start-up. Find the
@@ -680,7 +681,12 @@ shared memory first. Build that on the PC, then run the commands:
    A stage that waits for a counter another core keeps (the filament
    encoders in the status block) needs `--countup=ADDRESS=N`; a
    sensor that trips on the way, `--sense=` for its resting level and
-   `--after=REGISTER=N=VALUE`. Run each command at least twice: with
+   `--after=REGISTER=N=VALUE`. Where a stage does not end and no
+   register is polled, `--memreads` lists the shared-memory words
+   the command keeps reading: the counter is one of them. An
+   encoder runs backward in an unload (`--countup=ADDRESS=-N`) and
+   stops when the filament has left it (`=-N:MAX`); a pick-up on an
+   input line pulses (`--toggle`). Run each command at least twice: with
    nothing tripping (every stage then ends in its own error message
    after its pulse limit, which names the stage's limit and sensor)
    and with the inputs stepped so it runs through.
@@ -854,12 +860,11 @@ on the printer we compare with.
     steps them by itself is not built;
   - `machine_Constraints` and the filtering block are still zero
     in the probe's preload (`paramblk.py` lists both).
-  - on 88PA6170 programs the readers work (they tell the two code
-    styles apart themselves); the probe needs the IO block's place
-    and the fan command from `paramblk.py` and `fn.py` (`--soc=6170
-    --block= --fan-cmd=`), and its filament runs use the input
-    words (`--scan=REGISTER CMD`) where the 6270 uses GPIO levels;
-    `runfn.py` and the status map are not tried there.
+  - on 88PA6170 programs the readers and the probe work
+    (`--soc=6170`; the block places are read from the program). The
+    fan command's number and fields still come from `fn.py` on the
+    fan function (`--fan-cmd=`); `runfn.py` is not tried there (the
+    one program seen has its ramp tables in the file).
 - Some tools carry a known model's values as defaults or in comments
   (`gen_thermistors.py`'s table sizes; `tools/README.md` has bring-up
   notes per model). A blind session reports what it saw.

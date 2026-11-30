@@ -40,7 +40,9 @@ options:
   --fan-cmd=C,N,P     for --fans: the fan command's number and the block offsets of the fan
                       number and the percent (default 5,0x1c,0x20; read them from the motion
                       program's fan function with ioblk.py or fn.py)
-  --block=0xac80      DTCM offset of the command block (IO: 0xa8a0)
+  --block=0xac80      DTCM offset of the command block. Default: read from the motion program
+                      (the routine that sends the block: upc_start_new, or extruder_send_config
+                      with --io)
   --tick=N            after each command run the timer interrupt N times
   --clock=HZ          stepper block clock for the pulses/s figure (default 198.01e6: the constant the
                       motion program divides by when it builds its ramp tables; see the docs)
@@ -61,8 +63,14 @@ options:
   --sense=A=V,...     value a register read returns (default: what was written, else 0)
   --after=A=N=V,...   register A returns V from its N-th read in a command on (a sensor that
                       trips while the command runs: a filament sensor on a GPIO level register)
+  --toggle=A=M=N,...  the bits M of register A flip every N reads, on top of --sense and
+                      --after: an encoder line that pulses while the filament moves
   --countup=A=N,...   the word at address A (shared memory is at 0x04000000) goes up by one
-                      every N reads: a counter another core keeps (the filament encoder)
+                      every N reads: a counter another core keeps (the filament encoder);
+                      a negative N counts down (the encoder while the filament is pulled back);
+                      N:MAX stops after MAX counts (the filament has left the encoder)
+  --memreads          with --seq: the shared-memory words (offsets) a command reads most: where
+                      it looks for a counter another core keeps
   --peek=A,...        print the words at these addresses after the start-up and each command
   --seq               list what a command does in order: console lines, moves (one line per
                       run of equal starts), lines switched, PWM writes
@@ -100,12 +108,16 @@ if IO:
 else:
     CORE = dict(block=0x95c0 if OLD else 0xac80, size=700, irq=(0x08001840, 0x08001800, 0x200),
                 fiq=None, prog='fm_ucode_data')
-BLOCK = int(opts.get('--block', hex(CORE['block'])), 0)
+BLOCK = None                             # set below, once the program is loaded
 TICK = int(opts.get('--tick', '0'), 0)
 CLOCK = float(opts.get('--clock', '198.01e6'))
 ADC0 = int(opts.get('--adc-level', '0x3c0'), 0)
 SUM = int(opts.get('--sum', '0x91d0' if opts.get('--soc') == '6170' else '0xa728'), 0)
 COUNT = int(opts.get('--count', '3000000'), 0)
+tog = {}                                 # register -> (mask, reads per half period)
+for kv in filter(None, opts.get('--toggle', '').split(',')):
+    k, m, n = kv.split('=')
+    tog[int(k, 0)] = (int(m, 0), int(n, 0))
 FANCMD = [int(x, 0) for x in opts.get('--fan-cmd', '5,0x1c,0x20').split(',')]
 sense = {}
 after = {}                               # register -> (read number, value from that read on)
@@ -151,6 +163,54 @@ def sym(prefix):
     return rdm(*syms[name])
 
 
+
+
+def block_place(func):
+    """The shared-memory offset a routine of the motion program writes its block to: the
+    r2 of its "set offset" ioctl 0xc0047524 (built with movw/movt or loaded as a literal)."""
+    if func not in syms:
+        return None
+    a0, size = syms[func][0] & ~1, syms[func][1]
+    code = rdm(a0, size)
+    found = []
+    for i in range(0, len(code) - 7, 4):
+        w, w2 = struct.unpack_from('<II', code, i)
+        hit = (w, w2) == (0xe3071524, 0xe34c1004)
+        if not hit and (w & 0xff7ff000) == 0xe51f1000:      # ldr r1, [pc, #n] with the number as literal
+            la = i + 8 + ((w & 0xfff) if w & 0x800000 else -(w & 0xfff))
+            hit = 0 <= la <= len(code) - 4 and struct.unpack_from('<I', code, la)[0] == 0xc0047524
+        if hit:
+            off = size = None
+            calls = 0
+            for j in range(i - 16, min(i + 64, len(code) - 3), 4):
+                if j < 0 or j == i:
+                    continue
+                v = struct.unpack_from('<I', code, j)[0]
+                if j > i and (v & 0x0f000000) == 0x0b000000:
+                    calls += 1
+                    if calls == 2:
+                        break
+                imm = None
+                if (v & 0xfff0f000) == 0xe3002000:           # movw r2, #imm16
+                    imm = ((v >> 4) & 0xf000) | (v & 0xfff)
+                elif (v & 0xfffff000) == 0xe3a02000:         # mov r2, #imm (rotated 8 bits)
+                    r = ((v >> 8) & 0xf) * 2
+                    imm = ((v & 0xff) >> r | (v & 0xff) << (32 - r)) & 0xffffffff
+                if imm is not None:
+                    if calls == 0:
+                        off = imm
+                    elif size is None:
+                        size = imm
+            if off is not None:
+                found.append((off, size))
+    for off, size in found:                                  # the write of this core's block size
+        if size == CORE['size']:
+            return off
+    return found[0][0] if found else None
+
+
+_found = block_place('extruder_send_config' if IO else 'upc_start_new')
+BLOCK = int(opts['--block'], 0) if '--block' in opts else (_found if _found is not None else CORE['block'])
 fm = sym(CORE['prog'])
 tb = bytearray(0x10000)
 for off, name, size, soff in LAYOUT:
@@ -187,6 +247,12 @@ def rd(base):
     def f(u, off, size, ud):
         a = base + off
         reads[a] += 1
+        if a in tog:                     # --toggle: a pick-up that pulses while the motor turns
+            m, n = tog[a]
+            v = after[a][1] if a in after and reads[a] >= after[a][0] else sense.get(a, 0)
+            return v ^ (m if (reads[a] // n) & 1 else 0)
+        if a in after and reads[a] >= after[a][0]:
+            return after[a][1]
         if a in sense:
             return sense[a]
         if a == UART + 0x14:
@@ -255,15 +321,18 @@ for kv in filter(None, opts.get('--poke', '').split(',')):
 gpio_dir = {}
 cup = {}
 for kv in filter(None, opts.get('--countup', '').split(',')):
-    cup[int(kv.split('=')[0], 0)] = [int(kv.split('=')[1], 0), 0]
+    _n = kv.split('=')[1].split(':')     # N or N:MAX (stop after MAX counts: the filament has left)
+    cup[int(kv.split('=')[0], 0)] = [int(_n[0], 0), 0, int(_n[1], 0) if len(_n) > 1 else -1]
 
 
 def on_count(u, access, addr, size, value, ud):
     c = cup.get(addr & ~3)
     if c:
         c[1] += 1
-        if c[1] % c[0] == 0:
-            u.mem_write(addr & ~3, struct.pack('<I', (struct.unpack('<I', bytes(u.mem_read(addr & ~3, 4)))[0] + 1) & 0xffffffff))
+        if c[1] % abs(c[0]) == 0 and c[2] != 0:   # a negative N counts down (an encoder running backward)
+            c[2] -= 1 if c[2] > 0 else 0
+            u.mem_write(addr & ~3, struct.pack('<I', (struct.unpack('<I', bytes(u.mem_read(addr & ~3, 4)))[0]
+                                                       + (1 if c[0] > 0 else -1)) & 0xffffffff))
 
 
 if cup:
@@ -272,7 +341,18 @@ if cup:
         uc.hook_add(UC_HOOK_MEM_READ, on_count, begin=_a, end=_a + 3)
 
 
+memreads = collections.Counter()
+if '--memreads' in opts:                 # which shared-memory words a command keeps reading
+    from unicorn import UC_HOOK_MEM_READ as _HR
+    uc.hook_add(_HR, lambda u, ac, addr, size, value, ud: memreads.update([addr & ~3]),
+                begin=0x04000000, end=0x0400ffff)
+
+
 def peek():
+    if memreads:
+        top = [(a, n) for a, n in memreads.most_common(14) if n > 2]
+        print('   shared memory reads: ' + ', '.join('%#x x%d' % (a - 0x04000000, n) for a, n in top))
+        memreads.clear()
     for a in filter(None, opts.get('--peek', '').split(',')):
         a = int(a, 0)
         print('   peek %#010x = %#x' % (a, struct.unpack('<I', bytes(uc.mem_read(a, 4)))[0]))

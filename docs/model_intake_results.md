@@ -553,8 +553,37 @@ their output is byte for byte what it was.
   range on either input stops both heaters, which is why the scan
   lists both for each heater.
 
-Not done on the DP200: the status map, the motor currents, what fan
-3 (`pwm3`) is, and the unload's stages with stepped inputs.
+**The DP200's sequences with stepped inputs (2026-11-30).** The
+filament encoder is a count another core keeps in the status block
+(+0xc, shared memory 0x9894; found with `--memreads`). The filament
+sensor is bit 14 of the input word: **1 = empty, 0 = filament there**.
+
+| Command | What moves | Ends on | Error if not |
+|---|---|---|---|
+| 15 load, part 1 | extruder forward at 40 mm/s, one pulse at a time | the encoder has counted 4, then 192706 pulses more (420 mm) | 411 if the sensor still reads empty after 458825 pulses (1000 mm); 412 if the encoder has not counted 4 within 137647 pulses (300 mm) of the sensor seeing filament |
+| 16 load, part 2 | 19500 pulses (42.5 mm) at 3 mm/s (44: 23170) | pulse count | |
+| 17 load, part 3 | back 6882 pulses (15 mm) at 40 mm/s | pulse count | |
+| 19 unload | back 23855 pulses (52 mm) at 10 mm/s, then at 30 mm/s | once the encoder has run back 4 counts: the sensor has read empty for 22941 pulses (50 mm), or the encoder has stood still for 82588 pulses (180 mm) | stops by itself after 192706 pulses (420 mm) if the encoder never ran back |
+| 43 cleaning | back 13764 pulses at 3 mm/s, then at 40 mm/s | the encoder has stood still for 73412 pulses (160 mm) | |
+
+The limits are the database's (103_03_PRE_PULSE, 103_04_IGNORE_PULSE,
+SC422_thresPULSE, 205_01_PULSE). This is what
+[stock_routines.md](stock_routines.md) had from reading the code by
+hand; here it comes out of runs. The clutch (`pwm6`, PWM channel 5)
+is switched on and off around each.
+
+**Status map** (`--status-map=30 --inputs=0x0800165c`): input bits
+10, 11, 12 and 14 set bits 0 to 3 of the status word at 0x98d8: X, Y,
+Z home and the filament sensor.
+
+**Motor currents** (command 8 with one offset at a time, then 2): the
+fields +0x10, +0x14, +0x18, +0x1c go to PWM channels 26, 28, 29, 30:
+`pwm27`, `pwm29`, `pwm30`, `pwm31`, the config's X, Y, Z and E
+outputs. High level 100 plus the offset, low 100 minus it, as on the
+1X. The fifth field moves nothing.
+
+Not known on the DP200: what fan 3 (`pwm3`) drives (owner's listen
+test, TODO).
 
 ### Run 2: the 1X again, 2026-11-29, after the corrections
 

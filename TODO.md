@@ -254,8 +254,10 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     The DP200's IO program ran 2026-11-30 (fans and heaters agree
     with its config); the readers read the 88PA6170 programs since
     then (shared memory map, filament commands and sensor, fan
-    rules, ADC inputs: results page). Left there: status map, motor
-    currents, the unload with stepped inputs, what `pwm3` is. Then a
+    rules, ADC inputs, sequences with stepped inputs, status map,
+    motor currents: results page). **Owner at the DP200:** stock
+    sets a fan output our config does not define, `pwm3` (its fan
+    3, the database's FAN_EX): switch it on and listen. Then a
     fresh blind session on the 1X for the full validation (owner
     2026-11-29), before any new model.
     **Fan rules against our 1X config:** power supply fan decided
