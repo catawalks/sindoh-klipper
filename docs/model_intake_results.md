@@ -326,7 +326,8 @@ further up this page were made with 200 MHz and are 1 % high.
 and 38 (pipe cleaning); its FM program does not know 13, 14, 15, 39
 and 50 (it answers `[FM]? n`). Before a load the motion program
 holds X, Y, Z (mask 0x107) and adds the extruder and feed motor:
-enable command 36 with mask 0x11f.
+enable command 36 (the runs below used mask 0x11f; the 1X's real
+mask is 0x200117, see the correction in the 2X section).
 
 **Sensors.** The FM program picks its filament sensor lines by the
 enable mask: with bit 21 the level of GPIO 80, with bit 20 GPIO 76,
@@ -414,6 +415,53 @@ the slicer wins and stock's rule is the fallback (`_EXHAUST` in
 `x1_macros.cfg`). Not read: the unit of the mainfan delay
 (taken as seconds, as the thread counts), the part fan's saved value
 on resume, the factory test routines.
+
+## Filament sequences and fan rules on the 2X (2026-11-30, PC only)
+
+The same readers on the owner's 2X program (`PRIME_210419_2`) and its
+database backup, with no change to a tool; files (local):
+`2x_files/probe/param_2x.txt`, `ramps_2x.txt`, `fan_sites_2x.txt`.
+
+- **Shared memory:** every block sits elsewhere and some are larger
+  (load 0xa9a0, 244 bytes; unload 0xaa94, 356; cleaning 0xabf8, 140;
+  filament check 0xac84; material rows 0xad48; command block 0xad60;
+  status block 0xb030). `paramblk.py` finds them all.
+- **Ramp tables:** `acceltable_init` gives the same tables as the
+  1X's (same clock constant and distances per pulse).
+- **Commands:** 12, 16 and 38 are sent, as on the 1X; cleaning comes
+  from `engine_emptyFilaMode`.
+- **Which head:** the commands carry no head number. The load routine
+  adds the extruder's enable bit (bit 3 for head 1, bit 4 for head 2)
+  and `StepperMotorHoldingCByE` adds the feed motor's (bit 20 or 21):
+  mask 0x10010f for head 1, 0x200117 for head 2. The FM program reads
+  the head from the mask ("Load ext: 0" or "1").
+- **Sensors, per head, from the runs:** load reacts to GPIO 76 (head
+  1) and GPIO 80 (head 2); the unload's stage U-3 ends on GPIO 135
+  (head 1) and GPIO 134 (head 2). Our 2X config has exactly these as
+  the bay and extruder entry switches of the two heads.
+- **Sequences:** stage for stage the 1X's speeds and limits (the two
+  programs' databases hold the same values).
+
+**Correction to the 1X section above:** the 1X is wired as head 2
+(extruder enable GPIO 44 = bit 4, feed enable GPIO 50 = bit 21), so
+its real mask is 0x200117, not 0x11f. With it the load reacts to GPIO
+80 and the unload ends on GPIO 120, as the 1X config has them; with
+head 1's mask the same program would read GPIO 76 and 121. The stage
+table is unchanged.
+
+**Fan rules, where the 2X differs from the 1X:**
+
+| When | 1X | 2X |
+|---|---|---|
+| Pause with ABS | exhaust off | exhaust 80 % |
+| Ready, idle mode, leaving the move page | power supply fan 80 % | 50 % (80 % from print start to done) |
+| Leveling cool-down | the 1X's head (index 1) | head 1 (index 0) |
+| FAN_EX in the database | 50 | 100 |
+
+Everything else is the same: print start, done, load and unload, the
+timed tasks and their delays (180 s, 120 s, 300 s, 600 s, 10 per
+material). Our 2X config runs the power supply fan at 80 % with any
+heater, which covers stock's 50 %.
 
 ## The command probe on the DP200 (2026-11-29, PC only)
 

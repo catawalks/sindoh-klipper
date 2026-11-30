@@ -250,8 +250,8 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     program, leave out.
 68. **Intake: before a new model.** Done 2026-11-30: fan switch-on
     conditions and delays (`sites.py`; results page), filament sensor
-    lines and sequences (TODO 71). Left: the DP200's IO program in
-    the probe; the 2X through the new readers (TODO 71); then a
+    lines and sequences (TODO 71), the 2X through the same readers.
+    Left: the DP200's IO program in the probe; then a
     fresh blind session on the 1X for the full validation (owner
     2026-11-29), before any new model.
     **Fan rules against our 1X config:** power supply fan decided
@@ -276,8 +276,8 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     2026-11-30 on the 1X (load 12, unload 16, pipe cleaning 38 run
     with the real parameter blocks and ramp tables; results page;
     tools `paramblk.py`, `runfn.py`, probe `--pre --mem --seq
-    --countup --after`). Left: the same on the 2X (its own commands
-    and mask, two heads); which input ends the unload's last stage
+    --countup --after`). Done on the 2X too (both heads; its four
+    sensor lines match the config). Left: which input ends the unload's last stage
     and each sensor's pressed level; `machine_Constraints` and the
     filtering block into the probe's preload; the DP200 with the
     same tools instead of `fmseq.py`.

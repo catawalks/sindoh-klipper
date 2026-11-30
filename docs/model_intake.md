@@ -669,8 +669,11 @@ shared memory first. Build that on the PC, then run the commands:
 3. The command numbers: `blk.py` on the motion program's filament
    routines. What the caller sends before (the enable mask of the
    motors it holds, the material's row number): `calls.py` on the
-   callers. The FM program picks its sensor lines by that mask, so a
-   run without the enable command reads no sensor.
+   callers. The FM program picks its sensor lines and the
+   head by that mask, so a run without the enable command reads no
+   sensor. Take the mask from the routine that adds the extruder and
+   feed motor bits for a head, never from a guess; on a two-head
+   program run every command once per head.
 4. Run: `x1_cmd_probe.py ENGINE.elf ENABLE_CMD,8=MASK CMD
    --pre=ramps.txt --mem=param.txt --poke=OFFSET=ROW,... --seq`.
    `--seq` lists console lines, moves and switched lines in order.
