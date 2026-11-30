@@ -62,12 +62,15 @@ SCREEN_NEEDS = {'jog': ('JOG',), 'bedlevel': ('BED_MESH_CALIBRATE|BED_LEVEL',), 
 CAL_NEEDS = {'zend': ('Z_ENDSTOP_CALIBRATE',), 'probe': ('LV_PROBE_CALIBRATE',)}
 MANUAL_PROBE_CMDS = ('TESTZ', 'ACCEPT', 'ABORT')
 # Z HEIGHT's paper test is done over the middle of the print surface; after
-# homing the head stands at its home sensor, off the sheet. 1X: Sindoh's
-# own Z offset screen uses X 114, Y 100 (sindoh docs/1x_stock_routines.md).
-# The bed is lowered first, and the test starts 3 mm above the sensor's
-# height. Other models keep the test where homing leaves the head.
-ZEND_MOVE = ('G90\nG1 Z10 F600\nG1 X114 Y100 F6000\nG1 Z3 F600\n'
-             if IS_1X and not IS_2X else '')
+# homing the head stands at its home sensor, off the sheet. 1X and 2X:
+# Sindoh's own Z offset screen uses X 114, Y 100 (sindoh
+# docs/1x_stock_routines.md); the 2X has the same bed center (owner,
+# 2026-11-29). On the 2X the test is made with nozzle 1 (T0, the right
+# head): bed leveling and nozzle 2's Z offset are measured from it. The bed
+# is lowered first, and the test starts 3 mm above the sensor's height. The
+# DP200 keeps the test where homing leaves the head.
+ZEND_MOVE = ('G90\nG1 Z10 F600\n' + ('T0 CLEAN=0\n' if IS_2X else '') +
+             'G1 X114 Y100 F6000\nG1 Z3 F600\n') if IS_1X else ''
 # 1X bring-up: it runs beside Sindoh's own system, which still owns the
 # network set-up (the NETWORK page shows the ports; joining a WiFi network
 # and the IP settings stay on Sindoh's side) and the power button. SHUT
