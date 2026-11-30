@@ -37,6 +37,9 @@ options:
                       the stepper blocks, so there is no --enable-table, and the block fields
                       of --moves are the 6270's. Use --survey and commands by number.
   --io                the IO core program (default: FM)
+  --fan-cmd=C,N,P     for --fans: the fan command's number and the block offsets of the fan
+                      number and the percent (default 5,0x1c,0x20; read them from the motion
+                      program's fan function with ioblk.py or fn.py)
   --block=0xac80      DTCM offset of the command block (IO: 0xa8a0)
   --tick=N            after each command run the timer interrupt N times
   --clock=HZ          stepper block clock for the pulses/s figure (default 198.01e6: the constant the
@@ -103,6 +106,7 @@ CLOCK = float(opts.get('--clock', '198.01e6'))
 ADC0 = int(opts.get('--adc-level', '0x3c0'), 0)
 SUM = int(opts.get('--sum', '0x91d0' if opts.get('--soc') == '6170' else '0xa728'), 0)
 COUNT = int(opts.get('--count', '3000000'), 0)
+FANCMD = [int(x, 0) for x in opts.get('--fan-cmd', '5,0x1c,0x20').split(',')]
 sense = {}
 after = {}                               # register -> (read number, value from that read on)
 for kv in filter(None, opts.get('--after', '').split(',')):
@@ -623,8 +627,8 @@ elif '--enable-table' in opts:
         run(36, {8: 0})
 elif '--fans' in opts:
     for fan in range(14):
-        on, _, st, text = run(5, {0x1c: fan, 0x20: 100})
-        off, _, _, _ = run(5, {0x1c: fan, 0x20: 0})
+        on, _, st, text = run(FANCMD[0], {FANCMD[1]: fan, FANCMD[2]: 100})
+        off, _, _, _ = run(FANCMD[0], {FANCMD[1]: fan, FANCMD[2]: 0})
         print('fan %2d: 100 %% -> %s | 0 %% -> %s%s %s'
               % (fan, '; '.join(on) or '-', '; '.join(off) or '-', st, repr(text) if text.strip() else ''))
 elif '--heaters' in opts:

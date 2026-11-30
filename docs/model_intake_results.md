@@ -497,9 +497,31 @@ heater, which covers stock's 50 %.
 The two speed figures in the config came from `fmseq.py`, the older
 emulator, so that row checks the probe against the older tool, not
 against a measurement. The engines and input bits were confirmed on
-the machine long ago. Not run on the DP200: its IO program, the
-status map, the motor currents (command 2 writes PWM blocks 5, 7, 26,
-28, 29, 30 there).
+the machine long ago. Not run on the DP200: the status map, the
+motor currents (command 2 writes PWM blocks 5, 7, 26, 28, 29, 30
+there).
+
+**The DP200's IO program (2026-11-30):** `--soc=6170 --io
+--block=0x9340` (the IO block's place, from `extruder_send_config`;
+104 bytes as on the 6270). The fan command is 11 there, with the fan
+number at +0x20 and the percent at +0x24 (`--fan-cmd=11,0x20,0x24`).
+
+| What | Probe | Our config |
+|---|---|---|
+| Fan 0 | PWM channel 0 | hot end fan `pwm1` |
+| Fan 1 | PWM channel 1 | part fan `pwm2` |
+| Fan 3 | PWM channel 3 | exhaust fan `pwm4` |
+| Heater 0, full on (command 22) and off (23) | PWM channel 4 | nozzle heater `pwm5` |
+| Heater 1, full on (24) and off (25) | PWM channel 23 | bed heater `pwm24` |
+
+All five agree. Also seen and not in the config: fan 2 on PWM channel
+2 (`pwm3`), and fan 4 as bit 2 of the register 0xf9c3a500. Not
+resolved: which ADC input each heater's control reads (`--adc` gives
+no clear answer on this program: it reads all ten result registers on
+every pass and the probe's input model is the 6270's). `paramblk.py`
+and `sites.py` do not work on this program's addressing (absolute
+addresses, no table of globals): the block's place and the fan
+command were read with `fn.py`.
 
 ### Run 2: the 1X again, 2026-11-29, after the corrections
 

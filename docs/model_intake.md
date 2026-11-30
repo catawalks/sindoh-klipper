@@ -854,6 +854,11 @@ on the printer we compare with.
     steps them by itself is not built;
   - `machine_Constraints` and the filtering block are still zero
     in the probe's preload (`paramblk.py` lists both).
+  - on 88PA6170 programs (absolute addresses instead of a table of
+    globals) `paramblk.py`, `dbcalls.py` and `sites.py` find
+    nothing: read the block places and command numbers with `fn.py`,
+    and pass them to the probe (`--block`, `--fan-cmd`); the probe's
+    ADC input model is the 6270's.
 - Some tools carry a known model's values as defaults or in comments
   (`gen_thermistors.py`'s table sizes; `tools/README.md` has bring-up
   notes per model). A blind session reports what it saw.
