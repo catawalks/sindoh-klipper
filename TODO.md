@@ -18,8 +18,9 @@ The list as it stood before 2026-11-12, with all results:
   the owner tries a roll of regular PLA and may open the feeder.
   Found on the way: the bay switch (GPIO 76) reads "filament" only
   while the tip is pushed in and drops the moment the filament moves
-  on. The start condition on it is out of the 1X and 2X load macros
-  (in the repository; **not installed**). Still to change: the 2X
+  on. The start condition on it is out of the 1X and 2X load macros:
+  installed on the 2X 2026-11-30 (file before: `x2_printer.cfg.before_nobay`),
+  **not on the 1X yet** (it was printing). Still to change: the 2X
   unload's "until the bay switch releases" stretch cannot work on
   this head; use the bay encoder going quiet. Check the same on the
   1X before touching its unload (it ran there on 11-21).
