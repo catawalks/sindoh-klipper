@@ -365,9 +365,16 @@ encoder moving, is printed as U1 and stops nothing in this program.
 Our 1X unload does the same: feed until the bay switch releases,
 then `bay_extra` 240 mm; it has no 50 mm case and gives up after
 900 mm where stock gives up after 729. Not done: each stage's sensor
-level (pressed is high or low) against the printer, and the names of
-material rows 6, 7 and 12; the inputs were stepped by hand at fixed
-read counts.
+level (pressed is high or low) against the printer; the inputs were
+stepped by hand at fixed read counts.
+
+**Material numbers** (`getMaterialString` in the motion program; the
+row number of MCONF_FILAMENT_TYPE and the cartridge chip's material
+code): 0 ETC, 1 PLA, 2 ABS, 3 WOOD, 4 HIPS, 5 PETG, 6 FLEX, 7 PVA,
+8 NYLON, 9 ELAS, 10 COP, 11 PC, 12 PVA+, 13 ASA (the database has
+rows 0 to 12). So the 50 mm run-on after the bay switch is for FLEX,
+PVA and PVA+, the same three rows the database unloads at 140 C
+instead of 65 or 80.
 
 ## Fan rules of the 1X's motion program (2026-11-30, PC only)
 
