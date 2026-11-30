@@ -363,8 +363,10 @@ FM program, 240 mm, or 50 mm for material rows 6, 7 and 12 (the run
 prints "StopBy-U2"); a second counter, passes without the bay
 encoder moving, is printed as U1 and stops nothing in this program.
 Our 1X unload does the same: feed until the bay switch releases,
-then `bay_extra` 240 mm; it has no 50 mm case and gives up after
-900 mm where stock gives up after 729. Not done: each stage's sensor
+then `bay_extra` 240 mm, and since 2026-11-30 50 mm when the unload
+is called with a soft material (`UNLOAD_FILAMENT MATERIAL=FLEX`,
+TPU, PVA, PVA+; the screen passes its preset's name). It gives up
+after 900 mm where stock gives up after 729. Not done: each stage's sensor
 level (pressed is high or low) against the printer; the inputs were
 stepped by hand at fixed read counts.
 

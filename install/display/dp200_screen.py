@@ -3774,6 +3774,8 @@ def fil_confirm(mode, name, t, head=None):
     (head: 1 or 2 on a printer with two nozzles)."""
     macro = 'LOAD_FILAMENT' if mode == 'load' else 'UNLOAD_FILAMENT'
     arg = 'TEMP=%d' % t if head is None else 'HEAD=%d TEMP=%d' % (head, t)
+    if mode != 'load' and name != 'CUSTOM' and re.match(r'^[A-Za-z0-9+]+$', name):
+        arg += ' MATERIAL=%s' % name   # the unload's last stretch is shorter for the soft materials
     what = name if name != 'CUSTOM' else 'filament'
     noz = 'the nozzle' if head is None else 'nozzle %d' % head
     return ('confirm', 'Heat %s to %d°C and %s %s?' % (noz, t, mode.upper(), what),
