@@ -459,16 +459,17 @@ A coverage table for the 1X config (results page) shows what can
 now come from firmware alone: everything but the filament motion
 pick-ups' inputs and the second bed sensor input.
 
-**Order from here (owner 2026-11-29):** map what is still missing
-(TODO 68), try the DP200 through the procedure, then hand the 1X to a
-fresh blind session for a full validation, and only then take in
-other models.
+**State on 2026-11-30:** the three machines we own run through the
+readers and the probe, both chip families (1X and 2X: 88PA6270;
+DP200: 88PA6170), and what comes out agrees with their configs: pins,
+motors, sensors, heaters, fans and fan rules, motor currents, the
+shared memory map, and the filament sequences with their stages,
+limits and error numbers (results page). The filament sensor lines,
+which were the last "needs a machine" item for the 1X, come out of
+the FM program.
 
-**Next (TODO 59 to 64):** the rest of the command probe; the blind run's readers into
-`tools/`; the database lookup as one reader; then the 2X run, then
-the 7X. The 30X stays out: its firmware key is unknown.
-
-**2026-11-30:** the filament sequences inside the FM program now run in
-the probe on the PC (1X: load, unload, pipe cleaning, with the stages'
-speeds, limits, error numbers and sensor lines; results page). Next:
-the same on the 2X, then the fan switch-on conditions (TODO 68, 71).
+**Order from here (owner 2026-11-30):** the third blind run on the 1X
+(TODO 64; the first run by another model than the one that wrote the
+page and the tools), then a blind run on the 2X, then the first model
+we do not own (the 7X's package is on the PC). The 30X stays out: its
+firmware key is unknown. Open tool points: TODO 59, 61, 69.

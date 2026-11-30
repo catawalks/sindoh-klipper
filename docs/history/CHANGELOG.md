@@ -5,6 +5,44 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-11-30
+
+- **Model intake: the filament sequences inside the FM program run on
+  the PC** (1X `636bfce`, 2X `31d0fd6`, DP200 `01011d9`): new readers
+  `paramblk.py` (the parameter blocks and the shared memory map),
+  `runfn.py` (the ramp tables the motion program computes),
+  `sites.py` (every call of a function with its condition). The
+  command probe got `--pre --mem --seq --after --countup --toggle
+  --memreads` and reads its block's place from the program.
+- **The readers read the 88PA6170 programs** (`e8dda1a`): the older
+  models address data absolutely; `elfabs.py` tells the styles apart.
+  DP200: memory map, filament commands, sensor, fan rules, ADC
+  inputs, status map, motor currents, all agreeing with its config.
+- **Fan rules of the 1X and 2X read from the motion program**
+  (`369fa8b`, `31d0fd6`). Owner's decisions: the power supply fan rule
+  stays ours; the exhaust follows stock unless the slicer sets it
+  (`a8329e9`, on the 1X and the 2X).
+- **Unload run-on after the bay switch:** stock's 240 mm, and 50 mm
+  for FLEX, PVA, PVA+ (`952cb5a`; 1X and 2X macros, the screen passes
+  the material). Material numbers from `getMaterialString`.
+- **DP200 load and unload watch the filament encoder** (`7bb9247`;
+  installed on the dev printer, not run with filament).
+- **1X run-from-USB stick released as pre-release `1x-usb-test-1`**
+  (`10ee8d6`): one image, two partitions, grows on first start.
+- **Corrected on the way:** the 1X is wired as head 2 (enable mask
+  0x200117); the DP200's "filament sensor" is the cartridge lever.
+
+## 2026-11-29
+
+- **Model intake procedure** (`docs/model_intake.md`) with two blind
+  runs on the 1X, the command probe (`tools/x1_cmd_probe.py`) and the
+  readers in `tools/intake/`; the 2X and the DP200's FM program
+  through the probe. Results: `docs/model_intake_results.md`.
+- **1X run-from-USB stick built and tested on the owner's 1X** (takeover,
+  paper test, network, a pull during a print, storage growth).
+- **Screen:** SYSTEM, INFO shows where the system runs; Z HEIGHT paper
+  test works on the 1X.
+
 ## 2026-11-25
 
 - **First print on the v0.1.2 test build** (work printer, `0be1aace`):

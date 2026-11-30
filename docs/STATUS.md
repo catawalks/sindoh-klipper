@@ -1,8 +1,47 @@
-# Status (overwrite in place; last updated 2026-11-25)
+# Status (overwrite in place; last updated 2026-11-30)
 
 The project: Klipper on Sindoh 3DWOX printers, on the printer's own SoC.
 Two DP200 setups exist, and they are different on purpose; a third
 machine, the owner's 1X, is being ported (its own section below).
+
+## Start here (2026-11-30)
+
+**Current work: taking in printer models from their firmware alone**
+(PROJECTS #14). The procedure is [model_intake.md](model_intake.md);
+it holds no model's answers. What it has produced so far, per
+machine, is in [model_intake_results.md](model_intake_results.md).
+The tools are `tools/x1_cmd_probe.py` and `tools/intake/` (start with
+its README).
+
+- **Next step:** the third blind run on the 1X (TODO 64). The brief
+  is ready on the PC (`D:\DP200\backup\intake_test_1x_v3\BRIEF.md`, not in a repository). The owner starts
+  that session at the PC. A blind session gets no answers: nothing
+  from the results page, the 1X pages or the configs.
+- **State of the three machines we own, as intake targets:** 1X and
+  2X (88PA6270) and DP200 (88PA6170) all run through the readers and
+  the probe, and what comes out agrees with their configs. Open
+  points are TODO 59 to 71.
+- **Rules that bit us:** take the enable mask from the routine that
+  builds it, never from a guess (the 1X is wired as head 2); check
+  the notes before calling something new (the DP200's "filament
+  sensor" was the cartridge lever we had tested); results never go
+  into the procedure page.
+
+**Installed on the printers on 2026-11-30** (each with the previous
+file beside it):
+- 1X: `x1_macros.cfg` (exhaust rule, 50 mm unload for soft
+  materials) and the screen app of that day. It runs its installed
+  system from internal storage (cold start).
+- 2X: `x2_printer.cfg` (the same two) and the same screen app. It
+  runs from the card's fourth partition until its next power cycle.
+- Dev DP200: `dp200_macros.cfg` with the encoder watch in LOAD and
+  UNLOAD.
+
+None of the three has been run with filament or in a print since;
+the tests are in TODO ("Owner at a printer", 68, 71).
+
+**Released:** the 1X run-from-USB test stick, pre-release
+`1x-usb-test-1` on sindoh-klipper ([1x_usb_stick.md](1x_usb_stick.md)).
 
 ## The two printers
 

@@ -218,116 +218,78 @@ shipped config or the slicer profiles.
 
 ## Agent (no owner needed)
 
-Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
-[docs/model_intake.md](docs/model_intake.md)):
-59. **Command probe for the 88PA6270 core programs**
-    (`tools/x1_cmd_probe.py`, PC only). First version 2026-11-29: on
-    the 1X the FM program's enable table and motor-to-engine map
-    agree with our config, and so do the IO program's heater and
-    fan PWM channels and each heater's ADC input
-    (docs/model_intake_results.md). Still to do: the other IO
-    commands' PID parameters and limits; motor currents,
-    latch, lamp, beeper and speeds are done; the home
-    sensors are done too (input bits, and bit n = GPIO 68 + n fitted
-    on four known lines: find it in the device tree or the SoC's
-    pin list); speeds from the stepper block values;
-    block fields read from the motion program automatically; the
-    run-time parameter tables; then the 7X's programs. The 2X's
-    programs ran 2026-11-29: every point agrees with its config.
+Model intake (PROJECTS #14). Procedure:
+[docs/model_intake.md](docs/model_intake.md); what it has produced
+per machine: [docs/model_intake_results.md](docs/model_intake_results.md);
+what was done when: docs/history/CHANGELOG.md, 2026-11-29 and 11-30.
+Only open items here.
+64. **Third blind run on the 1X: the next step** (owner 2026-11-30).
+    A fresh session follows the procedure with the package only; the
+    brief is ready (local: `D:\DP200\backup\intake_test_1x_v3\BRIEF.md`).
+    The owner starts it at the PC. Then compare item by item as the
+    procedure's "Testing this procedure" says, turn every miss into a
+    change to the page or a tool, and write the run into the results
+    page. After it: a blind run on the 2X, then the first model we do
+    not own.
+59. **Command probe, what is left:** the bit-to-pad rule of the UPC
+    input register from the device tree or the SoC's pin list (it is
+    fitted on five known lines); `machine_Constraints` and the
+    filtering block in the 6270 preload (`paramblk.py --global`
+    builds them; the probe's layout still loads zeros there); the fan
+    command's number and fields read automatically on the 88PA6170
+    (now `--fan-cmd`, from `fn.py`); `runfn.py` on an 88PA6170
+    program (not tried: the DP200 has its ramp tables in the file);
+    the 7X's programs.
 61. **Database lookup reader** for all models, from the blind run's
     338-pair list; test against the four databases we hold.
-62. **Look at two differences the blind run showed on the 1X:** Y
-    (stock's sensor trip at 5.31 mm, then a 5.5 mm move; our
-    `position_endstop` 5.5) and Z (trip 3.1 mm above stock's zero and
-    6.9 mm down; we measured about 1.5 mm and 7.24 mm). Reading only;
-    any change to the config is the owner's call.
+62. **1X Z against stock** (second blind run): stock's trip is 3.1 mm
+    above its zero and it moves 6.9 mm down; we measured about 1.5 mm
+    and 7.24 mm. Reading only; any change is the owner's call. (Y is
+    item 70.)
 63. **Fuse rule on 6270 machines:** stock's `run.sh` and `update.sh`
     write the SoC's fuses when `/proc/cpuinfo` does not show four
     processors. Check our 1X and 2X start scripts and any future
     6270 kernel plan against it (never a stock start with another
     count); write it into sindoh `docs/1x.md`.
-66. **1X and 2X: the control fan (owner at the printer).** Stock runs
-    fan number 13 on PWM channel 13 (`pwm14`) at 100 % in idle,
-    during and after a print; the motion program calls it the
-    control fan. Neither config drives it
-    (docs/model_intake_results.md, 2026-11-29). Owner 2026-11-29:
-    the 1X has no such fan; the 2X is not open far enough to see.
-    To do with the owner at the 2X: switch `pwm14` on and listen.
-    If a fan runs, add it to the 2X config.
+66. **2X: the control fan (owner at the printer).** Stock runs fan 13
+    on `pwm14` at 100 %; neither config drives it. The 1X has no such
+    fan (owner). At the 2X: switch `pwm14` on and listen; if a fan
+    runs, add it to the 2X config.
 67. **2X config: outputs found by the probe and not defined:** latch
     solenoids `pwm18` (head 1) and `pwm8` (head 2), press clutch
-    lines GPIO 148 and 191. Read from stock's routines when each is
-    switched before adding anything. Inputs GPIO 68 and 94: most likely
-    the two extruder pressure home sensors (by elimination on
-    stock's sensor page); which is head 1's needs a hand test with
-    the owner. Enable lines 77 and 41: not used by the 2X's
-    program, leave out.
-68. **Intake: before a new model.** Done 2026-11-30: fan switch-on
-    conditions and delays (`sites.py`; results page), filament sensor
-    lines and sequences (TODO 71), the 2X through the same readers.
-    The DP200's IO program ran 2026-11-30 (fans and heaters agree
-    with its config); the readers read the 88PA6170 programs since
-    then (shared memory map, filament commands and sensor, fan
-    rules, ADC inputs, sequences with stepped inputs, status map,
-    motor currents: results page). **Owner at the DP200:** stock
-    sets a fan output our config does not define, `pwm3` (its fan
-    3, the database's FAN_EX): switch it on and listen. Then a
-    fresh blind session on the 1X for the full validation (owner
-    2026-11-29), before any new model.
-    **Fan rules against our 1X config:** power supply fan decided
-    (owner 2026-11-30): ours stays, "runs with any heater"; stock
-    keeps a heater on whenever it is awake, so the two are the same
-    and ours says why. Exhaust (owner 2026-11-30: the slicer wins,
-    stock's rule as fallback): written into `x1_macros.cfg`
-    (`_EXHAUST`, `M106 P3`, `PRINT_START MATERIAL= EXHAUST=`), the
-    templates compile. On the owner's 1X since 2026-11-30 (the
-    file before it: `x1_macros.cfg.before_exhaust`); the six cases
-    pass with fan commands alone (PLA 80 %, ABS off, `M106 P3` and
-    `EXHAUST=0` kept over the end macro, off 10 s after done, part
-    fan untouched by other fan numbers). Left: a real print without
-    and one with an exhaust value from the slicer. The 2X config
-    has the macros and the 50 mm unload too, on the owner's 2X since
-    2026-11-30 with that day's screen app (fan-command checks pass);
-    its print start and end macros do not exist yet and are to call
-    `_EXHAUST_AUTO`.
-70. **1X config, Y is 0.19 mm off stock's** (results page,
-    2026-11-29): stock has the Y trip at 5.31 mm and rests at -0.19;
-    ours has the trip at 5.5 and the rest point as 0. Proposed:
-    `position_endstop: 5.31` plus the unit's `HomeYOffset`. Owner's
-    decision; then a homing check with the owner at the printer.
-71. **Filament sequences in the probe: what is left.** Done
-    2026-11-30 on the 1X (load 12, unload 16, pipe cleaning 38 run
-    with the real parameter blocks and ramp tables; results page;
-    tools `paramblk.py`, `runfn.py`, probe `--pre --mem --seq
-    --countup --after`). Done on the 2X too (both heads; its four
-    sensor lines match the config). The unload's last stage is settled (bay switch, then
-    240 mm, or 50 mm for material rows 6, 7, 12; ours has the 240).
-    Rows 6, 7, 12 are FLEX, PVA, PVA+ (results page). Our 1X
-    unload has the 50 mm for them (owner 2026-11-30; `MATERIAL=`,
-    the screen passes it): on the owner's 1X since 2026-11-30
-    (with the screen app of that day), **no unload run with it yet**.
-    Left: each sensor's pressed level; `machine_Constraints` and the
-    filtering block into the probe's preload; the DP200 with the
-    same tools instead of `fmseq.py`.
-69. **From the second blind run on the 1X (2026-11-29):** (a) Done:
-    stock's TMC settings differ per model; no contradiction (results
-    page). On the 2X, which drivers get the program's three writes
-    is still to be read (TODO 67).
-    (b) Done: no routine sends fan 12; the GPIO 127 line stays
-    as the set-up leaves it (results page). (c) `calls.py`: jump-table cases,
-    doubles, call by address; a routine view filter. (d) A method
-    for the screen app's page list. (e) Done: step 14 finished, 72 of 81 routines; left: the FM
-    program's own filament sequences (need the run-time parameter
-    tables in the probe), the factory test, the move planner.
-    (f) The carry-over row on motor current offsets: reword (model
-    values on the 1X, still read from the unit).
+    lines GPIO 148 and 191: read from stock's routines when each is
+    switched before adding anything. Inputs GPIO 68 and 94 are most
+    likely the two extruder pressure home sensors: which is head 1's
+    needs a hand test with the owner. Which drivers get the 2X
+    program's three TMC writes is not read.
+68. **Fans and exhaust, what is left.** (a) Owner at the DP200:
+    stock sets `pwm3` (its fan 3, the database's FAN_EX), which our
+    config does not define: switch it on and listen. (b) 1X: a real
+    print without and one with an exhaust value from the slicer (the
+    rule is installed; only fan-command checks so far). (c) 2X: its
+    print start and end macros do not exist yet; they are to call
+    `_EXHAUST_AUTO` (the macros are installed).
+69. **Readers, what is left** (second blind run): `calls.py` on
+    jump-table cases, doubles and calls by address, and a routine
+    view filter; a method for the screen app's page list; the factory
+    test and the move planner are not read; the carry-over row on
+    motor current offsets needs rewording (model values on the 1X,
+    still read from the unit).
+70. **1X config, Y is 0.19 mm off stock's** (results page): stock has
+    the Y trip at 5.31 mm and rests at -0.19; ours has the trip at
+    5.5 and the rest point as 0. Proposed: `position_endstop: 5.31`
+    plus the unit's `HomeYOffset`. Owner's decision; then a homing
+    check with the owner at the printer.
+71. **Filament sequences, what is left:** each filament sensor's
+    pressed level against the printer (1X, 2X); one unload on the 1X
+    with the new macro, and one with a soft material (50 mm run-on);
+    the DP200 encoder watch's three filament tests ("Owner at a
+    printer" above).
 65. **Screen app: print time estimates are off** (owner 2026-11-29,
     1X printing): the screen showed 29:00 and "2:49 remaining" while
     Mainsail showed 3:17 to 3:22 remaining in both of its estimates.
     Find what the two screen numbers are computed from and make them
-    agree with Mainsail's. After the intake work.
-64. **Blind run on the 2X** once 59 to 61 are in (owner's order: 1X
-    first, then the 2X).
+    agree with Mainsail's.
 
 Input shaper sensor (the system behind the accelerometer):
 19. **Make the sensor setup part of the install:**

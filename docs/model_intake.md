@@ -163,9 +163,14 @@ what the probe does not cover yet:
      private ones. `gen_thermistors.py` has the DP200's table sizes
      built in: check them against the new program's symbols.
    - `x1_cmd_probe.py` knows two chips: the 88PA6270 by default and
-     the 88PA6170 with `--soc=6170` (FM program; enable lines there
-     are bits of the stepper blocks, and the input registers are the
-     local ones at 0x1658 and 0x165c).
+     the 88PA6170 with `--soc=6170` (both core programs; enable lines
+     there are bits of the stepper blocks, and the inputs are the
+     local words at 0x1658 and 0x165c, so `--scan` and `--status-map`
+     take those addresses: `--inputs=0x0800165c,0x08001658`). It reads
+     the command block's place from the motion program by itself.
+   - The readers in `tools/intake` read both code styles of the
+     motion programs (addresses through a table on the 88PA6270,
+     absolute on the 88PA6170) and tell them apart themselves.
 
 ## Steps
 
@@ -413,10 +418,11 @@ scripts, and anything else that watches the stock programs. `S`
 - Each ramp is printed with its length, time and average
   acceleration. Stock's ramps are not straight lines: give the three
   figures, not one fitted number.
-- What the probe cannot do yet goes in "Unknown": moves whose
-  parameters come from tables the motion program fills at run time,
-  and inputs that only the stepper hardware or the motion program
-  watches (found by other steps, or not at all).
+- Moves whose parameters come from blocks and tables the motion
+  program fills at run time (the filament sequences) are run in step
+  14 with those blocks built on the PC. What the probe still cannot
+  do goes in "Unknown": inputs that only the stepper hardware or the
+  motion program watches (found by other steps, or not at all).
 - **Names from the factory test:** the motion program's factory
   routine takes commands by name (home sensors, encoders, fans,
   pressure release, the motor list per model). Those strings are a
@@ -597,9 +603,8 @@ target, speed and acceleration, and every signal or temperature it
 waits for; where the numbers come from (constant or database column);
 what ends it early. Read with `elfcalls.py` for the outline, then a
 reader that shows each call with its arguments (`calls.py`; `elfdis.py`
-one instruction at a time is too slow for routines of 5 kB); on the
-88PA6170 `fmseq.py` runs the FM commands with the real database
-blocks. On the 6270 most of a move is an FM command sent by number:
+one instruction at a time is too slow for routines of 5 kB). On both
+chips most of a move is an FM command sent by number:
 the sheet needs a table of the command numbers used and what each one
 is for, and speeds and accelerations stay "Unknown" until the command
 probe exists. Form: one table per routine, a row per move (axis,
@@ -804,8 +809,8 @@ so far and their results: [model_intake_results.md](model_intake_results.md).
 
 1. **Start a fresh session** with this page and the model's update
    package only. Its brief (the first run's is the pattern, local:
-   `intake_test_1x/BRIEF.md`; the full validation's:
-   `intake_test_1x_v2/BRIEF.md`) lists what is open and what is off
+   `intake_test_1x/BRIEF.md`; the newest, for the third run:
+   `intake_test_1x_v3/BRIEF.md`) lists what is open and what is off
    limits: that model's and its nearest siblings' pages, plans,
    configs, install scripts and local files, our earlier unpack of the
    package, the results page, TODO, PROJECTS, STATUS and the history.
@@ -875,12 +880,14 @@ on the printer we compare with.
   above. The plan (PROJECTS #14) is to script them so that a model is
   one run.
 - `x1_ucode_probe.py` and `sindoh_engine_gpio.py` were written for the
-  88PA6270 programs; the 88PA6170 has its own (`fmprobe.py`,
-  `pwmprobe.py`, `fmseq.py`). A third SoC (the 30X is unknown, and its
-  update key too) needs a look before any step here applies.
-- Routines are decoded by reading disassembly; there is no tool that
-  turns a routine into a move list on the 6270 (on the 6170 `fmseq.py`
-  does part of it).
+  88PA6270 programs; for the 88PA6170's start-up there are the older
+  `fmprobe.py` and `pwmprobe.py` (`fmseq.py` is replaced by the
+  command probe). A third SoC (the 30X is unknown, and its update key
+  too) needs a look before any step here applies.
+- Routines of the motion program are decoded by reading the outline
+  (`calls.py`, `sites.py`); only the FM and IO commands they send are
+  run (the command probe). There is no tool that turns a whole
+  routine into a move list.
 - The database lookup (step 13) is not built as a tool: the one
   install script that reads a database covers one model's motor
   currents. One reader for all
