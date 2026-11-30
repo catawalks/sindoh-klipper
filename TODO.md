@@ -10,6 +10,20 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
+- **2X head 1: the first load stalls** (owner 2026-11-30, silk PLA).
+  Stepped feed with the feed motor alone: the filament moves cleanly,
+  stands still for a step, moves again and stops for good after about
+  320 mm of motor travel, short of the extruder entry (GPIO 135 never
+  trips). Gears slipping on the smooth filament, or the feed teeth:
+  the owner tries a roll of regular PLA and may open the feeder.
+  Found on the way: the bay switch (GPIO 76) reads "filament" only
+  while the tip is pushed in and drops the moment the filament moves
+  on. The start condition on it is out of the 1X and 2X load macros
+  (in the repository; **not installed**). Still to change: the 2X
+  unload's "until the bay switch releases" stretch cannot work on
+  this head; use the bay encoder going quiet. Check the same on the
+  1X before touching its unload (it ran there on 11-21).
+
 - **DP200: encoder watch in LOAD and UNLOAD** (owner 2026-11-30).
   `dp200_macros.cfg` counts the filament encoder's pulses itself
   (`[feed_encoder filament]` on the same pin as the runout sensor)
