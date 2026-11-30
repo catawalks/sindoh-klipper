@@ -2,7 +2,10 @@
 
 **Status (2026-11-30): tested on the owner's 1X from a written stick;
 release image `1x_usb_build/1x_usb_stick.img` (1.8 GB, local) built
-with every fix found in the tests. Not released.** The stick runs our system on a
+with every fix found in the tests, booted end to end on the owner's 1X.
+Released as a pre-release for a tester:
+[1x-usb-test-1](https://github.com/catawalks/sindoh-klipper/releases/tag/1x-usb-test-1)
+(2026-11-30, `1x_usb_stick.img.xz`, 170 MB).** The stick runs our system on a
 3DWOX 1X without writing anything to the printer (PROJECTS #13, the
 portable form). It is meant for a tester who has a 1X and wants to try
 our system; taking the stick out and a power cycle gives stock back.
