@@ -403,6 +403,14 @@ scripts, and anything else that watches the stock programs. `S`
     step. The limit messages alone only fire at the table's ends.
   - PWM channel n is the register block at 0xf9304100 + 0x100 n on
     both chips (the device tree's `dec-pwmN`).
+  - Heater full-on and full-off commands: read their numbers from the
+    motion program's full-on and full-off functions and run them by
+    number; `--heaters` assumes one program's numbers.
+  - Moves on a model with two carriages: `--moves` has one program's
+    block fields. Take every field `blk.py` prints for each move and
+    homing function and run cmd 0 with them (`--seq`).
+  - A board flag in the preload (`machine_Constraints`) can pick the
+    pins: put each value in with `--pre` and diff the runs.
   - Fans that the motion program's fan function switches as its own
     GPIO lines never reach the IO program: read that function's
     switch first, then run `--io --fans` for the rest.
@@ -711,7 +719,9 @@ shared memory first. Build that on the PC, then run the commands:
 4. Run: `x1_cmd_probe.py ENGINE.elf ENABLE_CMD,8=MASK CMD
    --pre=ramps.txt --mem=param.txt --poke=OFFSET=ROW,... --seq`.
    `--seq` lists console lines, moves and switched lines in order.
-   A stage that waits for a counter another core keeps (the filament
+   `--memreads` names the counter words; they come per head (one
+   pair per head in the status block). A stage that waits for a
+   counter another core keeps (the filament
    encoders in the status block) needs `--countup=ADDRESS=N`; a
    sensor that trips on the way, `--sense=` for its resting level and
    `--after=REGISTER=N=VALUE`. Where a stage does not end and no
@@ -781,6 +791,8 @@ opposite.
 | Command and macro names with a digit in the middle cannot take parameters |
 | Fields a caller stores in the first word of an FM block are lost: the command number is written over them |
 | A `(UPC_FAULT)` stub in place of a function marks a head this model does not have |
+| Two carriages have an engine each; the carriage is picked by a block field of the move, not by a motor bit |
+| One flag in the preload can pick the board revision's pins in the core programs: run the probe once per value |
 
 ### 18. What our side needs
 

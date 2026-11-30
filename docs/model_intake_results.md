@@ -602,6 +602,38 @@ with 8631 in its comment: where that value came from is not traced
 Not known on the DP200: what fan 3 (`pwm3`) drives (owner's listen
 test, TODO).
 
+### 2X run 1, 2026-11-30 (Opus 5.5, the 1X open as sibling)
+
+A fresh session followed the procedure for the 2X with its package
+alone, the 1X's pages and config open as the sibling and everything
+about the 2X off limits (brief and output: local
+`intake_test_2x_v1/`). Two turns; no tool failed; no off-limits file
+opened.
+
+| Item | Result |
+|---|---|
+| Preload layout, checksum, block places, shared memory map | right; it found the probe's default layout wrong for this program and read the right one |
+| Two carriages | right: X1 = stepper block 5, enable gpio56, home input bit 6 (gpio74), homes to the right; X2 = block 0, gpio164, bit 31 (gpio99), homes to the left; the carriage is a block field, not a motor bit |
+| Shared engines | right: E1/E2 on block 3 with enables gpio53/44, C1/C2 on block 4 with gpio96/50 |
+| Y, Z, probe | right (bits 14, 15, 13; gpio153 the probe supply) |
+| Steps per mm | right; new: an unused `ifNewYfact` would give Y 80.160 |
+| Heaters, ADC inputs, limits, thermistor bases | right: head 1 PWM 24 / ADC 4, head 2 PWM 4 / ADC 1, bed PWM 27 / ADC 2 |
+| Board revision | right: one flag in `machine_Constraints` picks NAND (r1) or eMMC (r2) pins: fans 126/127 against 112/113, extruder sensors 135/134 against 121/120 |
+| Filament switches and polarity | right (76, 80, 135, 134 on r1; set = no filament) |
+| Fans | right, every output of our config; PSU fan 50 % idle |
+| Pressure release (cam) home sensors | **answered where we had a guess:** head 1 = input bit 26 (gpio94), head 2 = bit 0 (gpio68), from the code that moves each head's cam (TODO 67 had "68 and 94, which is head 1's needs a hand test") |
+| Tool change | right and more than ours: it decoded stock's "injection" after the first change (2 mm, which our macro left out) and the Flex variant (12 mm insert, 1 mm injection) |
+| Second nozzle offsets | right: X and Y from `X2_AXIS_COMPENSATION` / `Y_AXIS_COMPENSATION`, Z from the difference of the two heads' `HomeZOffset` + `gapAdjust`; applied while T1 is active, with the signs |
+| X1 home position | right: trip, then +19.35 mm + `HomeXOffset` (our 243.35 against 262.7) |
+| Encoder words | right for the bay encoders (+0x18 head 1, +0x1c head 2); the extruder side +0x14 not listed |
+| TMC driver register writes | **missing** (not read) |
+| Timed switch-off delays | missing (the task table is indexed; no reader found its writer) |
+
+Its feedback went into the procedure where it is a method (two
+carriages, board flag, full-on commands, encoder words per head); the
+tool points (`--moves` and `--heaters` with fixed fields, `blk.py`
+branches, `strs.py` length, `xrefpc.py`) are in TODO 69.
+
 ### Run 3: the 1X, 2026-11-30, the first by another model
 
 A fresh session on Claude Opus 5.5 followed the procedure as it stood

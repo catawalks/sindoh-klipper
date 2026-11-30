@@ -256,8 +256,10 @@ Only open items here.
     output local `intake_test_1x_v3/`): right on every pin and value we
     know, right where ours was wrong once (the encoder words per head),
     the frame position of the X and Y home missing. Score and what
-    changed: results page, "Run 3". Next: a blind run on the 2X, then
-    the first model we do not own. Left from its feedback: an effort
+    changed: results page, "Run 3". The 2X's first blind run done the
+    same day (results page, "2X run 1"): right on every 2X pin and
+    value we know, the pressure sensors answered, the TMC writes and
+    the timed delays missing. Next: the first model we do not own. Left from its feedback: an effort
     note for step 14, the parser code list for step 15, a `--heads`
     option in the probe, `--help` in `x1_ucode_probe.py`, a
     `--strings` option in `kodis.py`.
@@ -288,9 +290,10 @@ Only open items here.
 67. **2X config: outputs found by the probe and not defined:** latch
     solenoids `pwm18` (head 1) and `pwm8` (head 2), press clutch
     lines GPIO 148 and 191: read from stock's routines when each is
-    switched before adding anything. Inputs GPIO 68 and 94 are most
-    likely the two extruder pressure home sensors: which is head 1's
-    needs a hand test with the owner. Which drivers get the 2X
+    switched before adding anything. Inputs GPIO 94 and 68 are the
+    pressure release (cam) home sensors of head 1 and head 2 (the 2X
+    blind run read it from the code, 2026-11-30); a hand test would
+    confirm. Which drivers get the 2X
     program's three TMC writes is not read.
 68. **Fans and exhaust, what is left.** (a) Owner at the DP200:
     stock sets `pwm3` (its fan 3, the database's FAN_EX), which our
@@ -299,7 +302,11 @@ Only open items here.
     rule is installed; only fan-command checks so far). (c) 2X: its
     print start and end macros do not exist yet; they are to call
     `_EXHAUST_AUTO` (the macros are installed).
-69. **Readers, what is left** (second blind run): `calls.py` on
+69. **Readers, what is left** (blind runs; from the 2X run: `--moves`
+    and `--heaters` use one program's fields and numbers, `blk.py` shows
+    one branch of a conditional store and does not flag word 0,
+    `strs.py` needs a minimum length option, `xrefpc.py` misses negative
+    offsets; from earlier runs): `calls.py` on
     jump-table cases, doubles and calls by address, and a routine
     view filter; a method for the screen app's page list; the factory
     test and the move planner are not read; the carry-over row on
