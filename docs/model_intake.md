@@ -512,6 +512,20 @@ scripts, and anything else that watches the stock programs. `S`
   routine ever sends its number.
 - Sheet: one row per heater, sensor, fan and output.
 
+**When each fan runs** is in the motion program, not in a core
+program. `tools/intake/sites.py ENGINE.elf FAN_FUNCTION` lists every
+call of the fan function with the outline lines before it: the fan
+number, the value (a constant or a database column), the compare it
+sits under and the message printed with it. Sort the calls into:
+start-up, each print state (the state messages name them), load and
+unload, leveling, idle, pause and resume, emergency stop; leave the
+factory test routines out. The timed switch-offs: the routine that
+queues a task by name holds one delay per name (a constant or a
+database column), the one-second thread holds what each task does and
+the guard it checks first. Read both with `calls.py -b` and `fn.py`.
+Values that are columns: take them from the database lookup (step
+13), per material where the column is in the material table.
+
 ### 13. The settings database: a lookup, not a copy
 
 An update package does not carry `karas.db`, and it does not have to. The database is on
@@ -823,8 +837,6 @@ on the printer we compare with.
   program's fan and heater PWM channels and each heater's ADC input;
   home sensors and status inputs; motor currents, solenoid and clutch
   outputs; speeds of any move. Open:
-  - fan switch-on conditions in the main thread, and the delays the
-    callers pass to the one-second thread;
   - the 1.1 % left between the probe's speeds and the measured ones
     (the clock constant now comes from the motion program's ramp
     table routine), and the ramp figures against the measured fit

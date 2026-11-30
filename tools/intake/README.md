@@ -35,6 +35,7 @@ through the wrapper: `py -3 -I tools/intake/run.py x1_cmd_probe.py ...`.
 | `strs.py FILE [N]` | Strings of a file (there is no `strings` in this Git Bash) |
 | `paramblk.py ELF DATABASE [--out=FILE]` | The parameter blocks the motion program writes into the shared memory (filament load, unload, cleaning values): place, size, source global, and each field's database column and value. Also the map of the shared memory. `--out` writes the file the command probe loads with `--mem` |
 | `runfn.py ELF ROUTINE --dump=SYMBOL@OFFSET,... --out=FILE` | Run one computing routine of the motion program in an emulator and save the tables it fills (the ramp tables made at start-up); the probe loads the file with `--pre` |
+| `sites.py ELF TARGET [-n=LINES] [--only=CALLER,...]` | Every call of a function in the whole program with the outline lines leading up to it (compares, messages, calls) and the database column behind each field: when each fan is switched and to what |
 | `run.py TOOL ...` | Wrapper for the tools one level up |
 
 `sindoh_engine_gpio.py` needs a listing from

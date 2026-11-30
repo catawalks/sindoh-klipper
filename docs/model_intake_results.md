@@ -216,7 +216,7 @@ Checked 2026-11-29 against
 | Step and direction pads of each stepper block | device tree pin groups with the pad table from `pinconf.sh` |
 | Temperature limits, PID values | command probe (error lines), motion program and database |
 | Which side is which | rule (owner, 2026-11-29): X 0, Y 0 is the front left corner, as on every Sindoh model seen so far |
-| Fan rules | motion program: the fan numbers and the timed switch-offs are read; delays and switch-on conditions not yet |
+| Fan rules | motion program: fan numbers, switch-on conditions, values and delays (`sites.py`; fan rules section) |
 
 **The pin-mux offset to GPIO table** is in stock's own
 `/app/pinconf.sh` (`gettargetaddr`, read 2026-11-29): GPIO number =
@@ -244,8 +244,7 @@ per pick-up needs a machine.
 
 **Timed switch-offs** (1X, one-second thread): the cooling fans go
 off 5 s after their task is queued, the idle heater retry runs after
-60 s; the other delays (main fans, nozzle fans, preheat, lamp, holding
-torque, sleep) are passed in by the caller and are not read yet.
+60 s; the other delays are in the fan rules section below.
 
 **The second bed input (`adc3`): stock does not use it.** With the
 bed heating in the emulator, no reading on input 3 (or 5 to 8)
@@ -272,8 +271,8 @@ switch-offs, each done only while both nozzle targets are 0: main
 fans, nozzle fans, preheat, lamp, Y and Z holding torque, cooling
 fans, and a sleep mode that stops 8, 9, 11 and 13. A nozzle target of
 190 C or more outside a print switches that head's cooling fan to
-100 %. The delays and the switch-on conditions in the main thread
-are not read yet.
+100 %. The delays and the switch-on conditions: see "Fan rules of
+the 1X's motion program" below.
 
 FM command numbers and who sends them come out of
 `intake_test_1x/scripts/args.py ENGINE.elf upc_start upc_start_new`
@@ -359,6 +358,59 @@ The pulse counts of the unload and cleaning stages are the database's
 39638). Not done: which input ends U-5, and each stage's sensor
 level (pressed is high or low) against the printer; the inputs were
 stepped by hand at fixed read counts.
+
+## Fan rules of the 1X's motion program (2026-11-30, PC only)
+
+Method: step 12 (`sites.py` on `mech_fan_control_config`: 159 calls
+in 18 routines; `engine_setsubmessage` for the delays). Values in
+brackets are the owner's unit database, the row the program reads.
+Fan numbers as further up: 0, 1 hot end; 4, 5 part cooling; 8, 9
+exhaust; 11 power supply; 13 control fan.
+
+| When | What stock does |
+|---|---|
+| Engine start | 13 to 100 %, 11 to 80 %; hot end fans to FAN_NOZZLE_DEFAULT [0], part fans to FAN_COOLING_DEFAULT [0] |
+| Print start | hot end fan of each head in use to FAN_NOZZLE_PRINT [100]; exhaust 8 and 9 to 80 %, **to 0 if a loaded material is row 2 (ABS)**; 11 to 80 % |
+| During a print | part fan as the file commands, for the head printing |
+| Pause | exhaust as at start (ABS: off); part fans off; the exhaust-off task is queued |
+| Resume | part fan and hot end fan back to the saved values |
+| Done | exhaust 80 % for every material, 11 to 80 %, part fans to FAN_COOLING_DEFAULT [0] |
+| Ready (after a job) | exhaust 80 %, ABS 0; 13 to 100 %; 11 to 80 % |
+| Load, unload | that head's hot end fan to FAN_NOZZLE_PRINT [100], its part fan to FAN_COOLING_PRINT [50] |
+| Leveling, nozzle above 150 C | that head's hot end fan and part fan to 100 % until it has cooled, then the part fan off |
+| Idle, nozzle target 190 C or more | that head's part fan to 100 % (known before) |
+| Leaving the move page, idle mode | 13 to 100 %, 11 to 80 %; hot end fans to FAN_NOZZLE_USER [100] with the switch-off task queued |
+| Control fan reports a lock more than twice | 13 off, the signal ignored from then on |
+| Emergency stop, sleep | fans off (sleep: 8, 9, 11, 13 by the timed task; 0, 1, 4, 5 at once) |
+
+**Timed tasks** (queued by name in `engine_setsubmessage`, done by
+the one-second thread only while both nozzle targets are 0):
+
+| Task | Delay | Does |
+|---|---|---|
+| mainfan (done, pause) | per material: FANMAIN_DONE_STOP_SEC, FANMAIN_PAUSE_STOP_SEC [10 in every row], or a number the caller passes | exhaust 8, 9 off |
+| nozzlefan | FAN_NOZZLE_USER_SEC [180] | hot end fans to their rest value |
+| preheatoff | the material's timeout_user_Sec [120] | heaters to idle |
+| ledoff | LED1_TIMEOUT_USER_SEC [300] | lamp off |
+| xyoff | pause_YZHoldingTimesec [600] | Y and Z holding torque off |
+| coolingfan | 5 s (in the thread) | part fans off |
+| idleretry | 60 s (in the thread) | idle heater retry |
+| enter_sleep | at once | 8, 9, 11, 13 off |
+
+The material table's exhaust columns (FANMAIN_PRINT_PWM and the like)
+hold 80 for most rows and 0 for rows 0, 2, 4 and 5 in this database;
+the print-state routine itself uses the constants 80 and 0 and tests
+row 2 only.
+
+**Against our 1X config:** (a) ours runs the hot end fan with the
+heater; stock runs it from print start or load and stops it 180 s
+after the targets are 0: same effect while hot, ours is the safer
+one. (b) Ours leaves the exhaust to the user; stock runs it at 80 %
+except with ABS. (c) Ours runs the power supply fan with any heater;
+stock holds it at 80 % from engine start until sleep. (b) and (c)
+are the owner's to decide. Not read: the unit of the mainfan delay
+(taken as seconds, as the thread counts), the part fan's saved value
+on resume, the factory test routines.
 
 ## The command probe on the DP200 (2026-11-29, PC only)
 

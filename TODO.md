@@ -248,15 +248,17 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     stock's sensor page); which is head 1's needs a hand test with
     the owner. Enable lines 77 and 41: not used by the 2X's
     program, leave out.
-68. **Intake tools, what no tool finds yet** (from the 1X coverage
-    table in docs/model_intake_results.md): the fan switch-on conditions and the delays
-    callers pass. Done 2026-11-30: the filament sensor lines (the FM
-    program reads GPIO levels picked by the enable mask; TODO 71). Done 2026-11-29: `adc3` (stock
-    does not use it), limits and PID values, fan numbers. The DP200's FM program ran
-    in the probe 2026-11-29 (`--soc=6170`) and agrees with its config;
-    its IO program is not done. Then a fresh blind session
-    on the 1X for the full validation (owner 2026-11-29), before
-    any new model.
+68. **Intake: before a new model.** Done 2026-11-30: fan switch-on
+    conditions and delays (`sites.py`; results page), filament sensor
+    lines and sequences (TODO 71). Left: the DP200's IO program in
+    the probe; the 2X through the new readers (TODO 71); then a
+    fresh blind session on the 1X for the full validation (owner
+    2026-11-29), before any new model.
+    **Owner's decisions from the fan rules (1X):** stock runs the
+    exhaust at 80 % in every print state except with ABS (off), and
+    holds the power supply fan at 80 % from start until sleep; ours
+    leaves the exhaust to the user and runs the power supply fan
+    with any heater. Keep ours, or follow stock?
 70. **1X config, Y is 0.19 mm off stock's** (results page,
     2026-11-29): stock has the Y trip at 5.31 mm and rests at -0.19;
     ours has the trip at 5.5 and the rest point as 0. Proposed:
