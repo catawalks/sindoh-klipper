@@ -472,4 +472,18 @@ the FM program.
 (TODO 64; the first run by another model than the one that wrote the
 page and the tools), then a blind run on the 2X, then the first model
 we do not own (the 7X's package is on the PC). The 30X stays out: its
-firmware key is unknown. Open tool points: TODO 59, 61, 69.
+firmware key is unknown. Before that: the procedure's coverage list
+(owner 2026-11-30: how to know an intake is complete without the
+machine) and two agreeing blind runs per model.
+
+**7X, what is known without the firmware** (owner 2026-11-30; an
+auction listing from 2024, https://psauction.com/item/view/1130776/3d-printer-sindoh-3dwox-7x,
+18 photos, specifications from the seller): a floor-standing
+machine on wheels, 864 x 810 x 1690 mm, about 170 kg; build volume
+370 x 390 x 450 mm; two independent nozzles (0.4 mm); 1.75 mm
+filament, cartridges and open material; flexible metal heated bed;
+fully automatic leveling ("active leveling"); four HEPA filters;
+USB 3.0 device and 2.0 host, Gigabit Ethernet, Wi-Fi; **a 10.1 inch
+color touch screen in landscape** (ours are portrait and much
+smaller): our screen app needs a landscape layout for it.
+ Open tool points: TODO 59, 61, 69.

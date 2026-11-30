@@ -832,6 +832,45 @@ From the sheet, list what has to exist for this model:
      confirmed board, IDs and database values on a real unit;
    - *proven*: an owner ran the bring-up on a real unit.
 
+## Coverage list: when a model is done
+
+A blind run can only be scored against a machine we own. For a model
+we do not own, completeness is judged against this fixed list instead:
+every line must end as a value with its source tag, or as "Unknown"
+with what was tried. A line left blank means the run is not finished.
+An "Unknown" in a line marked **(must)** stops the model from going to
+a tester; the others become the tester's checklist.
+
+| # | Item | |
+|---|---|---|
+| 1 | Package: line, cipher and key, firmware version, board names | (must) |
+| 2 | Storage, boot, stock's guards and one-way writes (fuses, watcher, write protect) | (must) |
+| 3 | Core programs: checksums, preload layout, block places, shared memory map | (must) |
+| 4 | Every motor: stepper block, enable line and its mask bit, direction for a positive move, steps per mm | (must) |
+| 5 | Shared step engines and the enable lines that pick the head; every carriage's own engine and block field | (must) |
+| 6 | Motor drivers: chip, bus, select lines, and **every register value stock writes per motor** (GCONF, IHOLD_IRUN, CHOPCONF if written, PWMCONF, TPWMTHRS), with which motor gets which | (must) |
+| 7 | Motor current outputs: channel per motor, offsets, which offsets cannot arrive | (must) |
+| 8 | Every home input, its sense, the homing sequence, the home position in the frame, travel limits | (must) |
+| 9 | Every heater: output, period, temperature input, table and base, limits | (must) |
+| 10 | Every fan output and fan rule; the power supply fan's rule | (must) |
+| 11 | Filament switches and pick-ups: input, sense, which head | (must) |
+| 12 | Leveling probe: input, sense, supply line; points; whether they are on the print surface | (must) |
+| 13 | Board revisions: what each changes (pins, flags), how the program tells them apart | (must) |
+| 14 | Database lookup: every column, its row rule, per model or per printer | (must) |
+| 15 | Filament sequences per head: stages, limits, inputs and counters, errors | |
+| 16 | Tool change and the second nozzle's offsets with their signs | (must) on two-head models |
+| 17 | Timed switch-offs and their delays | |
+| 18 | Lamp, beeper, speaker, latch, clutch and other outputs | |
+| 19 | Screen: size, orientation, input; what our screen app needs for it | (must) |
+| 20 | Every routine of step 14 read or listed "not reached" | |
+
+Two blind runs on the same model, by different sessions, that agree on
+every **(must)** line are the confidence we can have without the
+machine. Where they disagree, a third run or the readers decide, never
+a guess. What still differs from the real machine then is the list in
+"What is left for a machine" below: our software, our reading
+mistakes, what no code describes.
+
 ## What is left for a machine
 
 Short, and all of it the unit owner's call:
