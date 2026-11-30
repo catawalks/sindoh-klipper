@@ -23,6 +23,9 @@ def objname(a):
     return '0x%x' % a
 md = Cs(CS_ARCH_ARM, CS_MODE_ARM); md.detail = True
 for fn in sys.argv[2:]:
+    if fn not in fs:
+        print('not a function of this program, left out:', fn)
+        continue
     a, sz = fs[fn]; code = rd(a, sz)
     print('==== %s' % fn)
     reg = {}; slot = {}; base = None; nargs = 0

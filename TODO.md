@@ -252,9 +252,10 @@ Model intake (PROJECTS #14; from the 1X blind run of 2026-11-29,
     conditions and delays (`sites.py`; results page), filament sensor
     lines and sequences (TODO 71), the 2X through the same readers.
     The DP200's IO program ran 2026-11-30 (fans and heaters agree
-    with its config). Left for the 88PA6170 family: `paramblk.py`,
-    `dbcalls.py` and `sites.py` on its absolute addressing, and the
-    ADC input per heater in the probe. Then a
+    with its config); the readers read the 88PA6170 programs since
+    then (shared memory map, filament commands and sensor, fan
+    rules, ADC inputs: results page). Left there: status map, motor
+    currents, the unload with stepped inputs, what `pwm3` is. Then a
     fresh blind session on the 1X for the full validation (owner
     2026-11-29), before any new model.
     **Fan rules against our 1X config:** power supply fan decided

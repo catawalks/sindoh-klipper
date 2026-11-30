@@ -30,6 +30,9 @@ got = f.get_section_by_name('.got')['sh_addr']
 text = f.get_section_by_name('.text')
 T0, TD = text['sh_addr'], text.data()
 md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elfabs import Resolver
+RES = Resolver(f)
 
 
 def word(a):
@@ -53,26 +56,37 @@ def imm(ins):
     return int(ins.op_str.split('#')[-1], 0)
 
 
-# 1. the writers: movw r1,#0x7524 / movt r1,#0xc004 marks the "set offset" ioctl
-writers = {}                              # function -> (offset, size)
+# 1. the writers: the "set offset" ioctl 0xc0047524, built with movw/movt (position
+#    independent programs) or loaded as a literal (absolute programs, 88PA6170)
+sites = []
 for i in range(0, len(TD) - 7, 4):
-    if TD[i:i + 8] != bytes.fromhex('241507e304104ce3'):
-        continue
-    a = T0 + i
+    if TD[i:i + 8] == bytes.fromhex('241507e304104ce3'):
+        sites.append(T0 + i)
+    else:
+        w = struct.unpack_from('<I', TD, i)[0]
+        if (w & 0xff7ff000) == 0xe51f1000:                    # ldr r1, [pc, #+-n]
+            la = T0 + i + 8 + ((w & 0xfff) if w & 0x800000 else -(w & 0xfff))
+            if T0 <= la < T0 + len(TD) - 3 and struct.unpack_from('<I', TD, la - T0)[0] == 0xc0047524:
+                sites.append(T0 + i)
+writers = {}                              # function -> (offset, size)
+for a in sites:
     off = size = None
-    for ins in reversed(dis(a - 16, 4)):
+    for ins in reversed(dis(a - 16, 4)):                      # the offset: r2 set just before ...
         if ins.mnemonic in ('movw', 'mov') and ins.op_str.startswith('r2, #'):
             off = imm(ins)
             break
     seen_call = False
-    for ins in dis(a + 8, 12):
+    for ins in dis(a + 4, 14):
         if ins.mnemonic == 'bl':
             if seen_call:
                 break
             seen_call = True
-        elif seen_call and ins.mnemonic in ('movw', 'mov') and ins.op_str.startswith('r2, #'):
-            size = imm(ins)
-            break
+        elif ins.mnemonic in ('movw', 'mov') and ins.op_str.startswith('r2, #'):
+            if not seen_call:
+                off = imm(ins)                                # ... or between the literal and the call
+            else:
+                size = imm(ins)
+                break
     if off is not None and size is not None:
         writers.setdefault(func_of(a), (off, size))
 
@@ -93,6 +107,9 @@ for i in range(0, len(TD) - 3, 4):
         if m == 'ldr' and ops[1] == 'pc':
             lit[ops[0]] = word(ins.address + 8 + int(ops[2].lstrip('#'), 0))
             val.pop(ops[0], None)
+            g = RES.glob(lit[ops[0]] or 0) if RES.absolute else None   # absolute programs: the literal is the global
+            if g:
+                val[ops[0]] = g
         elif m == 'ldr' and len(ops) == 3 and ops[2] in lit:
             g = byaddr.get(word((got + lit[ops[2]]) & 0xffffffff) or 0)
             val[ops[0]] = (g, 0) if g else None

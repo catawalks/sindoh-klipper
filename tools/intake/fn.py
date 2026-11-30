@@ -77,6 +77,9 @@ def describe(a):
     return '%#x' % a
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elfabs import is_absolute, Resolver
+RES = Resolver(f)
 md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
 for fn in args:
     if fn.startswith('0x'):
@@ -86,6 +89,7 @@ for fn in args:
         a0, size = s['st_value'] & ~1, s['st_size']
     print('==== %s @ %#x (%d bytes)' % (fn, a0, size))
     code = rd(a0, size)
+    absolute = is_absolute(code)         # 88PA6170 style: a literal is the address itself
     lit = {}
     val = {}
     gotreg = set()
@@ -110,6 +114,9 @@ for fn in args:
             val.pop(ops[0], None)
             gotreg.discard(ops[0])
             note = '=%#x' % (w or 0)
+            if absolute and RES.describe(w):
+                note += ' ' + RES.describe(w)
+                val[ops[0]] = w
         elif m == 'add' and len(ops) == 3 and ops[1] == 'pc' and ops[2] in lit:
             t = (lit[ops[2]] + a + 8) & 0xffffffff
             if t == got:

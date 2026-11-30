@@ -40,7 +40,12 @@ def word(a):
     return struct.unpack('<I', b)[0] if b and len(b) == 4 else None
 
 
+ABS = [False]                            # the routine being read is in the absolute style
+
+
 def show(v):
+    if isinstance(v, int) and ABS[0] and RES.describe(v & 0xffffffff):
+        return RES.describe(v & 0xffffffff)   # an address built with movw/movt
     if isinstance(v, int):
         if v > 0x7fffffff:
             v -= 1 << 32
@@ -53,6 +58,9 @@ def imm(o):
     return int(s, 0)
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elfabs import is_absolute, Resolver
+RES = Resolver(f)
 md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
 for fn in args:
     if fn.startswith('0x'):
@@ -61,6 +69,8 @@ for fn in args:
         a0, size = syms[fn]['st_value'] & ~1, syms[fn]['st_size']
     print('==== %s @ %#x (%d bytes)' % (fn, a0, size))
     code = rd(a0, size)
+    absolute = is_absolute(code)         # 88PA6170 style: a literal is the address itself
+    ABS[0] = absolute
     lit, cur, gotreg, loc = {}, {}, set(), {}
     for off in range(0, len(code) - 3, 4):
         a = a0 + off
@@ -73,6 +83,8 @@ for fn in args:
         if m == 'ldr' and '[pc' in o:
             w = word(a + 8 + imm(o) if '#' in o else a + 8)
             lit[d] = w; cur[d] = w; gotreg.discard(d)
+            if absolute and RES.describe(w):
+                cur[d] = RES.describe(w)
         elif m == 'add' and len(ops) == 3 and ops[1] == 'pc' and ops[2] in lit:
             t = (lit[ops[2]] + a + 8) & 0xffffffff
             if t == got:
@@ -103,6 +115,8 @@ for fn in args:
             else: cur.pop(d, None)
         elif m == 'movt' and isinstance(cur.get(d), int):
             cur[d] = (int(ops[1][1:], 0) << 16) | (cur[d] & 0xffff)
+            if absolute and RES.describe(cur[d]):
+                cur[d] = RES.describe(cur[d])
         elif m == 'mvn' and len(ops) == 2 and ops[1].startswith('#'):
             cur[d] = ~int(ops[1][1:], 0)
         elif m == 'vldr' and '[pc' in o:

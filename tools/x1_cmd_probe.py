@@ -662,7 +662,7 @@ elif '--adc' in opts:
             fields = {f: idx, tf: temp}
             base, _ = trial(on, fields, None, 0)
             hits = []
-            for sel in range(1, 9):
+            for sel in range(0 if OLD else 1, 9):   # the 6170 programs seen sample inputs 0 and 1
                 for lvl, what in ((0x40, 'too hot'), (0x800, 'open')):
                     got, text = trial(on, fields, sel, lvl)
                     if got != base:

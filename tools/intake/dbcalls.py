@@ -35,6 +35,9 @@ def cstr(a):
     return b.decode('latin1')
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elfabs import is_absolute, Resolver
+RES = Resolver(f)
 md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
 for fn in sys.argv[2:]:
     if fn.startswith('0x'):
@@ -42,6 +45,7 @@ for fn in sys.argv[2:]:
     else:
         a0, size = syms[fn]['st_value'] & ~1, syms[fn]['st_size']
     code = rd(a0, size)
+    absolute = is_absolute(code)         # 88PA6170 style: a literal is the address itself
     lit, cur, gotreg = {}, {}, set()
     ex = {}              # register -> (global or None, constant, step per row): an address or index being built
     pend = None          # pending get call waiting for its store
@@ -73,6 +77,11 @@ for fn in sys.argv[2:]:
         if m == 'ldr' and '[pc' in o:
             imm = int(o.split('#')[1].rstrip(']'), 16) if '#-' not in o else -int(o.split('#-')[1].rstrip(']'), 16)
             lit[ops[0]] = word(a + 8 + imm); cur.pop(ops[0], None); gotreg.discard(ops[0])
+            if absolute and RES.describe(lit[ops[0]]):
+                cur[ops[0]] = RES.describe(lit[ops[0]])
+                g = RES.glob(lit[ops[0]])
+                if g:
+                    ex[ops[0]] = (g[0], g[1], 0)
         elif m == 'add' and len(ops) == 3 and ops[1] == 'pc' and ops[2] in lit:
             t = (lit[ops[2]] + a + 8) & 0xffffffff
             if t == got:
@@ -93,6 +102,11 @@ for fn in sys.argv[2:]:
                 cur.pop(ops[0], None)
         elif m == 'movt' and isinstance(cur.get(ops[0]), int):
             cur[ops[0]] = (int(ops[1][1:], 0) << 16) | (cur[ops[0]] & 0xffff)
+            if absolute and RES.describe(cur[ops[0]]):
+                g = RES.glob(cur[ops[0]])
+                cur[ops[0]] = RES.describe(cur[ops[0]])
+                if g:
+                    ex[ops[0]] = (g[0], g[1], 0)
         elif m == 'mvn' and len(ops) == 2 and ops[1].startswith('#'):
             cur[ops[0]] = ~int(ops[1][1:], 0)
         elif m in ('str', 'strb', 'strh', 'vstr') and pend and len(ops) >= 2 and ops[1].lstrip('[').rstrip(']') not in ('fp', 'sp'):

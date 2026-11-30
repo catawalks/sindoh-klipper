@@ -514,14 +514,47 @@ number at +0x20 and the percent at +0x24 (`--fan-cmd=11,0x20,0x24`).
 | Heater 0, full on (command 22) and off (23) | PWM channel 4 | nozzle heater `pwm5` |
 | Heater 1, full on (24) and off (25) | PWM channel 23 | bed heater `pwm24` |
 
-All five agree. Also seen and not in the config: fan 2 on PWM channel
-2 (`pwm3`), and fan 4 as bit 2 of the register 0xf9c3a500. Not
-resolved: which ADC input each heater's control reads (`--adc` gives
-no clear answer on this program: it reads all ten result registers on
-every pass and the probe's input model is the 6270's). `paramblk.py`
-and `sites.py` do not work on this program's addressing (absolute
-addresses, no table of globals): the block's place and the fan
-command were read with `fn.py`.
+All five agree. The fan numbers in this table are the IO program's;
+the motion program's fan function sends its own number minus one.
+
+**The readers on the DP200's program (2026-11-30).** The 88PA6170
+motion programs address strings and globals by absolute address
+instead of through a table; `fn.py`, `calls.py`, `dbcalls.py`,
+`paramblk.py` and `sites.py` now read both styles (`elfabs.py` tells
+them apart by the whole program: 291 pc-relative adds in 360 000
+instructions here, 28 540 in 466 000 on the 1X). On the 1X and 2X
+their output is byte for byte what it was.
+
+- **Shared memory map** (`paramblk.py`): emergency word 0x91d8, IO
+  block 0x9340, `machine_Constraints` 0x93a8 (72 bytes), load block
+  0x93f0 (116), unload 0x9464 (164), cleaning 0x9508 (76), filament
+  check 0x9554, special modes 0x9568, FM command block 0x95c0, status
+  block 0x9888 (112), test parameters 0x98f8. The load and unload
+  places are the ones `fmseq.py` had by hand.
+- **Filament commands:** load 15, 16 (and 44) and 17, unload 19 (and
+  45, 56), cleaning 43. With the blocks loaded (`--mem`) the load's
+  first part feeds up to 137648 pulses (the database's
+  000_SC412_THRESPULSE, then error 412), the second 19500 pulses
+  (003_2_PULSE) at 1376 pulses/s, the third pulls back 6882
+  (003_4_PULSE).
+- **Filament sensor:** the load (15) and the cleaning (43) react to
+  bit 14 of the input word 0x0800165c and to no other bit: `xena46`,
+  which the DP200 config carried as "filament/level sensor (TBC)".
+  The home inputs are bits 10 to 12 of the same word.
+- **Fans** (`sites.py`, 65 calls in 17 routines): the motion program
+  calls fan 1 the nozzle fan, 2 the cooling fan, 4 the main fan (the
+  one-second thread's "MAINFAN OFF" switches 4), and sets fan 3 once
+  at start-up to the database's FAN_EX. Through the minus one these
+  are `pwm1`, `pwm2`, `pwm4` of the config, and `pwm3`, which the
+  config does not define.
+- **ADC inputs:** the IO program samples inputs 0 and 1 only. The
+  nozzle heater's control reacts to input 0 (too hot and open), so
+  the bed's is input 1; the config has them so. A reading out of
+  range on either input stops both heaters, which is why the scan
+  lists both for each heater.
+
+Not done on the DP200: the status map, the motor currents, what fan
+3 (`pwm3`) is, and the unload's stages with stepped inputs.
 
 ### Run 2: the 1X again, 2026-11-29, after the corrections
 
