@@ -60,6 +60,14 @@ MODEL = '2X' if IS_2X else '1X' if IS_1X else 'DP200'
 SCREEN_NEEDS = {'jog': ('JOG',), 'bedlevel': ('BED_MESH_CALIBRATE|BED_LEVEL',), 'dryer': ('FILAMENT_DRY',),
                 'shaper': ('SHAPER_CALIBRATE',)}
 CAL_NEEDS = {'zend': ('Z_ENDSTOP_CALIBRATE',), 'probe': ('LV_PROBE_CALIBRATE',)}
+MANUAL_PROBE_CMDS = ('TESTZ', 'ACCEPT', 'ABORT')
+# Z HEIGHT's paper test is done over the middle of the print surface; after
+# homing the head stands at its home sensor, off the sheet. 1X: Sindoh's
+# own Z offset screen uses X 114, Y 100 (sindoh docs/1x_stock_routines.md).
+# The bed is lowered first, and the test starts 3 mm above the sensor's
+# height. Other models keep the test where homing leaves the head.
+ZEND_MOVE = ('G90\nG1 Z10 F600\nG1 X114 Y100 F6000\nG1 Z3 F600\n'
+             if IS_1X and not IS_2X else '')
 # 1X bring-up: it runs beside Sindoh's own system, which still owns the
 # network set-up (the NETWORK page shows the ports; joining a WiFi network
 # and the IP settings stay on Sindoh's side) and the power button. SHUT
@@ -868,7 +876,10 @@ class UI:
         for line in action[1].split('\n'):
             word = line.split()[0].upper() if line.split() else ''
             # extended commands only: G1, M104 and the like are not listed
-            if EXT_CMD_RE.match(word) and not re.match(r'^[GMT]\d', word) and word not in self.cmds:
+            # TESTZ, ACCEPT and ABORT exist only while a paper test runs:
+            # Klipper adds them then, after the list was read
+            if (EXT_CMD_RE.match(word) and not re.match(r'^[GMT]\d', word) and word not in self.cmds
+                    and word not in MANUAL_PROBE_CMDS):
                 return True
         return False
 
@@ -935,7 +946,7 @@ class UI:
             mode = action[1]
             self.cal = {'mode': mode}
             self.screen = 'papertest'
-            script = ('BED_CLEAR\nG28\nZ_ENDSTOP_CALIBRATE' if mode == 'zend'
+            script = ('BED_CLEAR\nG28\n' + ZEND_MOVE + 'Z_ENDSTOP_CALIBRATE' if mode == 'zend'
                       else 'BED_CLEAR\nLV_PROBE_CALIBRATE')
             self.bed_answered = time.time()
             self._bg('Homing' if mode == 'zend' else 'Probing',
