@@ -10,6 +10,21 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
+- **Pressure release cams, 1X and 2X** (owner 2026-11-30). Read from
+  stock on the PC: each head has a cam setting the idler pressure, a
+  press clutch output (head 1 GPIO 148, head 2 GPIO 191) and a cam home
+  sensor (head 1 GPIO 94, head 2 GPIO 68; high at home). For every
+  material but Flex stock keeps the cam at home: if the sensor is off
+  it heats the nozzle, clutch on, extruder and feed forward at 5 mm/s
+  until the sensor comes on (44.6 mm at most), clutch off. The 1X's
+  program does this for its head (head 2: GPIO 191 and 68). Written:
+  `CAM_HOME` in `x2_printer.cfg` and `x1_macros.cfg` (compiles, **not
+  installed, not run**; not yet called from LOAD). With the owner:
+  (1) does the 1X have the cam fitted; (2) on the 2X, read each cam
+  sensor, then one CAM_HOME per head with a hot nozzle, watching
+  whether the filament moves too; then decide where stock's call goes
+  in our load (stock: at load, unload, print start, manual cleaning).
+
 - **2X: the stock filament guide prints** (owner 2026-11-30). Stock
   asks to print a filament guide when a load starts in open filament
   mode. The files are in `/example/PLA` and `/example/ABS` on the 2X
