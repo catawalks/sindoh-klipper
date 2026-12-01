@@ -1,15 +1,17 @@
 """Repack the v0.1.1 stick payload (32ec81c0, built on the dev printer and
-audited) into v0.1.2: same Debian root and DP200 firmware (fm/io of v0.1.0,
-fork 9b174ab), new host files from the port commit and the fork commit
-pinned in klipper/FORK.
-usage: repack.py SRC.tar.gz OUT_DIR BUILD_STRING [inspect]"""
+audited) into v0.1.2: same Debian root, new host files from the port
+commit and the fork commit pinned in klipper/FORK. The DP200 firmware
+stays v0.1.0's (fork 9b174ab) unless FW_DIR is set: then its fm.bin and
+io.bin (built from the pinned commit with config/dp200_fm.config and
+dp200_io.config) replace /opt/dp200/fm.bin and io.bin.
+usage: [FW_DIR=DIR] repack.py SRC.tar.gz OUT_DIR BUILD_STRING [inspect]"""
 import hashlib, io, os, subprocess, sys, tarfile, time
 
 SRC, OUT, BUILD = sys.argv[1], sys.argv[2], sys.argv[3]
 INSPECT = len(sys.argv) > 4
 PORT = r'D:\DP200\backup\klipper_port'
 FORK = r'C:\Users\temp.DESKTOP-L41KPL5\klipper'
-# the host files follow klipper/FORK; the firmware stays v0.1.0's
+# the host files follow klipper/FORK; the firmware too with FW_DIR
 FORK_OLD = '9b174ab'
 FORK_NEW = [l.split('=', 1)[1].strip() for l in subprocess.run(
     ['git', '-C', PORT, 'show', 'HEAD:klipper/FORK'], check=True, capture_output=True
@@ -42,6 +44,12 @@ for n in ('./usr/bin/sudo', './etc/sudoers.d', './usr/local/sbin', './usr/sbin/d
 new = {}
 for f in ('dp200_screen.py', 'dp200_wifi.py', 'dp200_net.py'):
     new['./usr/local/bin/' + f] = (port('install/display/' + f), 0o755, ref_root)
+FW_DIR = os.environ.get('FW_DIR')
+if FW_DIR:
+    for f in ('fm.bin', 'io.bin'):
+        data = open(os.path.join(FW_DIR, f), 'rb').read()
+        assert 4096 < len(data) <= 16384, (f, len(data))       # fits the 16 KiB ITCM
+        new['./opt/dp200/' + f] = (data, 0o755, ref_root)
 for f in ('rc.dp200', 'init.mainline'):
     new['./etc/dp200/' + f] = (port('install/rootfs/etc/dp200/' + f), 0o755, ref_root)
 for f in git(PORT, 'ls-tree', '--name-only', 'HEAD', 'install/printer/').decode().split():
