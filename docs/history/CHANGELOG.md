@@ -20,6 +20,10 @@ files in this folder; `git log` has the rest.
   unchanged. New `test_dp200_landscape.py`. From the stock 7X
   package: board `H_r1`, RGB565 panel, Goodix GT928 touch with stock's
   tslib calibration (`/app/pointercal_h`), all used by the app.
+- **7X filament lengths and sensors** (runs b and a): stock's load and
+  unload limits in the macros (unload: no bay stage, fixed 430 mm, at
+  65 C); the optical sensors' I2C spec written down for a later
+  firmware module.
 - **7X macros part 2** from stock's routines (run c, local
   `intake_7x_c`): stations, cleaning, tool change prime, load and
   unload, print start/end, pause/resume/cancel, bin; tramming, exhaust

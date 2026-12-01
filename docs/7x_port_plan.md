@@ -115,6 +115,30 @@ Config additions the same day: the pressure motors' enables (GPIO
 reported only until its sense is read), the top and right lamps, the
 beeper, the three Z enables as output pins.
 
+## Filament sensing (2026-12-01, runs a and b on the 7X again)
+
+- **Lengths** (local `intake_7x_b/fila_lengths.md`): load feed at most
+  2 x 1000 mm, unload until the extruder switch reads empty (at most
+  2000 mm), then a fixed 430 mm and the 240 mm run-on (50 for FLEX, PVA,
+  PVA+): stock has no bay-switch stage on unload. Stock unloads at
+  65 C (140 C for the soft materials): a cold pull. In `x7_macros.cfg`.
+  Still open: the head stretch (stock: at most 280 mm to the head
+  sensor, then a count whose mm are unknown).
+- **Optical sensors** (PAT9125 type; local
+  `intake_7x_a/optical_sensors.md`, with a spec for an MCU module): on
+  the IO core's I2C controller 0xd4011000, addresses 0x75 (head 1) and
+  0x73 (head 2), init and poll registers read; stock uses them only for
+  the slip/jam check EC602 (fewer than 20 counts, 10 for soft
+  materials, per 7.6 mm of extrusion). **Needs a firmware module**
+  (I2C on the UPC IO core) and a host check: not built.
+- **Edge counters:** stock's load stages (L3b/L3c) and the runout check
+  EC401 count the sensor block's channels 1 and 2 (0xf9301000 + 0x204),
+  not the optical sensors. Our firmware reads that block as `dsens`
+  pins (the DP200's encoder is `dsens7`), so a `feed_encoder` on the
+  right channel may give the 7X its load end and runout checks without
+  new firmware: which `dsens` bit, and the counts per mm, need the
+  channel table (preload) or a unit.
+
 ## Storage
 
 The 7X boots from eMMC (`/dev/mmcblk0`), read from both intakes
