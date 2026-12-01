@@ -136,8 +136,11 @@ beeper, the three Z enables as output pins.
   not the optical sensors. Our firmware reads that block as `dsens`
   pins (the DP200's encoder is `dsens7`), so a `feed_encoder` on the
   right channel may give the 7X its load end and runout checks without
-  new firmware: which `dsens` bit, and the counts per mm, need the
-  channel table (preload) or a unit.
+  new firmware. Decoded 2026-12-01 (local `intake_7x_a/edge_counters.md`):
+  cartridge 1 = channel 2 (`dsens2`), cartridge 2 = channel 1
+  (`dsens1`), "likely" (the pads are not in the firmware); counts per mm
+  only bounded. In `x7_macros.cfg` as `[feed_encoder cart_head1/2]`, the
+  load feed's jam check (30 mm without motion; needs no counts per mm).
 
 ## Storage
 
