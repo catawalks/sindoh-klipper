@@ -10,14 +10,16 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
-- **Work printer: test payload `6a7832cf` on the stick** (2026-11-30,
-  build `5e89fc1`, made with `tools/payload_repack.py` from v0.1.1's
-  audited payload; the previous `9b781a1f` kept in the release
-  folder's `old_9b781a1f/`). New against `9b781a1f`: the DP200
-  macros' encoder watch in LOAD and UNLOAD and the nozzle off after
-  them, and the screen app of 2026-11-30 (runs on the dev DP200 since
-  the same day). Installer and remover unchanged. Owner: upgrade the
-  work printer with it, then a load and an unload.
+- **Work printer: test payload `58373f1b` on the stick** (2026-11-30,
+  build `a7c8062`, made with `tools/payload_repack.py` from v0.1.1's
+  audited payload; the previous ones kept in the release folder's
+  `old_6a7832cf/` and `old_9b781a1f/`). New against `9b781a1f`: the
+  DP200 macros' encoder watch in LOAD and UNLOAD and the nozzle off
+  after them, and the screen app of 2026-11-30 (against `6a7832cf`
+  only the screen app's landscape and touch changes, which leave the
+  DP200 as it was, and the fork pin `5fcaf77e3`: same host code).
+  Firmware still v0.1.0's. Installer and remover unchanged. Owner:
+  upgrade the work printer with it, then a load and an unload.
 
 - **Load and unload leave the nozzle off** (owner 2026-11-30, 2X: the
   target stayed at 230 after a load; a load stopped on an error had
@@ -26,7 +28,7 @@ The list as it stood before 2026-11-12, with all results:
   (`x2_printer.cfg.before_noheat`) and the dev DP200
   (`dp200_macros.cfg.before_noheat`) and the 1X (`x1_macros.cfg.before_1130b`,
   with CAM_HOME and the load without the bay-switch condition)
-  2026-11-30; the work printer's stick payload `6a7832cf` carries it.
+  2026-11-30; the work printer's stick payload `58373f1b` carries it.
 
 - **Pressure release cams, 1X and 2X** (owner 2026-11-30). Read from
   stock on the PC: each head has a cam setting the idler pressure, a
