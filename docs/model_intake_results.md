@@ -484,6 +484,69 @@ timed tasks and their delays (180 s, 120 s, 300 s, 600 s, 10 per
 material). Our 2X config runs the power supply fan at 80 % with any
 heater, which covers stock's 50 %.
 
+## The 7X and the 5X: two independent intakes (2026-11-30, PC only)
+
+The first models we do not own. Two sessions (Claude Opus 5.5) took
+the 7X in from `RODNH_210602_1` alone, each unseen by the other, with
+the 5X as a variant (local `intake_7x_a/`, `intake_7x_b/`), and were
+compared line by line on the procedure's coverage list. **Mark:
+derived** (no unit has confirmed anything).
+
+**Agreement.** After three sittings each, both answered all 20
+coverage lines (run B: lines 4 and 20 partly) and agreed on every
+must-item. Three points differed after the first comparison; each run
+re-read them without seeing the other's answer:
+- bed sensor's lower limit and table base: both now -35 C and
+  index = mV - 11;
+- the filament switches' sense: both now low = filament present;
+- the pressure motors' current: run A corrected itself after a replay
+  (the offset reaches PWM channel 31, high 100 + offset). Replayed and
+  confirmed here with the fixed probe.
+
+**The 7X as both runs read it** (tags and places in the runs' sheets):
+
+| Item | 7X |
+|---|---|
+| Firmware | `_update_rodin_h`, AES key as in update_packages.md, `RODNH_210602_1`, board `H_r1` only; no fuse write in any script |
+| Core programs | **its own** (IO 25,000 B, FM 27,281 B; not the 1X/2X programs); preload 0x16820 B, sum at 0x15d6c; FM block 0x16260, IO block 0x15d78 (108 B), status 0x16530 (280 B) |
+| Carriages | X1 stepper block 5 (enable GPIO 56), X2 block 0 (164), picked by a block field; homes X1 -59.5 mm, X2 449.5 mm |
+| Y | block 1 (170), 80 steps/mm x a database factor |
+| Z | **three motors on block 2** (enables 38, 41, 47); leveling moves Z2 and Z3 alone by enabling only their lines; 1600 steps/mm x factor |
+| Extruders | E1/E2 on block 4 (40/39), 301.74 steps/mm x factor; feeds C1/C2 on block 3 (96/50); press motors PE1/PE2 enabled with them (53/44) |
+| Drivers | TMC2224 on one UART (select GPIO 171-173, decoders 152/59); IHOLD_IRUN 0x1F1F and PWMCONF 0xC80C0E24 on all; GCONF/TPWMTHRS per motor (X 0x145/44, Y 0x145/84, E 0x145/54, Z 0x141/94, press and feed 0x145/75); no CHOPCONF |
+| Motor currents | X1 ch 12, X2 ch 28, Y 29, Z 30, E 25, C 20, PE 31; high 100 + offset. **Per printer:** a serial-number rule marks high-power units, whose active carriage gets `MOTOR_PWM_XOFFSET_HIGH` |
+| Home inputs | X1 bit 6 (GPIO 74), X2 bit 31 (99), Y bit 14 (82), Z bit 15 (83), set = at home |
+| Heaters | nozzle 1 ch 24 / ADC 4, nozzle 2 ch 4 / ADC 1, bed ch 27 / ADC 2; limits 280/297 C, bed 120/123 C, -35 C; chamber sensor ADC 10 and a chamber relay (GPIO 192), no chamber heater control found |
+| Fans | ten: hot-end fans GPIO 188/225 and 160/98, part fans ch 21/1, exhaust ch 19/26 (by material and chamber temperature), board fan ch 11 (while motors are held), PSU fan ch 9 (80 % from start) |
+| Filament | bay switches GPIO 76/80, extruder switches GPIO 205/204, low = present; motion from two I2C optical sensors (PAT9125 type) on i2c0; load, unload, pipe cleaning per head as on the 1X (unload run-on 240 mm, 50 mm for FLEX, PVA, PVA+) |
+| Leveling | **two BLTouch-type probes**, signal GPIO 79/81, servo PWM ch 0/2; three-point tramming with Z2/Z3 and a 5 x 5 "active leveling" grid on the print surface |
+| Tool change | idle carriage parks at X1 -64.5 / X2 454.5 mm; second nozzle offsets X2 and Y with minus, Z by the heads' offset difference |
+| Screen | 1024 x 600 landscape, Goodix GT928 touch on i2c (agrees with the 10.1 inch listing) |
+| Print area | X 10-380, Y 0-390, Z to 452.5 mm |
+
+**The 5X:** the same firmware and board, model code `RODIN-HL`
+(0x40000100). Both runs found no routine that tests the code except
+the print file parser: **print area X 20-370, Y 20-370, Z to 352.5 mm**;
+everything else as the 7X. Whether the 5X hardware lacks a part the
+program still drives is not in the firmware.
+
+**Unknown in both** (`unknown.md` in each folder): the step and
+direction pads of stepper blocks 3-5, microstep pins, the physical
+turning direction, the press motors' engine and home inputs, each
+probe's offset from its nozzle, the positions of the three Z motors,
+the chamber relay's load, which optical sensor serves which head; a
+unit database to test the lookup against.
+
+**What it means for our side:** the 7X is not a 1X with more of it.
+Its core programs differ, so our firmware needs its own stepper block
+and pin map; three Z motors on one engine (Klipper `z_tilt` would need
+separate steppers, which the hardware does not have: tramming has to
+work through the enable lines, as stock does), BLTouch probes, the
+optical filament sensors on the IO core's I2C, and a landscape screen
+layout. The tools needed three fixes on the way (2026-11-30, in this
+repository): the probe's preload buffer (the 7X's is over 64 KB), the
+IO block size (108), and PWM channel 31.
+
 ## The command probe on the DP200 (2026-11-29, PC only)
 
 `x1_cmd_probe.py --soc=6170` on the DP200's motion program, against

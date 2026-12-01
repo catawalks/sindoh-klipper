@@ -294,8 +294,12 @@ Only open items here.
     the timed delays missing. 2X run 2 with the coverage list
     answered both (results page, "2X run 2") and found a per-printer
     Y factor (80.402 or 80.160 by the serial number): **the 2X
-    installer must read it** (the owner's unit: 80.402). Next: the
-    first model we do not own, two runs against the coverage list. Left from its feedback: an effort
+    installer must read it** (the owner's unit: 80.402). 7X and 5X
+    taken in 2026-11-30 by two independent runs that agree on every
+    must-item (results page, "The 7X and the 5X"); mark: derived.
+    Next for them: a port plan (firmware pin map, three Z motors on
+    one engine, BLTouch, optical filament sensors, landscape screen)
+    and a tester. The 30X stays out (key unknown). Left from its feedback: an effort
     note for step 14, the parser code list for step 15, a `--heads`
     option in the probe, `--help` in `x1_ucode_probe.py`, a
     `--strings` option in `kodis.py`.

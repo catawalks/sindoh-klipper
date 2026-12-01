@@ -193,6 +193,13 @@ def block_place(func):
                 imm = None
                 if (v & 0xfff0f000) == 0xe3002000:           # movw r2, #imm16
                     imm = ((v >> 4) & 0xf000) | (v & 0xfff)
+                elif (v & 0xfff0f000) == 0xe3402000:         # movt r2, #imm16 (an offset above 64 KB)
+                    hi = ((v >> 4) & 0xf000) | (v & 0xfff)
+                    if calls == 0 and off is not None:
+                        off = (hi << 16) | (off & 0xffff)
+                    elif calls > 0 and size is not None:
+                        size = (hi << 16) | (size & 0xffff)
+                    continue
                 elif (v & 0xfffff000) == 0xe3a02000:         # mov r2, #imm (rotated 8 bits)
                     r = ((v >> 8) & 0xf) * 2
                     imm = ((v & 0xff) >> r | (v & 0xff) << (32 - r)) & 0xffffffff
@@ -205,14 +212,19 @@ def block_place(func):
                 found.append((off, size))
     for off, size in found:                                  # the write of this core's block size
         if size == CORE['size']:
-            return off
-    return found[0][0] if found else None
+            return off, size
+    for off, size in found:
+        if size and abs(size - CORE['size']) <= 16:          # a program with a slightly larger block
+            return off, size
+    return (found[0][0], CORE['size']) if found else None
 
 
 _found = block_place('extruder_send_config' if IO else 'upc_start_new')
-BLOCK = int(opts['--block'], 0) if '--block' in opts else (_found if _found is not None else CORE['block'])
+BLOCK = int(opts['--block'], 0) if '--block' in opts else (_found[0] if _found else CORE['block'])
+if _found and '--block' not in opts:
+    CORE['size'] = _found[1]
 fm = sym(CORE['prog'])
-tb = bytearray(0x10000)
+tb = bytearray(0x40000)                  # the whole shared memory (the 7X's preload is 0x16820 bytes)
 for off, name, size, soff in LAYOUT:
     tb[off:off + size] = rdm(syms[name][0] + soff, size)
 if '--pre' in opts:                      # tables the motion program computes at start-up (not in the file)
@@ -421,7 +433,7 @@ def run(cmd, fields, ticks=None):
             out.extend(g if isinstance(g, list) else [g])
         elif STEP0 <= a < STEP0 + STEPN * 0x1000:
             eng.setdefault((a - STEP0) >> 12, []).append((a & 0xfff, v))
-        elif 0xf9304000 <= a < 0xf9306000:
+        elif 0xf9304000 <= a < 0xf9306100:           # channels 0 to 31
             n = ((a & ~0xff) - 0xf9304100) >> 8
             out.append(('pwm %d reg +%#x = %#x' % (n, a & 0xff, v)) if n >= 0
                        else 'pwm control +%#x = %#x' % (a & 0xff, v))
@@ -519,7 +531,7 @@ def seq():
                 cur[3] += 1
                 cur[4] += (c >> 16) // 2
                 cur[6] = rate
-        elif 0xf9304000 <= a < 0xf9306000:
+        elif 0xf9304000 <= a < 0xf9306100:           # channels 0 to 31
             flush()
             n = ((a & ~0xff) - 0xf9304100) >> 8
             out.append(('pwm %d reg +%#x = %#x' % (n, a & 0xff, v)) if n >= 0 else 'pwm control +%#x = %#x' % (a & 0xff, v))
