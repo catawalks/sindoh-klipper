@@ -1,6 +1,7 @@
 """Repack the v0.1.1 stick payload (32ec81c0, built on the dev printer and
 audited) into v0.1.2: same Debian root and DP200 firmware (fm/io of v0.1.0,
-fork 9b174ab), new host files from the port commit and fork b3b8d837.
+fork 9b174ab), new host files from the port commit and the fork commit
+pinned in klipper/FORK.
 usage: repack.py SRC.tar.gz OUT_DIR BUILD_STRING [inspect]"""
 import hashlib, io, os, subprocess, sys, tarfile, time
 
@@ -8,7 +9,11 @@ SRC, OUT, BUILD = sys.argv[1], sys.argv[2], sys.argv[3]
 INSPECT = len(sys.argv) > 4
 PORT = r'D:\DP200\backup\klipper_port'
 FORK = r'C:\Users\temp.DESKTOP-L41KPL5\klipper'
-FORK_OLD, FORK_NEW = '9b174ab', 'b3b8d837008105a5dd45362b7335ca12fd7407a8'
+# the host files follow klipper/FORK; the firmware stays v0.1.0's
+FORK_OLD = '9b174ab'
+FORK_NEW = [l.split('=', 1)[1].strip() for l in subprocess.run(
+    ['git', '-C', PORT, 'show', 'HEAD:klipper/FORK'], check=True, capture_output=True
+).stdout.decode().splitlines() if l.startswith('COMMIT=')][0]
 NOW = int(time.time())
 
 
