@@ -79,7 +79,7 @@ $FR sh -c "
     # the user config a first start gets: this checkout's template, never a copy in use
     cp $CFGS/x1/printer.cfg $W/root/stage/printer.cfg
     if [ '${STICK_MODEL:-1x}' = 7x ]; then
-        for f in x7_printer.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg; do cp $CFGS/x7/\$f $W/root/stage/; done
+        for f in x7_printer.cfg x7_macros.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg; do cp $CFGS/x7/\$f $W/root/stage/; done
         cp $CFGS/x7/printer.cfg $W/root/stage/x7_user_printer.cfg
         cp $CFGS/x7/bringup/x7_stage4.cfg $W/root/stage/
         mkdir -p $W/root/stage/fw

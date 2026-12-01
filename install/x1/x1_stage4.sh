@@ -92,7 +92,7 @@ start)
     case "$BOARD" in
     1X_r1) INC=x1_printer.cfg; OWN=printer.cfg; INCS="x1_printer.cfg x1_macros.cfg" ;;
     H_r1) INC=x7_printer.cfg; OWN=x7_user_printer.cfg
-          INCS="x7_printer.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg" ;;
+          INCS="x7_printer.cfg x7_macros.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg" ;;
     *) INC=x2_printer.cfg; OWN=x2_user_printer.cfg; INCS="x2_printer.cfg x2_thermistors.cfg" ;;
     esac
     for f in $INCS; do [ -f $ST/$f ] && cp $ST/$f $C/; done

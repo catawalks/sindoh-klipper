@@ -82,6 +82,25 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
 | Per printer | Y, Z and E steps per mm times database factors; high-power units (serial number) run the active carriage's X at a higher current | the installer reads the factors and the serial rule, as the 2X's Y factor |
 | Screen | landscape 1024 x 600 | a landscape layout for the screen app |
 
+## Macros (`klipper/config/x7/x7_macros.cfg`)
+
+Written 2026-11-30 after the 2X's, with the 2X's head numbering (head 1
+= left = T0, head 2 = right), so the screen app's two-head pages work
+unchanged. In: part fans (M106/M107 to the active head, P3 = exhaust),
+stock's 7X exhaust rule (material group by chamber temperature) as the
+fallback behind the slicer, M141/M191 for the chamber, tool change with
+the extruder, feed and pressure motor enables per head and stock's wall
+parks (X1 -64.5, X2 454.5), head 2's offsets, homing in stock's order
+(Z, Y, X) behind the bed-empty question, BED_TRAM (three-point tramming
+by moving one Z motor alone; which enable moves which screw: CHECK),
+JOG, lamps (three), screen timeout, motors off. Batch mode runs them.
+Not yet (the stock routines are being read, local `intake_7x_c/`): the
+cleaning station and bin, load and unload, PRINT_START and PRINT_END.
+Config additions the same day: the pressure motors' enables (GPIO
+53/44), the cartridge clutch lines (177/174), the door switch (181,
+reported only until its sense is read), the top and right lamps, the
+beeper, the three Z enables as output pins.
+
 ## Storage
 
 The 7X boots from eMMC (`/dev/mmcblk0`), read from both intakes
