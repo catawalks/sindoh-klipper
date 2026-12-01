@@ -10,8 +10,11 @@ files in this folder; `git log` has the rest.
 - **7X and 5X config draft** (`klipper/config/x7/`): printer file,
   thermistor tables generated from the 7X program, model files for
   the 7X and the 5X. Not run on a printer; both load in Klipper's
-  batch mode and run a test file. Three firmware items left (port
-  plan, step 1).
+  batch mode and run a test file. Fork firmware for it (`fbe030ff9`,
+  `5fcaf77e3`): `CONFIG_UPC_X7_ENGINES` (extruder on engine 4, feed
+  on 3) with `config/x7_fm.config`, and ADC inputs `adc8`..`adc15`
+  for the chamber. The probes' servo lines run as Klipper's software
+  PWM.
 - **Model intake: the filament sequences inside the FM program run on
   the PC** (1X `636bfce`, 2X `31d0fd6`, DP200 `01011d9`): new readers
   `paramblk.py` (the parameter blocks and the shared memory map),

@@ -97,29 +97,32 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
 
 ## Order of work
 
-1. Firmware: the 7X pin map in the fork (stepper blocks and enables,
-   PWM servo output for the probes) and a build; checked on the PC
-   (klippy batch mode) only. The six engines are in the fork already
-   (ad46d90cc, made for the 2X). Left, read from the fork's
-   `src/upc/gpio.c` and the 7X probe: (a) the engines' control values
-   go by engine number (engine 3 = extruder, 4 = feed, as on the
-   1X/2X); the 7X has them the other way round (extruder engine 4:
-   0x33024/0x33034, feed engine 3: 0x30334 forward, 0x30224 back);
-   (b) the servo outputs: stock's servo command writes PWM channels 0
-   and 2 with high = pulse, low = 2000 - pulse in 10 us ticks
-   (period 20 ms, control value 0x29); our PWM uses a fixed period,
-   and 255 steps over 20 ms gives about 78 us per step (BLTouch
-   wants finer: CHECK); (c) ADC input 10 (chamber): the firmware
-   offers 0 to 7. Each behind a build option, so the 1X/2X/DP200
-   builds stay the same.
+1. Firmware: the 7X pin map in the fork and a build; checked on the
+   PC (klippy batch mode) only. **Done 2026-11-30** (fork `fbe030ff9`,
+   `5fcaf77e3`): (a) the engines' control values go by engine number
+   (extruder 0x33024/0x33034, feed 0x30224/0x30334, bit 4 = direction
+   on both models); the 1X/2X have the extruder on engine 3 and the
+   feed on 4, the 7X the other way round: build option
+   `CONFIG_UPC_X7_ENGINES`, build config `config/x7_fm.config` (the IO
+   core builds from `x1_io.config`); (b) the probes' servo lines need
+   no firmware change: Klipper's `[bltouch]` drives its control pin
+   as software PWM (20 ms, timer-timed pulses), and PWM block 1's
+   configuration bits (0x28) are stock's 0x29 without the run bit;
+   (c) ADC inputs 8 to 15 as pins `adc8`..`adc15` (160..167), for the
+   chamber on input 10. The six engines came earlier (`ad46d90cc`, for
+   the 2X). The 1X/2X/DP200 builds only gain the new pin names in
+   their dictionaries (commands and code unchanged). `klipper/FORK`
+   is not moved yet: it pins the DP200 build, which has not run the
+   newer fork commits.
 2. Config draft `klipper/config/x7/` from the two intakes' sheets
    (pins renamed to our firmware's names), with the 5X's print area as
    a model file (as the DP200's DP201/DP203 files). **Done
    2026-11-30:** the 7X and the 5X files load in Klipper's batch mode
-   with the fork tip's dictionaries and run a test file (homing, both
-   carriages, heaters, fan, extrusion). The chamber is commented out
-   until (c). The two heads share engine 4: `[extruder]` owns it and
-   the tool change moves it to `[extruder1]`, as on the 2X.
+   with the dictionaries of the firmware above and run a test file
+   (homing, both carriages, heaters with the chamber, fan, extrusion).
+   The two heads share engine 4: `[extruder]` owns it and the tool
+   change moves it to `[extruder1]`, as on the 2X. The chamber table's
+   base (index = mV - 106) is from one intake only: CHECK.
 3. Screen app: the landscape layout.
 4. A run-from-USB stick for the 7X (the 1X's form), first with motion
    and heat off: start-up, sensors read, fans switched, screen. This is
