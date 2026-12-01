@@ -73,14 +73,16 @@ becomes the full kernel-swap test machine.
 - **Repositories:** split on 2026-11-20 (this one, sindoh-kernel,
   sindoh); see the top README.
 - **A third machine, the owner's 3DWOX 1X:** see "1X" below.
-- **Fork pin:** `klipper/FORK` = `c9887565` since 11-27: `b3b8d837`
-  plus the GPIO block output direction (1X and 2X firmware only; the
-  DP200's firmware code is the same). `b3b8d837` = tag
-  `v0.14.0-sindoh-1` + `sindoh_sound` + a README link: upstream
-  Klipper v0.14.0 merged. Its
-  DP200 firmware (fm `76a5dc0b`, io `86e3328e`, built in WSL with
-  `tools/wsl_fw_build.sh`) runs on the dev printer since 11-24; the
-  v0.1.2 payload still carries v0.1.0's firmware.
+- **Fork pin:** `klipper/FORK` = `5fcaf77e3` since 11-30: `b3b8d837`
+  (tag `v0.14.0-sindoh-1` + `sindoh_sound` + a README link: upstream
+  Klipper v0.14.0 merged) plus the GPIO block output direction, the
+  sixth stepper engine (2X), the 7X engine option and ADC inputs 8 to
+  15. Firmware changes only since `b3b8d837`; the host side is the
+  same. Its DP200 firmware (fm `88257ce7`, io `7532ca0d`, built in
+  WSL) runs on the dev printer since 11-30 and homed X, Y and Z (ends
+  at the configured endstops, kernel log clean); the 11-24 images are
+  kept there as `*.bin.before_tip`. The v0.1.2 payload still carries
+  v0.1.0's firmware.
 - Only one printer fits at the owner's desk: the serial cable is on the
   1X; the dev DP200 is reached over SSH.
 

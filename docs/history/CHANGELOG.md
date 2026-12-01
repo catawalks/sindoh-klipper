@@ -18,6 +18,9 @@ files in this folder; `git log` has the rest.
 - **Screen app: landscape layout for the 7X/5X** (1024x600): the pages
   scaled to the right, a status panel on the left; portrait panels
   unchanged. New `test_dp200_landscape.py`.
+- **Fork pin moved to `5fcaf77e3`** (firmware only since `b3b8d837`):
+  the dev DP200 runs its firmware and homed X, Y and Z, kernel log
+  clean.
 - **Model intake: the filament sequences inside the FM program run on
   the PC** (1X `636bfce`, 2X `31d0fd6`, DP200 `01011d9`): new readers
   `paramblk.py` (the parameter blocks and the shared memory map),
