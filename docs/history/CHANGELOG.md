@@ -20,6 +20,11 @@ files in this folder; `git log` has the rest.
   unchanged. New `test_dp200_landscape.py`. From the stock 7X
   package: board `H_r1`, RGB565 panel, Goodix GT928 touch with stock's
   tslib calibration (`/app/pointercal_h`), all used by the app.
+- **7X macros part 2** from stock's routines (run c, local
+  `intake_7x_c`): stations, cleaning, tool change prime, load and
+  unload, print start/end, pause/resume/cancel, bin; tramming, exhaust
+  groups and the door corrected; RIZE 7XC limits refuted (only its
+  motor current, cartridges and nozzle checks differ).
 - **3DWOX 1 taken in by two runs and scored against a real unit**
   (results page, "The 3DWOX 1"): board files for its two driver boards
   (Trinamic: currents forced to 99; Allegro: database), Z max 198.4, the

@@ -94,8 +94,22 @@ parks (X1 -64.5, X2 454.5), head 2's offsets, homing in stock's order
 (Z, Y, X) behind the bed-empty question, BED_TRAM (three-point tramming
 by moving one Z motor alone; which enable moves which screw: CHECK),
 JOG, lamps (three), screen timeout, motors off. Batch mode runs them.
-Not yet (the stock routines are being read, local `intake_7x_c/`): the
-cleaning station and bin, load and unload, PRINT_START and PRINT_END.
+Part 2 (2026-12-01), from stock's routines as run c read them (local
+`intake_7x_c/7x_routines_c.md`): the stations (purge X1 -26.5 / X2
+416.5, wipe strokes, park at the walls, Y 320 for cleaning), stock's
+nozzle cleaning (G200: purge 30 mm at 4 mm/s, retract 20 at 80, wipe
+twice), the tool change prime (+20 at 80, +2 at 4, wipe) during a
+print, the high X current on the printing head for high-power units,
+load and unload by stock's sequence (lengths without the optical
+sensors: CHECK), PRINT_START / PRINT_END / PAUSE / RESUME /
+CANCEL_PRINT after stock's (end: retract 15, bed down 150, Y 245, both
+heads to their walls), EMPTY_BIN. Corrected the same day from run c:
+BED_TRAM (the screws stand at (221.6, 516.8) rear center = Z1 gpio38,
+the reference; (6.6, -101.7) front left = Z2 gpio41; (436.6, -101.7)
+front right = Z3 gpio47; the probed plane is taken to the screws), the
+exhaust groups (ABS, ASA / PLA and the RIZE materials / all else), the
+door's sense (1 = open). Batch mode runs every macro that does not wait
+for a temperature, on the 7X and the 5X.
 Config additions the same day: the pressure motors' enables (GPIO
 53/44), the cartridge clutch lines (177/174), the door switch (181,
 reported only until its sense is read), the top and right lamps, the
