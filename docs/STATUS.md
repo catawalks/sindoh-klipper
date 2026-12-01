@@ -81,8 +81,8 @@ becomes the full kernel-swap test machine.
   same. Its DP200 firmware (fm `88257ce7`, io `7532ca0d`, built in
   WSL) runs on the dev printer since 11-30 and homed X, Y and Z (ends
   at the configured endstops, kernel log clean); the 11-24 images are
-  kept there as `*.bin.before_tip`. The v0.1.2 payload still carries
-  v0.1.0's firmware.
+  kept there as `*.bin.before_tip`. The work printer's test payload
+  `ea217a89` carries the same firmware (owner 11-30).
 - Only one printer fits at the owner's desk: the serial cable is on the
   1X; the dev DP200 is reached over SSH.
 
