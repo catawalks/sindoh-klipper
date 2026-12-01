@@ -78,6 +78,17 @@ each line needs its own test with the owner at the printer:
 Stock's X current setting on this printer is `MOTOR_PWM_XOFFSET` -15
 (X1) and `X2OFFSET` 0; Z is +30 (1X: +40).
 
+## The eMMC board (Prime_r2)
+
+`klipper/config/x2/x2_board_r2.cfg` (2026-11-30, not run on one):
+the four lines that differ from the NAND board, read from the 2X
+firmware's board flag (blind intake run 1) and stock's
+`pinconf_r2.sh` / `powerkeyd.sh`: left exhaust GPIO 112 (r1 126), PSU
+fan enable 113 (127), extruder-entry sensors 121/120 (135/134), power
+key 116 (130; our scripts and the screen app already take 130 on board
+`TOC` only). `printer.cfg` has the include line, commented out. Batch
+mode passes with and without it.
+
 ## Klipper side
 
 Stock's numbers for both heads (homing, wipe ends, purge, load,
