@@ -175,3 +175,17 @@ runs underneath:
 - **INFO:** `x1_web.sh` writes `/run/dp200/stock_info` (kernel, Sindoh
   firmware version, model ID, serial number), which the DP200's start
   script does there.
+
+**7X and 5X** (landscape; not run on a unit). Sindoh's 7X has a 10.1
+inch landscape panel, 1024×600 (`docs/7x_port_plan.md`). The app
+switches to landscape when the framebuffer is 1024 wide, or with
+`DP200_SCREEN_LANDSCAPE=1`. The pages stay 480×800 and are scaled to
+360×600 on the right (`fb_image`), physically larger than the DP200's
+whole screen. The left 664 pixels are a status panel (`side_panel`):
+both nozzles (the active one outlined), bed, chamber, the job with its
+progress, X/Y/Z once homed, Klipper's state and the address. The panel
+has no buttons; a tap on it does nothing. No turning: the frame is
+written as it is. CHECK on a unit: the board name (the app says "7X"),
+the fb format (16 or 24 bit) and stride, and the touch controller and
+its calibration (`CAL_X`, `CAL_Y` assume raw = panel pixels). Tests:
+`install/display/test_dp200_landscape.py` (frame, fb write, taps).

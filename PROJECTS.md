@@ -483,7 +483,8 @@ area (20-370 x 20-370 x 352.5 mm). Port plan
 [docs/7x_port_plan.md](docs/7x_port_plan.md); config draft
 `klipper/config/x7/` (7X and 5X files pass Klipper's batch mode,
 2026-11-30) and its firmware in the fork (engine layout option, ADC
-inputs 8 to 15). Next: landscape screen, run-from-USB stick, tester.
+inputs 8 to 15), and the landscape screen layout. Next: run-from-USB
+stick, tester.
 
 **7X, what is known without the firmware** (owner 2026-11-30; an
 auction listing from 2024, https://psauction.com/item/view/1130776/3d-printer-sindoh-3dwox-7x,
@@ -494,5 +495,5 @@ filament, cartridges and open material; flexible metal heated bed;
 fully automatic leveling ("active leveling"); four HEPA filters;
 USB 3.0 device and 2.0 host, Gigabit Ethernet, Wi-Fi; **a 10.1 inch
 color touch screen in landscape** (ours are portrait and much
-smaller): our screen app needs a landscape layout for it.
+smaller): the screen app has a landscape layout for it (2026-11-30).
  Open tool points: TODO 59, 61, 69.

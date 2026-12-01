@@ -52,6 +52,19 @@ IS_2X = BOARD.startswith(('2X', 'Prime')) or (
 # IS_1X: the 1X family (1X and 2X), for everything they share.
 IS_1X = BOARD.startswith('1X') or IS_2X
 MODEL = '2X' if IS_2X else '1X' if IS_1X else 'DP200'
+# 3DWOX 7X / 5X (docs/7x_port_plan.md): a 10.1 inch landscape panel,
+# 1024 x 600. Its board name, fb format and touch controller are not known
+# yet (CHECK on a unit): the fb's width says it, or DP200_SCREEN_LANDSCAPE=1
+# (tests). The pages stay 480 x 800 and are scaled into the right-hand
+# 360 x 600; a status panel fills the left (UI.frame).
+LANDSCAPE = (os.environ.get('DP200_SCREEN_LANDSCAPE') == '1'
+             or _read('/sys/class/graphics/fb0/virtual_size').split(',')[0] == '1024')
+if LANDSCAPE:
+    FB_W, FB_H = 1024, 600
+    MODEL = '7X'                      # the 5X looks the same to the app
+PAGE_S = FB_H / PH if LANDSCAPE else 1.0
+PAGE_W = round(PW * PAGE_S) if LANDSCAPE else PW
+PAGE_X = FB_W - PAGE_W if LANDSCAPE else 0
 # One app for every model (owner 11-21/22): the functions are the same on
 # each printer, but a model's Klipper config may not have the macro for
 # one yet. A button is greyed out ("not set up yet") when the G-code it
@@ -92,6 +105,8 @@ MONO = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
 # Touch calibration (4-corner test 2026-10-20): axes swapped, raw x inverted
 CAL_U = (0.14471, -66.6)              # u = a * raw_y + b
 CAL_V = (-0.22272, 856.2)             # v = a * raw_x + b
+CAL_X = (1.0, 0.0)                    # landscape panel: x = a * raw_x + b (7X: CHECK on a unit)
+CAL_Y = (1.0, 0.0)                    # y = a * raw_y + b
 
 REFRESH_BUSY = 1.0                    # s between status polls while printing/heating
 REFRESH_IDLE = 2.0
@@ -276,6 +291,8 @@ OBJECTS = ('webhooks', 'print_stats', 'virtual_sdcard', 'display_status', 'extru
            'filament_switch_sensor bay', 'filament_switch_sensor extruder_entry',
            'filament_switch_sensor bay_head1', 'filament_switch_sensor extruder_entry_head1',
            'filament_switch_sensor bay_head2', 'filament_switch_sensor extruder_entry_head2')
+if LANDSCAPE:
+    OBJECTS += ('heater_generic chamber',)
 
 C_BG = (20, 20, 26)
 C_BAR = (36, 36, 44)
@@ -288,6 +305,7 @@ C_WARN = (210, 140, 40)
 C_FULL = (130, 82, 18)                # a button that wants attention (full bin)
 C_NOZ = (255, 170, 80)
 C_BED = (110, 180, 255)
+C_CHAMBER = (200, 140, 255)
 
 _fonts = {}
 
@@ -372,6 +390,17 @@ def draw_shutdown(d, what, step):
         d.rounded_rectangle((32, 562, 32 + int((PW - 64) * frac), 594), radius=7, fill=C_ON)
     d.text((30, 620), "Don't switch it off yet.", font=font(24), fill=C_WARN)
 
+def fb_image(page, side=None):
+    """A page (PW x PH) as the fb holds it: turned for the portrait panels.
+    On a landscape panel it is scaled into the page area of 'side' (a whole
+    frame), or into the middle of a black frame."""
+    if not LANDSCAPE:
+        return page.transpose(Image.Transpose.ROTATE_270)
+    x = PAGE_X if side is not None else (FB_W - PAGE_W) // 2
+    im = side if side is not None else Image.new('RGB', (FB_W, FB_H), (0, 0, 0))
+    im.paste(page.resize((PAGE_W, FB_H), Image.Resampling.BOX), (x, 0))
+    return im
+
 def write_shutdown_frames(what, path=FB):
     """The frames the stop scripts show (SHUT_DIR/1.fb .. N.fb, done.fb), one
     copy per fb page, as Panel.show() writes them."""
@@ -380,7 +409,7 @@ def write_shutdown_frames(what, path=FB):
     for step in range(1, len(SHUT_STEPS) + 2):
         im = Image.new('RGB', (PW, PH))
         draw_shutdown(ImageDraw.Draw(im), what, step)
-        raw = rgb565(im.transpose(Image.Transpose.ROTATE_270)) * pages
+        raw = rgb565(fb_image(im)) * pages
         name = os.path.join(SHUT_DIR, str(step) if step <= len(SHUT_STEPS) else 'done')
         with open(name + '.tmp', 'wb') as f:
             f.write(raw)
@@ -388,7 +417,7 @@ def write_shutdown_frames(what, path=FB):
     if IS_1X and what == 'poweroff':            # see POWER_KEY
         im = Image.new('RGB', (PW, PH))
         draw_shutdown(ImageDraw.Draw(im), what, 'hold')
-        raw = rgb565(im.transpose(Image.Transpose.ROTATE_270)) * pages
+        raw = rgb565(fb_image(im)) * pages
         name = os.path.join(SHUT_DIR, 'hold')
         with open(name + '.tmp', 'wb') as f:
             f.write(raw)
@@ -408,6 +437,8 @@ class Panel:
         self.prev = None
 
     def show(self, im):
+        if LANDSCAPE:
+            return self._show_landscape(im)
         if self.prev is None:
             box = (0, 0, PW, PH)
         else:
@@ -425,9 +456,33 @@ class Panel:
                 self.f.seek(((page + u0 + row) * FB_W + x0) * FB_BYTES)
                 self.f.write(raw[row * w * FB_BYTES:(row + 1) * w * FB_BYTES])
 
+    def _show_landscape(self, im):
+        """A whole frame (FB_W x FB_H, UI.frame) as it is: no turning."""
+        if self.prev is None:
+            box = (0, 0, FB_W, FB_H)
+        else:
+            box = ImageChops.difference(im, self.prev).getbbox()
+            if box is None:
+                return
+        self.prev = im
+        x0, y0, x1, y1 = box
+        raw, w = rgb565(im.crop(box)), x1 - x0
+        for page in self.pages:
+            for row in range(y1 - y0):
+                self.f.seek(((page + y0 + row) * FB_W + x0) * FB_BYTES)
+                self.f.write(raw[row * w * FB_BYTES:(row + 1) * w * FB_BYTES])
+
 # ---------------------------------------------------------------------------
 # Touch input
 # ---------------------------------------------------------------------------
+def land_to_page(x, y):
+    """A landscape panel point -> a page point; (-1, -1) on the status
+    panel (no buttons there)."""
+    if x < PAGE_X:
+        return -1, -1
+    u, v = (x - PAGE_X) / PAGE_S, y / PAGE_S
+    return min(max(int(u), 0), PW - 1), min(max(int(v), 0), PH - 1)
+
 EVENT = struct.Struct('<llHHi')        # kernel 3.2 time32 input_event
 EV_SYN, EV_ABS, SYN_REPORT = 0, 3, 0
 ABS_MT_X, ABS_MT_Y = 0x35, 0x36
@@ -446,6 +501,8 @@ class Touch:
         xs = sorted(s[0] for s in self.samples[-7:])
         ys = sorted(s[1] for s in self.samples[-7:])
         rx, ry = xs[len(xs) // 2], ys[len(ys) // 2]
+        if LANDSCAPE:
+            return land_to_page(CAL_X[0] * rx + CAL_X[1], CAL_Y[0] * ry + CAL_Y[1])
         u = CAL_U[0] * ry + CAL_U[1]
         v = CAL_V[0] * rx + CAL_V[1]
         return min(max(int(u), 0), PW - 1), min(max(int(v), 0), PH - 1)
@@ -2167,6 +2224,94 @@ class UI:
             y = top + (i // cols) * (rows_h + 16)
             self.button(d, (x, y, x + w, y + rows_h), *it)
 
+    def frame(self):
+        """The image for the panel: render()'s page, and on a landscape
+        panel the status panel beside it (black while the screen sleeps)."""
+        im = self.render()
+        if not LANDSCAPE:
+            return im
+        if self.dimmed() and im.getbbox() is None:
+            return Image.new('RGB', (FB_W, FB_H), (0, 0, 0))
+        side = Image.new('RGB', (FB_W, FB_H), C_BG)
+        self.side_panel(ImageDraw.Draw(side), self.st)
+        return fb_image(im, side)
+
+    def side_panel(self, d, st):
+        """Landscape panels: temperatures, the job and the position beside
+        the page, on every page. Nothing on it is a button."""
+        W = PAGE_X - 2
+        d.rectangle((0, 0, W, 72), fill=C_BAR)
+        d.line((W, 0, W, FB_H), fill=(70, 70, 84), width=2)
+        d.text((20, 16), 'Sindoh ' + MODEL, font=font(34), fill=C_TXT)
+        clock = time.strftime('%H:%M')
+        d.text((W - 20 - d.textlength(clock, font=font(30)), 18), clock, font=font(30), fill=C_TXT)
+        if st is None:
+            d.text((20, 100), 'Waiting for Klipper', font=font(30), fill=C_WARN)
+            line, y = '', 150
+            for w in (self.err or '').split():              # wrap the error
+                if line and d.textlength(line + ' ' + w, font=font(20)) > W - 40:
+                    d.text((20, y), line, font=font(20), fill=C_DIM)
+                    line, y = w, y + 28
+                else:
+                    line = (line + ' ' + w).strip()
+            d.text((20, y), line, font=font(20), fill=C_DIM)
+            return
+        active = (st.get('toolhead') or {}).get('extruder')
+        cw, ch = (W - 40 - 12) // 2, 104
+        for i, (name, key, col) in enumerate((
+                ('Nozzle 1 - left', 'extruder', C_NOZ), ('Nozzle 2 - right', 'extruder1', C_NOZ),
+                ('Bed', 'heater_bed', C_BED), ('Chamber', 'heater_generic chamber', C_CHAMBER))):
+            x, y = 20 + (i % 2) * (cw + 12), 88 + (i // 2) * (ch + 12)
+            h = st.get(key) or {}
+            d.rounded_rectangle((x, y, x + cw, y + ch), radius=12, fill=C_BTN,
+                                outline=col if key == active else None, width=3)
+            d.text((x + 14, y + 8), name, font=font(20), fill=C_DIM)
+            if 'temperature' not in h or (key == 'heater_bed' and NO_BED):
+                d.text((x + 14, y + 40), '--', font=font(40), fill=C_DIM)
+                continue
+            t = '%.0f°' % h['temperature']
+            d.text((x + 14, y + 36), t, font=font(48), fill=col)
+            tgt = h.get('target') or 0
+            d.text((x + 24 + d.textlength(t, font=font(48)), y + 58),
+                   '/ %.0f°' % tgt if tgt else 'off', font=font(24), fill=C_DIM)
+            if h.get('power'):
+                d.rectangle((x + 14, y + ch - 12, x + 14 + int((cw - 28) * h['power']), y + ch - 8),
+                            fill=col)
+        ps, js, y = st['print_stats'], job_state(st), 336
+        d.text((20, y), 'Job', font=font(20), fill=C_DIM)
+        d.text((72, y - 4), (js or '?').upper(), font=font(26), fill=C_WARN if js == 'paused' else C_TXT)
+        name = ps.get('filename') or ''
+        if name:
+            while len(name) > 4 and d.textlength(name, font=font(22)) > W - 40:
+                name = name[:-2] + '…'
+            d.text((20, y + 36), name, font=font(22), fill=C_TXT)
+            prog = (st.get('display_status', {}).get('progress')
+                    or st.get('virtual_sdcard', {}).get('progress', 0.0))
+            d.rounded_rectangle((20, y + 72, W - 20, y + 104), radius=8, outline=(90, 90, 100), width=2)
+            if prog > 0:
+                d.rounded_rectangle((22, y + 74, 22 + int((W - 44) * prog), y + 102), radius=7,
+                                    fill=(80, 200, 120))
+            el = ps.get('print_duration', 0.0)
+            left = el / prog - el if prog > 0.01 else 0
+            d.text((20, y + 112), '%d %%   %s   left %s' % (prog * 100, fmt_time(el),
+                                                           fmt_time(left) if left else '--'),
+                   font=font(22), fill=C_TXT)
+        th = st.get('toolhead') or {}
+        pos = st['gcode_move'].get('gcode_position') or th.get('position') or [0, 0, 0]
+        homed = th.get('homed_axes') or ''
+        for i, a in enumerate('XYZ'):
+            x = 20 + i * ((W - 40) // 3)
+            known = a.lower() in homed
+            d.text((x, 500), a, font=font(22), fill=C_DIM)
+            d.text((x + 28, 494), '%.1f' % pos[i] if known else '?', font=font(30),
+                   fill=C_TXT if known else C_DIM)
+        state = st['webhooks']['state']
+        d.text((20, 556), 'Klipper ' + state, font=font(20),
+               fill=(80, 200, 120) if state == 'ready' else (230, 80, 70))
+        ip = getattr(self, 'ip', None)
+        if ip:
+            d.text((W - 20 - d.textlength(ip, font=font(20)), 556), ip, font=font(20), fill=C_DIM)
+
     def render(self):
         im = Image.new('RGB', (PW, PH), C_BG)
         d = ImageDraw.Draw(im)
@@ -3832,7 +3977,13 @@ def view_key(ui):
             # the paper test's height (dev DP200 11-24: without it the new Z
             # showed only when something else changed, 6-30 s late)
             (st.get('manual_probe') or {}).get('is_active'),
-            (st.get('manual_probe') or {}).get('z_position'))
+            (st.get('manual_probe') or {}).get('z_position'),
+            # the landscape status panel (UI.side_panel)
+            (round((st.get('heater_generic chamber') or {}).get('temperature') or 0),
+             (st.get('heater_generic chamber') or {}).get('target'),
+             tuple(round(p, 1) for p in (st['gcode_move'].get('gcode_position') or [])[:3]),
+             round(e.get('power') or 0, 1), round(b.get('power') or 0, 1))
+            if LANDSCAPE else None)
 
 # ---------------------------------------------------------------------------
 def main():
@@ -3854,7 +4005,7 @@ def main():
                 w.close()
             except Exception:
                 pass
-        ui.render().save(out)
+        ui.frame().save(out)
         return
     # Mainline: end the kernel's boot progress bar (dp200-bootbar) before the
     # first frame, so it can't draw over this app. Not there on stock.
@@ -3975,7 +4126,7 @@ def main():
         # (a held key on the WiFi keyboard changes nothing by itself)
         if full or events or (ui.press and ui.screen != 'wifi_kb') or ui.key_down is not None \
                 or key != last_key:
-            panel.show(ui.render())
+            panel.show(ui.frame())
             last_key = key
             if not drawn:
                 drawn = True

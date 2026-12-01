@@ -101,7 +101,10 @@ Dev printer:
 3. **Screen app's load error pages on hardware:** the running page after
    TRY AGAIN and the plain page for homing errors (0cc6a77) are deployed
    but have not seen an error yet. Also run `test_dp200_screen.py` on the
-   printer.
+   printer. It is behind the app: on the 1X (2026-11-30) 6 checks fail
+   (Z HEIGHT, load/unload MATERIAL, mesh YES, two fb checks), the same
+   before and after the landscape change; on the 2X it stops at NOZZLE
+   (two nozzles).
 4. **Screen features never used on hardware:** the calibration wizards
    Z HEIGHT, PID TUNE and SAVE Z OFFSET (PROBE OFFSET works: 11-24, saved
    2.618), WiFi ->
@@ -312,8 +315,9 @@ Only open items here.
     `klipper/config/x7/` done 2026-11-30 (passes batch mode, 7X and
     5X); its firmware in the fork the same day (`fbe030ff9`,
     `5fcaf77e3`: engine layout option, ADC inputs 8 to 15; the probe
-    servo needs none). Next for them: the landscape screen, a
-    run-from-USB stick, then a tester. The 30X stays out (key unknown). Left from its feedback: an effort
+    servo needs none). Landscape screen layout done the same day
+    (`docs/touchscreen.md`, "7X and 5X"). Next for them: a run-from-USB
+    stick, then a tester. The 30X stays out (key unknown). Left from its feedback: an effort
     note for step 14, the parser code list for step 15, a `--heads`
     option in the probe, `--help` in `x1_ucode_probe.py`, a
     `--strings` option in `kodis.py`.

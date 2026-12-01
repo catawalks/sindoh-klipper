@@ -123,7 +123,10 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
    The two heads share engine 4: `[extruder]` owns it and the tool
    change moves it to `[extruder1]`, as on the 2X. The chamber table's
    base (index = mV - 106) is from one intake only: CHECK.
-3. Screen app: the landscape layout.
+3. Screen app: the landscape layout. **Done 2026-11-30**
+   (`docs/touchscreen.md`, "7X and 5X"): the pages scaled to the right,
+   a status panel on the left; rendered and tested on the 2X in demo
+   mode. The panel's fb format and touch controller are CHECK items.
 4. A run-from-USB stick for the 7X (the 1X's form), first with motion
    and heat off: start-up, sensors read, fans switched, screen. This is
    what a tester runs first.
