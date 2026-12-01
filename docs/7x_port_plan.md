@@ -127,8 +127,17 @@ H key), as the 1X's does in `_update_rodin_1x`.
 
 - **Start file:** `unmistakable_klipper_usb.sh` picks the folder and our
   partition's label by board (1X `klipper1x`, 7X `klipper7x`); packed
-  with `pack_usb.py --model 7x`. The 1X's motor current read from
-  Sindoh's database is skipped on the 7X.
+  with `pack_usb.py --model 7x`.
+- **This printer's values** (`install/x1/x7_machine_cfg.sh`, run by the
+  start file before Klipper, writes `x7_machine.cfg` onto the stick):
+  the model from `INST_MACHINE.MachineTLI` (3D5X -> the 5X's print area),
+  the X/Y/Z/E step factors (stock's 9800..10200 rule), the seven motor
+  current offsets, and stock's high-power rule (Rize, or the serial
+  number's value from its 5th character in 10,500,000..79,999,999),
+  kept as a yes/no only: the number is never written or shown. Tested
+  on the 1X's stock Linux with made-up databases (5X/7X, facts in and
+  out of range, the rule's edges); `printer.cfg` includes the file
+  (`[include x7_machine*.cfg]`), batch mode passes with and without it.
 - **Config:** look-only `klipper/config/x7/bringup/x7_stage4.cfg`
   (temperatures, home, filament and probe inputs; no output) unless
   the tester puts `KLIPPER_FULL.txt` on the stick's first partition;
