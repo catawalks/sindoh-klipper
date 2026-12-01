@@ -9,7 +9,8 @@
 # It does NOTHING, and the printer stays a stock printer, when:
 #   - $BASE/BOOT_STOCK exists (the way back to stock),
 #   - a Sindoh update is unfinished (/updating_usb, /updating_network),
-#   - a USB stick with _update_rodin_1x is in (Sindoh is updating),
+#   - a USB stick with the model's update folder is in (Sindoh is
+#     updating; 1X: _update_rodin_1x, 7X and 5X: _update_rodin_h),
 #   - our root or scripts are missing,
 #   - the motion program does not come up within 3 minutes.
 #   sh x1_boot.sh [dry]      dry: only say what it would do
@@ -24,7 +25,13 @@ skip() { say "not starting: $*"; exit 0; }
 
 : > $LOG
 say "$(date) uptime $(cut -d' ' -f1 /proc/uptime)"
-[ "$(cat /sys/kernel/board_name 2>/dev/null)" = 1X_r1 ] || skip "not a 1X_r1 board"
+# 1X; 7X and 5X (board H_r1): from the run-from-USB stick only
+BOARD=$(cat /sys/kernel/board_name 2>/dev/null)
+case "$BOARD" in
+1X_r1) UPD=_update_rodin_1x ;;
+H_r1) UPD=_update_rodin_h; [ -n "$X1_USB" ] || skip "a 7X starts from the USB stick only" ;;
+*) skip "not a 1X_r1 or H_r1 board" ;;
+esac
 [ -e $BASE/BOOT_STOCK ] && skip "$BASE/BOOT_STOCK is set (stock boot chosen)"
 for f in /updating_usb /updating_network; do [ -e $f ] && skip "Sindoh update unfinished ($f)"; done
 for f in x1_stage4.sh x1_web.sh x1_stop.sh bin/upctool; do
@@ -52,14 +59,20 @@ fi
 # started from our own run-from-USB stick, install/x1/usb; a real update on
 # that stick, update.she, still stops us.)
 for m in /mnt/sda1 /mnt/sdb1 /mnt/sd; do
-    [ -n "$X1_USB" ] && [ ! -f $m/_update_rodin_1x/update.she ] && continue
-    [ -d $m/_update_rodin_1x ] && skip "Sindoh update stick in ($m)"
+    [ -n "$X1_USB" ] && [ ! -f $m/$UPD/update.she ] && continue
+    [ -d $m/$UPD ] && skip "Sindoh update stick in ($m)"
 done
 [ -n "$DRY" ] && skip "dry run: would start x1_stage4.sh and x1_web.sh from $ROOT"
 
 export X1_ROOT=$ROOT
 say "starting Klipper"
-if ! sh $ST/x1_stage4.sh start printer.cfg >> $LOG 2>&1; then
+# the config: the 1X's printer.cfg; on a 7X/5X the look-only x7_stage4.cfg,
+# or its full config when the stick asked for it (X1_FULL: KLIPPER_FULL.txt
+# on the stick's first partition, unmistakable_klipper_usb.sh)
+CFG=printer.cfg
+[ "$BOARD" = H_r1 ] && { CFG=x7_stage4.cfg; [ -n "$X1_FULL" ] && CFG=x7_user_printer.cfg; }
+say "config: $CFG"
+if ! sh $ST/x1_stage4.sh start $CFG >> $LOG 2>&1; then
     # a cold start that fails is not tried again at the next boot
     [ -e /tmp/x1_cold ] && { touch $BASE/COLD_FAILED; sync; }
     skip "x1_stage4.sh failed (see above); stock's programs are not running: reboot for stock"

@@ -65,12 +65,17 @@ start)
     # (the card is a mount of its own; an installed root is a folder on /userdata)
     [ -x $ROOT/usr/bin/python3 ] || { echo "no Debian root at $ROOT (card not mounted?)"; exit 1; }
     # (checked before anything is stopped)
+    # each board starts only its own configs: 1X x1_*/printer.cfg, 2X
+    # (TOC) x2_*, 7X and 5X (H_r1) x7_* (its look-only x7_stage4.cfg first)
     CFG=${2:-x1_stage4.cfg}
-    [ "$BOARD" != 1X_r1 ] && [ -z "$2" ] && CFG=x2_stage4.cfg
+    case "$BOARD" in
+    1X_r1) ;;
+    H_r1) [ -z "$2" ] && CFG=x7_stage4.cfg
+          case "$CFG" in x7_*) ;; *) echo "x1_stage4: board H_r1 (7X, 5X): only x7_* configs start here"; exit 1 ;; esac ;;
+    *) [ -z "$2" ] && CFG=x2_stage4.cfg
+       case "$CFG" in x2_*) ;; *) echo "x1_stage4: board $BOARD is not a 1X: only x2_* configs start here"; exit 1 ;; esac ;;
+    esac
     [ -f $ST/$CFG ] || { echo "no $ST/$CFG"; exit 1; }
-    if [ "$BOARD" != 1X_r1 ]; then
-        case "$CFG" in x2_*) ;; *) echo "x1_stage4: board $BOARD is not a 1X: only x2_* configs start here"; exit 1 ;; esac
-    fi
     sh $ST/x1_stop.sh $U || exit 1
     mounts
     install -m 755 $U $ROOT/usr/local/bin/upctool
@@ -82,8 +87,14 @@ start)
     # config and replaces printer.cfg.
     # 2X: the same three-file layout with x2_ names; its owner's file is
     # started as "x2_user_printer.cfg" (klipper/config/x2/printer.cfg).
-    if [ "$BOARD" = 1X_r1 ]; then INC=x1_printer.cfg; OWN=printer.cfg; INCS="x1_printer.cfg x1_macros.cfg"
-    else INC=x2_printer.cfg; OWN=x2_user_printer.cfg; INCS="x2_printer.cfg x2_thermistors.cfg"; fi
+    # 7X: x7_ names, its owner's file started as "x7_user_printer.cfg"
+    # (klipper/config/x7/printer.cfg), the model file (7X or 5X) with it.
+    case "$BOARD" in
+    1X_r1) INC=x1_printer.cfg; OWN=printer.cfg; INCS="x1_printer.cfg x1_macros.cfg" ;;
+    H_r1) INC=x7_printer.cfg; OWN=x7_user_printer.cfg
+          INCS="x7_printer.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg" ;;
+    *) INC=x2_printer.cfg; OWN=x2_user_printer.cfg; INCS="x2_printer.cfg x2_thermistors.cfg" ;;
+    esac
     for f in $INCS; do [ -f $ST/$f ] && cp $ST/$f $C/; done
     if [ "$CFG" = $OWN ] && grep -q "include $INC" $C/printer.cfg 2>/dev/null; then
         echo "x1_stage4: keeping the printer.cfg already there"
@@ -107,7 +118,11 @@ start)
     fi
     cp $ST/x1_query.py $ST/x1_gcode.py $ST/x1_estopd.py $ROOT$K/
     inroot chown -R klipper:klipper $K/printer_data $K/x1_query.py $K/x1_gcode.py $K/x1_estopd.py
-    $U --force --dtcm 0xf9880000 load $ST/fw/klipper_x1_io.bin $ST/fw/klipper_x1_fm.bin || exit 1
+    # the 7X's FM core: extruder engine 4, feed engine 3 (fork config/x7_fm.config)
+    FM=$ST/fw/klipper_x1_fm.bin
+    [ "$BOARD" = H_r1 ] && FM=$ST/fw/klipper_x7_fm.bin
+    [ -f $FM ] || { echo "x1_stage4: no $FM"; exit 1; }
+    $U --force --dtcm 0xf9880000 load $ST/fw/klipper_x1_io.bin $FM || exit 1
     rm -f $ROOT/tmp/klipper_upc_fm $ROOT/tmp/klipper_upc_io
     inroot /usr/local/bin/upctool --force --dtcm 0xf9880000 bridge \
         -f /tmp/klipper_upc_fm -i /tmp/klipper_upc_io > $ROOT/tmp/bridge.log 2>&1 &

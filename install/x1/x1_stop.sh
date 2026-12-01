@@ -22,7 +22,14 @@ HEATERS="0xf9304500 0xf9305900 0xf9305c00"
 # and, with / read-only, asks for a recovery boot from Sindoh's SD card.
 # So on any board but the 1X's that watcher is frozen FIRST, and nothing
 # is stopped unless it is. (The 1X's own watcher only prints a message.)
-watchers() { ps w | grep '[r]ecovery.check.sh --post-process-integrity' | awk '{print $1}'; }
+# The 7X and 5X (H_r1): every instance of recovery.check.sh (its file
+# check also asks for a recovery boot) and recovery_watchdog.sh (a
+# read-only root -> recovery boot) are frozen (docs/7x_port_plan.md).
+if [ "$(cat /sys/kernel/board_name)" = H_r1 ]; then
+    watchers() { ps w | grep '[r]ecovery.check.sh\|[r]ecovery_watchdog.sh' | awk '{print $1}'; }
+else
+    watchers() { ps w | grep '[r]ecovery.check.sh --post-process-integrity' | awk '{print $1}'; }
+fi
 if [ "$(cat /sys/kernel/board_name)" != 1X_r1 ]; then
     for p in $(watchers); do kill -STOP $p; done
     usleep 300000

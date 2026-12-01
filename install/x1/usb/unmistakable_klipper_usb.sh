@@ -1,13 +1,15 @@
 #!/bin/sh
-# 3DWOX 1X: run our system from a USB stick ("portable", PROJECTS #13).
+# 3DWOX 1X, 7X and 5X: run our system from a USB stick ("portable",
+# PROJECTS #13; the 7X: docs/7x_port_plan.md).
 # NOTHING is written to the printer: no file on its eMMC is created or
 # changed. Our system lives on the stick's second partition (ext4); its
 # logs, settings and print files stay on the stick. Take the stick out and
 # switch the printer off and on: it is a stock printer again.
 #
 # How it starts: Sindoh's own /app/auto_update.sh runs every
-# unmistakable*.she in the stick's _update_rodin_1x folder when a stick is
-# found (at power-on with the stick in, or when it is put in). It calls
+# unmistakable*.she in the stick's model folder (1X: _update_rodin_1x,
+# 7X and 5X: _update_rodin_h, each packed with its model's key) when a
+# stick is found (at power-on with the stick in, or when it is put in). It calls
 # this script with the folder as $1 and then unmounts the stick's first
 # partition. This script only checks, starts a background job and returns.
 #
@@ -19,22 +21,28 @@
 # (warm takeover, as on the owner's printer).
 #
 # It does nothing, and says why in /tmp/x1_usb/log, when: the board is not
-# a 1X_r1, it already ran in this power cycle, a Sindoh update is
+# a 1X_r1 or H_r1 (7X, 5X), it already ran in this power cycle, a Sindoh update is
 # unfinished, the stick has no second partition or it is not ours.
 # Packed by pack_usb.py (no key, no network setting goes into it).
 W=/tmp/x1_usb
 LOG=$W/log
-STICK=${1:-/mnt/sda1/_update_rodin_1x}
 mkdir -p $W
 say() { echo "[klipper_usb] $*"; echo "$(cut -d' ' -f1 /proc/uptime) $*" >> $LOG; }
 
-[ "$(cat /sys/kernel/board_name 2>/dev/null)" = 1X_r1 ] || { say "not a 1X_r1 board: nothing done"; exit 0; }
+# the model folder and our partition's label, by board
+BOARD=$(cat /sys/kernel/board_name 2>/dev/null)
+case "$BOARD" in
+1X_r1) FOLDER=_update_rodin_1x; LABEL=klipper1x ;;
+H_r1)  FOLDER=_update_rodin_h; LABEL=klipper7x ;;
+*) say "not a 1X_r1 or H_r1 board ($BOARD): nothing done"; exit 0 ;;
+esac
+STICK=${1:-/mnt/sda1/$FOLDER}
 [ -e $W/started ] && { say "already started in this power cycle: nothing done"; exit 0; }
 for f in /updating_usb /updating_network; do
     [ -e $f ] && { say "Sindoh update unfinished ($f): nothing done"; exit 0; }
 done
 # the stick's device: the partition mounted where this folder is, then its number 2
-MP=$(echo "$STICK" | sed 's|/_update_rodin_1x.*||')
+MP=$(echo "$STICK" | sed "s|/$FOLDER.*||")
 P1=$(awk -v m="$MP" '$2 == m {print $1}' /proc/mounts | head -n 1)
 case "$P1" in
 /dev/sd[a-z]1) P2=${P1%1}2 ;;
@@ -46,10 +54,14 @@ while [ ! -b $P2 ]; do
     sleep 1
 done
 : > $W/started
+# 7X/5X: the look-only config unless the tester put KLIPPER_FULL.txt on the
+# stick's first partition (read now: Sindoh's script unmounts it after us)
+FULL=
+[ "$BOARD" = H_r1 ] && [ -e "$MP/KLIPPER_FULL.txt" ] && FULL=1
 
 # First start on a stick larger than the image: partition 2 is stretched
 # to the end of the stick and its file system grown, once. Only on our own
-# partition (ext4, label klipper1x), with the printer's own fdisk (it has
+# partition (ext4, label klipper1x or klipper7x), with the printer's own fdisk (it has
 # the kernel read the table again), e2fsck and resize2fs, before partition
 # 2 is mounted. Anything that does not look right: the stick is left as it
 # is and runs at its size.
@@ -68,7 +80,7 @@ le32() { dd if=$1 bs=1 skip=$2 count=4 2>/dev/null | hexdump -v -e '1/4 "%u"'; }
 grow() {
     node || { say "grow: no partition 2 in /sys"; return; }
     [ "$(dd if=$PD bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
-        [ "$(dd if=$PD bs=1 skip=1144 count=9 2>/dev/null)" = klipper1x ] ||
+        [ "$(dd if=$PD bs=1 skip=1144 count=9 2>/dev/null)" = $LABEL ] ||
         { say "grow: partition 2 is not our file system: not grown"; return; }
     s=$(cat /sys/block/$N/${N}2/start 2>/dev/null); z=$(cat /sys/block/$N/${N}2/size 2>/dev/null)
     t=$(cat /sys/block/$N/size 2>/dev/null)
@@ -117,13 +129,14 @@ job() {
     say "our system: $P2 at $R, $(cat $R/KLIPPER_USB | head -n 1)"
     # this printer's own values, from Sindoh's database (read only), onto the stick
     C=$R/home/klipper/printer_data/config
-    if [ -f $R/stage/x1_machine_cfg.sh ] && [ -d $C ]; then
+    # (1X only: the 7X's database and motor current outputs differ)
+    if [ "$BOARD" = 1X_r1 ] && [ -f $R/stage/x1_machine_cfg.sh ] && [ -d $C ]; then
         sh $R/stage/x1_machine_cfg.sh $C/x1_machine.cfg >> $LOG 2>&1 &&
             chown 1000:1000 $C/x1_machine.cfg 2>/dev/null
     fi
     # a base folder in RAM: no flag of ours is ever written to the printer
     mkdir -p $W/base
-    X1_USB=1 X1_BASE=$W/base X1_ROOT=$R sh $R/stage/x1_boot.sh >> $LOG 2>&1
+    X1_USB=1 X1_FULL=$FULL X1_BASE=$W/base X1_ROOT=$R sh $R/stage/x1_boot.sh >> $LOG 2>&1
     say "x1_boot.sh ended ($?); its log: /tmp/x1_boot.log"
     cp /tmp/x1_boot.log $R/var/log/x1_boot_last.log 2>/dev/null
     cp $LOG $R/var/log/x1_usb_last.log 2>/dev/null

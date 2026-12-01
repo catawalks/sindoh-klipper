@@ -49,9 +49,13 @@ BOARD = _read('/sys/kernel/board_name')
 # else that might say so. Its eMMC board would say "Prime_r2" (not seen).
 IS_2X = BOARD.startswith(('2X', 'Prime')) or (
     BOARD == 'TOC' and 'mv6270' in _read('/proc/device-tree/compatible'))
-# IS_1X: the 1X family (1X and 2X), for everything they share.
-IS_1X = BOARD.startswith('1X') or IS_2X
-MODEL = '2X' if IS_2X else '1X' if IS_1X else 'DP200'
+# The 7X and 5X (board H_r1): run from the USB stick beside Sindoh's own
+# system, as the 1X runs; their power button stays stock's (PowerKey).
+IS_7X = BOARD == 'H_r1'
+# IS_1X: the 1X family (1X, 2X, and the 7X and 5X on the stick), for
+# everything they share.
+IS_1X = BOARD.startswith('1X') or IS_2X or IS_7X
+MODEL = '2X' if IS_2X else '7X' if IS_7X else '1X' if IS_1X else 'DP200'
 # 3DWOX 7X / 5X (docs/7x_port_plan.md): board "H_r1" (stock's update.sh
 # and recovery.check.sh; one board for both models), a 10.1 inch landscape
 # panel of 1024 x 600 at RGB565 (stock device tree, mv6270-H.dtb). Also
@@ -83,8 +87,9 @@ MANUAL_PROBE_CMDS = ('TESTZ', 'ACCEPT', 'ABORT')
 # head): bed leveling and nozzle 2's Z offset are measured from it. The bed
 # is lowered first, and the test starts 3 mm above the sensor's height. The
 # DP200 keeps the test where homing leaves the head.
+# 7X and 5X: the middle of stock's print area, X 10-380, Y 0-390 (CHECK).
 ZEND_MOVE = ('G90\nG1 Z10 F600\n' + ('T0 CLEAN=0\n' if IS_2X else '') +
-             'G1 X114 Y100 F6000\nG1 Z3 F600\n') if IS_1X else ''
+             ('G1 X195 Y195' if IS_7X else 'G1 X114 Y100') + ' F6000\nG1 Z3 F600\n') if IS_1X else ''
 # 1X bring-up: it runs beside Sindoh's own system, which still owns the
 # network set-up (the NETWORK page shows the ports; joining a WiFi network
 # and the IP settings stay on Sindoh's side) and the power button. SHUT
@@ -576,6 +581,8 @@ class PowerKey:
     def __init__(self):
         import mmap
         self.m = None
+        if IS_7X:                               # stock's powerkeyd keeps the button
+            return
         if IS_1X:                               # another SoC: its button line is a GPIO file
             self.m = KEY_GPIO_1X if os.path.exists(KEY_GPIO_1X) else None
             return

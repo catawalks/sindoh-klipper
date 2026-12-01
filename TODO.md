@@ -318,8 +318,10 @@ Only open items here.
     5X); its firmware in the fork the same day (`fbe030ff9`,
     `5fcaf77e3`: engine layout option, ADC inputs 8 to 15; the probe
     servo needs none). Landscape screen layout done the same day
-    (`docs/touchscreen.md`, "7X and 5X"). Next for them: a run-from-USB
-    stick, then a tester. The 30X stays out (key unknown). Left from its feedback: an effort
+    (`docs/touchscreen.md`, "7X and 5X"). Run-from-USB stick scripts
+    done the same day (port plan, "The run-from-USB stick"); next: build
+    its image (a root from the 1X, `pack_usb.py --model 7x`,
+    `STICK_MODEL=7x build_stick_image.sh`), then a tester. The 30X stays out (key unknown). Left from its feedback: an effort
     note for step 14, the parser code list for step 15, a `--heads`
     option in the probe, `--help` in `x1_ucode_probe.py`, a
     `--strings` option in `kodis.py`.

@@ -82,6 +82,64 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
 | Per printer | Y, Z and E steps per mm times database factors; high-power units (serial number) run the active carriage's X at a higher current | the installer reads the factors and the serial rule, as the 2X's Y factor |
 | Screen | landscape 1024 x 600 | a landscape layout for the screen app |
 
+## Storage
+
+The 7X boots from eMMC (`/dev/mmcblk0`), read from both intakes
+(`update.sh`, `fstab`, `start_recovery.sh`): p1 boot loader (MiniLoader,
+r4, U-Boot, env; read-only), p2 root (ext4), p3 `/systemdata`, p4
+extended, p5 recovery (kernel and device tree for a recovery boot), p6
+`/userdata` (also `/FilesStored` when there is no SSD), p7 reserved;
+`mmcblk0boot0` holds the MiniLoader image, `mmcblk0boot1` the U-Boot
+env. The device tree also enables a NAND controller and SATA (AHCI);
+the scripts carry a stale NAND path and an optional internal SSD
+(`media_format.sh`: LUKS, four partitions; `remount_media.sh` mounts a
+non-rotating disk as storage). The eMMC's size is not in the package.
+The stick writes none of it.
+
+## The run-from-USB stick
+
+The 1X's stick (`install/x1/usb/`), made to start on board `H_r1` too.
+Why it carries over: the 7X runs the same stock kernel (Linux 4.2.8)
+and UPC module family as the 1X and 2X, its UPC data memory is at the
+same address (0xf9880000), its heater outputs are the same PWM blocks
+(5, 25, 28), and its stock `/app/auto_update.sh` runs every
+`unmistakable*` file in the stick's `_update_rodin_h` folder (AES, the
+H key), as the 1X's does in `_update_rodin_1x`.
+
+- **Start file:** `unmistakable_klipper_usb.sh` picks the folder and our
+  partition's label by board (1X `klipper1x`, 7X `klipper7x`); packed
+  with `pack_usb.py --model 7x`. The 1X's motor current read from
+  Sindoh's database is skipped on the 7X.
+- **Config:** look-only `klipper/config/x7/bringup/x7_stage4.cfg`
+  (temperatures, home, filament and probe inputs; no output) unless
+  the tester puts `KLIPPER_FULL.txt` on the stick's first partition;
+  then the full config (`x7_user_printer.cfg`, the template
+  `klipper/config/x7/printer.cfg`). `x1_stage4.sh` starts only `x7_*`
+  configs on `H_r1`, and loads `fw/klipper_x7_fm.bin` there.
+- **Stock's guards** (`x1_stop.sh`): on `H_r1` every
+  `recovery.check.sh` and `recovery_watchdog.sh` is frozen before the
+  motion program is stopped; nothing goes on unless they are. (The
+  7X's integrity watcher only shows a message when the program is gone;
+  its file check and the read-only check ask for a recovery boot.)
+  `S21watchdog` keeps feeding `/dev/watchdog`.
+- **Power button:** stays stock's (`powerkeyd`: key GPIO 165, power
+  output 158); our power helper is not started and the screen's SHUT
+  DOWN and REBOOT stay off. The 2X-only write-protect line (GPIO 111)
+  is no longer driven on other boards.
+- **Screen app:** board `H_r1` = the 1X family (`IS_1X`), landscape,
+  its own power key reader off; the Z height paper test at X 195,
+  Y 195.
+- **Image:** `STICK_MODEL=7x FW_DIR=... build_stick_image.sh` adds the
+  7X configs and firmware (FM from `config/x7_fm.config`, IO from
+  `config/x1_io.config`, fork 5fcaf77e3) to the root made from a 1X's
+  (`make_stick_root.sh`). Batch mode passes the look-only and the full
+  configs (7X and 5X) with those two builds' dictionaries.
+
+Open before a tester gets one: build the image; check the chamber relay
+(GPIO 192) is off when stock's program stops (the look-only config does
+not drive it); how `auto_update.sh` is started at power-on on the 7X
+(`mdev.conf` names `media.connect`, which is not in the package).
+
 ## Unknown until a unit (the tester's list)
 
 - Step and direction pads of stepper blocks 3 to 5, and which pad of
@@ -131,7 +189,8 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
    (`docs/touchscreen.md`).
 4. A run-from-USB stick for the 7X (the 1X's form), first with motion
    and heat off: start-up, sensors read, fans switched, screen. This is
-   what a tester runs first.
+   what a tester runs first. **Scripts done 2026-11-30** (see "The
+   run-from-USB stick" below); the image is not built yet.
 5. With a tester at a unit: the Unknown list above, homing axis by
    axis, heaters with low limits, the probes, tramming, the chamber.
 6. Then filament, then a print.

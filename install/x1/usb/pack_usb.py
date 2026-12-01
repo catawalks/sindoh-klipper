@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Pack unmistakable_klipper_usb.sh as the 1X stick's start file.
+"""Pack unmistakable_klipper_usb.sh as the stick's start file.
 
-    python -I pack_usb.py --survey DIR --out OUT
+    python -I pack_usb.py --survey DIR --out OUT [--model 1x|7x]
 
 DIR is a checkout of catawalks/sindoh-model-survey (for she_crypto.py and
-its model table). Writes OUT/_update_rodin_1x/unmistakable_klipper_usb.she,
-checked by decrypting it again. Refuses a script that holds anything that
+its model table). Writes OUT/<model folder>/unmistakable_klipper_usb.she
+(1X: _update_rodin_1x; 7X and 5X: _update_rodin_h), packed with that
+model's key and checked by decrypting it again. Refuses a script that holds anything that
 looks like a key or a network setting.
 
 SPDX-License-Identifier: GPL-3.0-or-later
@@ -19,7 +20,7 @@ import sys
 import tarfile
 
 SCRIPT = "unmistakable_klipper_usb.sh"
-FOLDER = "_update_rodin_1x"
+FOLDERS = {"1x": "_update_rodin_1x", "7x": "_update_rodin_h"}
 SECRET = re.compile(rb"ssh-rsa |ecdsa-sha2|ssh-ed25519|BEGIN [A-Z ]*PRIVATE KEY|psk=|ssid=|password", re.I)
 
 
@@ -27,7 +28,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--survey", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--model", choices=sorted(FOLDERS), default="1x")
     a = ap.parse_args()
+    FOLDER = FOLDERS[a.model]
     sys.path.insert(0, os.path.abspath(a.survey))
     import she_crypto  # noqa: E402
     import pack as survey_pack  # noqa: E402

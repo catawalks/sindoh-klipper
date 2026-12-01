@@ -483,8 +483,8 @@ area (20-370 x 20-370 x 352.5 mm). Port plan
 [docs/7x_port_plan.md](docs/7x_port_plan.md); config draft
 `klipper/config/x7/` (7X and 5X files pass Klipper's batch mode,
 2026-11-30) and its firmware in the fork (engine layout option, ADC
-inputs 8 to 15), and the landscape screen layout. Next: run-from-USB
-stick, tester.
+inputs 8 to 15), the landscape screen layout, and the run-from-USB
+stick's scripts (look-only first). Next: the stick image, a tester.
 
 **7X, what is known without the firmware** (owner 2026-11-30; an
 auction listing from 2024, https://psauction.com/item/view/1130776/3d-printer-sindoh-3dwox-7x,

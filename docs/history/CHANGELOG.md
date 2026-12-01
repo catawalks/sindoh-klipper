@@ -20,6 +20,11 @@ files in this folder; `git log` has the rest.
   unchanged. New `test_dp200_landscape.py`. From the stock 7X
   package: board `H_r1`, RGB565 panel, Goodix GT928 touch with stock's
   tslib calibration (`/app/pointercal_h`), all used by the app.
+- **7X run-from-USB stick (scripts):** the 1X stick starts on board
+  `H_r1` too (folder `_update_rodin_h`, label `klipper7x`); look-only
+  `x7_stage4.cfg` unless `KLIPPER_FULL.txt` is on the stick; stock's
+  watchers frozen first; the power button left to stock. Image not
+  built.
 - **Fork pin moved to `5fcaf77e3`** (firmware only since `b3b8d837`):
   the dev DP200 runs its firmware and homed X, Y and Z, kernel log
   clean.

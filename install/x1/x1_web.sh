@@ -181,7 +181,7 @@ power_do() {
     echo s > /proc/sysrq-trigger
     echo u > /proc/sysrq-trigger
     sleep 1
-    if [ "$BOARD" != 1X_r1 ]; then
+    if [ "$BOARD" = TOC ]; then
         [ -d /sys/class/gpio/gpio111 ] || echo 111 > /sys/class/gpio/export
         echo out > /sys/class/gpio/gpio111/direction
         echo 0 > /sys/class/gpio/gpio111/value
@@ -238,9 +238,15 @@ power_shims() {
 # gone: then a pulse shuts down, as stock does.
 KEY_GPIO=/sys/class/gpio/gpio116/value
 [ "$BOARD" = TOC ] && KEY_GPIO=/sys/class/gpio/gpio130/value
+# 7X and 5X (H_r1): key GPIO 165, power output 158 (stock's powerkeyd.sh),
+# but how its power board answers is not known: the button stays stock's
+# (powerkeyd runs its screen_pwroff.sh and cuts the power) and powerd is
+# not started, so the screen's SHUT DOWN and REBOOT stay off.
+[ "$BOARD" = H_r1 ] && KEY_GPIO=/sys/class/gpio/gpio165/value
 powerkey_hold() { for p in $(pidof powerkeyd); do kill -STOP $p; done; }
 powerkey_release() { for p in $(pidof powerkeyd); do kill -CONT $p; done; }
 powerd_start() {
+    [ "$BOARD" = H_r1 ] && { echo "x1_web: 7X: the power button stays stock's"; return; }
     [ -f /tmp/x1_powerd.pid ] && kill $(cat /tmp/x1_powerd.pid) 2>/dev/null
     cp $ST/x1_web.sh /tmp/x1_power.sh
     sh /tmp/x1_power.sh powerd > /tmp/x1_power.log 2>&1 &
