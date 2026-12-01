@@ -20,6 +20,11 @@ files in this folder; `git log` has the rest.
   unchanged. New `test_dp200_landscape.py`. From the stock 7X
   package: board `H_r1`, RGB565 panel, Goodix GT928 touch with stock's
   tslib calibration (`/app/pointercal_h`), all used by the app.
+- **3DWOX 1 taken in by two runs and scored against a real unit**
+  (results page, "The 3DWOX 1"): board files for its two driver boards
+  (Trinamic: currents forced to 99; Allegro: database), Z max 198.4, the
+  FAN_EX fan. The board-select mapping in sindoh docs was reversed
+  (sindoh 9374fa8).
 - **Model variants** (owner 2026-12-01; [model_variants.md](../model_variants.md)):
   every ID and board with what picks its config. The 2X got
   `x2_machine_cfg.sh` (the Prime_r2 pin overlay by board name, the Y

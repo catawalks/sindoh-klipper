@@ -484,6 +484,51 @@ timed tasks and their delays (180 s, 120 s, 300 s, 600 s, 10 per
 material). Our 2X config runs the power supply fan at 80 % with any
 heater, which covers stock's 50 %.
 
+## The 3DWOX 1: two independent intakes, scored against a real unit (2026-12-01, PC only)
+
+The first 88PA6170 model taken in by the procedure, and the first with
+an answer from outside: Fredrik Gustafsson's working Klipper config
+from his own 3DWOX 1 (`klipper/config/3dwox1/`), kept from both runs
+until their sheets were finished. Two sessions (Claude Opus 5.5, the
+same ones that took in the 7X) each took `RODUP_220111_1` in alone
+(local `intake_3dwox1_a/`, `_b/`, each with `compare_real.md`).
+
+**Coverage:** both answered all 20 lines; partly in both: the timed
+delays (17) and every routine (20); run b also 12 (leveling surface).
+
+**Against the real unit:** run a 35 values the same, 19 different, 9
+on one side only; run b 32 / 21 / 6. Of the differences, most are
+speed, margin or calibration choices on his side where the runs give
+stock's figure. Where the firmware decides, both runs agree with each
+other:
+- **driver board select is the other way round** from our notes: the
+  program's read 1 is "Old Board (Allegro)"; the Trinamic path forces
+  every motor current offset to 99 and never reads the database's
+  (sindoh `tmc2224_setup.md` corrected); whether the read inverts the
+  pin level is open;
+- Z travel 198.4 mm (stock's bottom move; his measurement 198-199; the
+  DP200's 194 inherited by the config was short), Z min -8.4;
+- Z check move 6.26 mm (the "1.26" in his notes is not this program);
+  nozzle low limit 0 C (not 8);
+- a second case fan, FAN_EX on PWM channel 2, missing from the config;
+- the Trinamic board is slower in stock: X/Y seek 100 mm/s (206 on
+  Allegro), Z capped at 2.0 mm/s (3.09); his unit runs Z at 3.
+Open: whether X/Y position_endstop (216 / 5.5, stock's assigned values
+after its check move) are the trip points: run b says the switch sits
+22.55 / 12.25 mm further, depending on the G-code frame; his unit homes
+and prints with 216 / 5.5, so those stay.
+
+**Variants (both runs agree):** an unknown ID runs as a 3DWOX 1; the
+Mimaki 3DFF-222 IDs (3D1JQ, 3D1JH, code 0x40001000) take another path
+in one place only, the cartridge chip check (Mimaki cartridges only;
+materials 0, 1, 13); nothing in print area, travel, speed, temperature
+or current depends on the ID. The driver board does (above).
+
+**What changed in the config (2026-12-01):** Z max 198.4, the FAN_EX
+fan, board files `3dwox1_board_trinamic.cfg` (currents forced to 99) and
+`3dwox1_board_allegro.cfg` (database currents), comments marking the
+firmware's values. Batch mode passes with either board.
+
 ## The 7X and the 5X: two independent intakes (2026-11-30, PC only)
 
 The first models we do not own. Two sessions (Claude Opus 5.5) took
