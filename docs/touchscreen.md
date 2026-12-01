@@ -178,14 +178,34 @@ runs underneath:
 
 **7X and 5X** (landscape; not run on a unit). Sindoh's 7X has a 10.1
 inch landscape panel, 1024×600 (`docs/7x_port_plan.md`). The app
-switches to landscape when the framebuffer is 1024 wide, or with
-`DP200_SCREEN_LANDSCAPE=1`. The pages stay 480×800 and are scaled to
+switches to landscape on board `H_r1` (the 7X and 5X share it), when
+the framebuffer is 1024 wide, or with `DP200_SCREEN_LANDSCAPE=1`. The pages stay 480×800 and are scaled to
 360×600 on the right (`fb_image`), physically larger than the DP200's
 whole screen. The left 664 pixels are a status panel (`side_panel`):
 both nozzles (the active one outlined), bed, chamber, the job with its
 progress, X/Y/Z once homed, Klipper's state and the address. The panel
 has no buttons; a tap on it does nothing. No turning: the frame is
-written as it is. CHECK on a unit: the board name (the app says "7X"),
-the fb format (16 or 24 bit) and stride, and the touch controller and
-its calibration (`CAL_X`, `CAL_Y` assume raw = panel pixels). Tests:
-`install/display/test_dp200_landscape.py` (frame, fb write, taps).
+written as it is.
+
+From the stock 7X package (`RODNH_210602_1`):
+- **Board name** `H_r1` (`update.sh`, `recovery.check.sh`, the U-Boot
+  bootargs). One board for 7X and 5X, so the app says "7X" on both.
+- **Panel** (device tree `mv6270-H.dtb`, `lcd@d008b000`): 1024×600,
+  framebuffer RGB565 (16 bit), panel side RGB888.
+- **Touch:** Goodix GT928, capacitive, I²C bus 4 at 0x5d (the node is
+  still named `rohm-i2c@38`), interrupt GPIO 92, reset GPIO 93. The
+  stock kernel (Linux 4.2.8) uses Goodix's vendor `gt9xx` driver,
+  which does not read the node's `invert-x/y`. Stock's GUI (Qt
+  `eglfs` with the `tslib` plugin) gets its calibration from
+  `/etc/pointercal`, copied from `/app/pointercal_h` when missing:
+  `-66360 204 67377488 -110 -67078 39692976 65536 1024 600`, both axes
+  turned (x = 1028 − 1.013 raw x, y = 606 − 1.024 raw y). The app uses
+  these numbers (`CAL_LAND`); `/etc/dp200/pointercal` in the same form
+  overrides them (a unit's own calibration, from its stock
+  `/etc/pointercal`). The touch reader takes the Goodix driver's
+  protocol A (BTN_TOUCH) and protocol B (slots, only changed values).
+
+CHECK on a unit: the fb stride, and whether our kernel's touch driver
+gives the same raw values as the stock one. Tests:
+`install/display/test_dp200_landscape.py` (frame, fb write, taps,
+Goodix event streams through the stock calibration).

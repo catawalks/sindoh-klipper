@@ -59,5 +59,51 @@ y = (box[1] + box[3]) / 2 * S.PAGE_S
 u, v = S.land_to_page(x, y)
 check('tap at %d,%d -> MOVE' % (x, y), ui.hit(u, v) == ('screen', 'move'))
 
+# touch events as the 7X's Goodix driver may send them, through the stock
+# calibration (CAL_LAND, tslib form)
+class FakeTouch(S.Touch):
+    def __init__(self):
+        self.r, self.w = os.pipe()
+        os.set_blocking(self.r, False)
+        self.fd = self.r
+        self.x = self.y = None
+        self.pos = self.up = False
+        self.samples, self.down, self.last = [], False, 0.0
+
+    def send(self, *evs):
+        os.write(self.w, b''.join(S.EVENT.pack(0, 0, t, c, v) for t, c, v in evs))
+
+def raw_for(x, y):
+    """Panel point -> raw controller values (the calibration solved back)."""
+    a, b, c, d, e, f, s = S.CAL_LAND
+    det = a * e - b * d
+    return (int(round((e * (x * s - c) - b * (y * s - f)) / det)),
+            int(round((a * (y * s - f) - d * (x * s - c)) / det)))
+
+A, K, SYN = S.EV_ABS, S.EV_KEY, S.EV_SYN
+rx, ry = raw_for(x, y)
+check('stock calibration: raw (0, 0) -> panel (1028, 606)',
+      (round(S.CAL_LAND[2] / S.CAL_LAND[6]), round(S.CAL_LAND[5] / S.CAL_LAND[6])) == (1028, 606))
+
+t = FakeTouch()          # protocol B: slots, only what changed
+t.send((A, S.ABS_MT_TRACKING_ID, 1), (A, S.ABS_MT_X, rx), (A, S.ABS_MT_Y, ry), (SYN, S.SYN_REPORT, 0))
+t.send((A, S.ABS_MT_X, rx + 1), (SYN, S.SYN_REPORT, 0))
+t.send((A, 0x30, 9), (SYN, S.SYN_REPORT, 0))          # a size change only
+evs = t.poll()
+t.send((A, S.ABS_MT_TRACKING_ID, -1), (SYN, S.SYN_REPORT, 0))
+evs += t.poll()
+kinds = [e[0] for e in evs]
+check('protocol B: down, up %s' % kinds, kinds == ['down', 'up'])
+check('protocol B: the tap lands on MOVE', ui.hit(*evs[0][1:]) == ('screen', 'move'))
+
+t = FakeTouch()          # protocol A with BTN_TOUCH (Goodix's default)
+for i in range(3):
+    t.send((K, S.BTN_TOUCH, 1), (A, S.ABS_MT_X, rx), (A, S.ABS_MT_Y, ry), (SYN, 2, 0), (SYN, S.SYN_REPORT, 0))
+t.send((K, S.BTN_TOUCH, 0), (SYN, 2, 0), (SYN, S.SYN_REPORT, 0))
+evs = t.poll()
+kinds = [e[0] for e in evs]
+check('protocol A: down, move, up %s' % kinds, kinds == ['down', 'move', 'up'])
+check('protocol A: the tap lands on MOVE', ui.hit(*evs[-1][1:]) == ('screen', 'move'))
+
 print('%d failed' % fails)
 sys.exit(1 if fails else 0)

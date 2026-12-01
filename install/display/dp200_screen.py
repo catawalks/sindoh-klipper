@@ -52,12 +52,13 @@ IS_2X = BOARD.startswith(('2X', 'Prime')) or (
 # IS_1X: the 1X family (1X and 2X), for everything they share.
 IS_1X = BOARD.startswith('1X') or IS_2X
 MODEL = '2X' if IS_2X else '1X' if IS_1X else 'DP200'
-# 3DWOX 7X / 5X (docs/7x_port_plan.md): a 10.1 inch landscape panel,
-# 1024 x 600. Its board name, fb format and touch controller are not known
-# yet (CHECK on a unit): the fb's width says it, or DP200_SCREEN_LANDSCAPE=1
-# (tests). The pages stay 480 x 800 and are scaled into the right-hand
-# 360 x 600; a status panel fills the left (UI.frame).
-LANDSCAPE = (os.environ.get('DP200_SCREEN_LANDSCAPE') == '1'
+# 3DWOX 7X / 5X (docs/7x_port_plan.md): board "H_r1" (stock's update.sh
+# and recovery.check.sh; one board for both models), a 10.1 inch landscape
+# panel of 1024 x 600 at RGB565 (stock device tree, mv6270-H.dtb). Also
+# taken when the fb is 1024 wide, or with DP200_SCREEN_LANDSCAPE=1 (tests).
+# The pages stay 480 x 800 and are scaled into the right-hand 360 x 600; a
+# status panel fills the left (UI.frame).
+LANDSCAPE = (BOARD == 'H_r1' or os.environ.get('DP200_SCREEN_LANDSCAPE') == '1'
              or _read('/sys/class/graphics/fb0/virtual_size').split(',')[0] == '1024')
 if LANDSCAPE:
     FB_W, FB_H = 1024, 600
@@ -105,8 +106,18 @@ MONO = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
 # Touch calibration (4-corner test 2026-10-20): axes swapped, raw x inverted
 CAL_U = (0.14471, -66.6)              # u = a * raw_y + b
 CAL_V = (-0.22272, 856.2)             # v = a * raw_x + b
-CAL_X = (1.0, 0.0)                    # landscape panel: x = a * raw_x + b (7X: CHECK on a unit)
-CAL_Y = (1.0, 0.0)                    # y = a * raw_y + b
+# Landscape panel (7X: Goodix GT928, capacitive): tslib's form, as stock's
+# /app/pointercal_h (copied to /etc/pointercal when there is none):
+# x = (a*rx + b*ry + c) / s, y = (d*rx + e*ry + f) / s. Both axes are
+# turned (x = 1028 - 1.013 rx, y = 606 - 1.024 ry). /etc/dp200/pointercal,
+# in the same form, overrides it (a stock calibration copied over).
+CAL_LAND = (-66360, 204, 67377488, -110, -67078, 39692976, 65536)
+try:
+    _pc = [int(v) for v in _read('/etc/dp200/pointercal').split()[:7]]
+    if len(_pc) == 7 and _pc[6]:
+        CAL_LAND = tuple(_pc)
+except ValueError:
+    pass
 
 REFRESH_BUSY = 1.0                    # s between status polls while printing/heating
 REFRESH_IDLE = 2.0
@@ -484,15 +495,23 @@ def land_to_page(x, y):
     return min(max(int(u), 0), PW - 1), min(max(int(v), 0), PH - 1)
 
 EVENT = struct.Struct('<llHHi')        # kernel 3.2 time32 input_event
-EV_SYN, EV_ABS, SYN_REPORT = 0, 3, 0
-ABS_MT_X, ABS_MT_Y = 0x35, 0x36
+EV_SYN, EV_KEY, EV_ABS, SYN_REPORT = 0, 1, 3, 0
+ABS_MT_X, ABS_MT_Y, ABS_MT_TRACKING_ID, BTN_TOUCH = 0x35, 0x36, 0x39, 0x14a
 
 class Touch:
     """Turns raw events into press state. poll() returns a list of
-    ('down', u, v) / ('move', u, v) / ('up', u, v) tuples."""
+    ('down', u, v) / ('move', u, v) / ('up', u, v) tuples.
+
+    Portrait panels (BU21029, protocol A): every frame carries X and Y, and
+    a frame without them means the finger is up. The landscape panel's
+    Goodix driver may send only what changed (protocol B) or a frame with
+    no position at all (a size change): there the last X and Y stay, and
+    the finger is up on TRACKING_ID -1 or BTN_TOUCH 0. On both, 0.3 s of
+    silence means up."""
     def __init__(self, path=EV):
         self.fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
         self.x = self.y = None
+        self.pos, self.up = False, False       # this frame: a position, a lift
         self.samples = []
         self.down = False
         self.last = 0.0
@@ -502,7 +521,8 @@ class Touch:
         ys = sorted(s[1] for s in self.samples[-7:])
         rx, ry = xs[len(xs) // 2], ys[len(ys) // 2]
         if LANDSCAPE:
-            return land_to_page(CAL_X[0] * rx + CAL_X[1], CAL_Y[0] * ry + CAL_Y[1])
+            a, b, c, d, e, f, s = CAL_LAND
+            return land_to_page((a * rx + b * ry + c) / s, (d * rx + e * ry + f) / s)
         u = CAL_U[0] * ry + CAL_U[1]
         v = CAL_V[0] * rx + CAL_V[1]
         return min(max(int(u), 0), PW - 1), min(max(int(v), 0), PH - 1)
@@ -516,14 +536,22 @@ class Touch:
         for off in range(0, len(data) - EVENT.size + 1, EVENT.size):
             _, _, typ, code, val = EVENT.unpack_from(data, off)
             if typ == EV_ABS and code == ABS_MT_X:
-                self.x = val
+                self.x, self.pos = val, True
             elif typ == EV_ABS and code == ABS_MT_Y:
-                self.y = val
+                self.y, self.pos = val, True
+            elif LANDSCAPE and ((typ == EV_ABS and code == ABS_MT_TRACKING_ID and val < 0)
+                                or (typ == EV_KEY and code == BTN_TOUCH and val == 0)):
+                self.up = True
             elif typ == EV_SYN and code == SYN_REPORT:
-                if self.x is not None and self.y is not None:
+                pos, up = self.pos, self.up
+                self.pos = self.up = False
+                if LANDSCAPE and not up and not pos:
+                    continue                        # nothing about the position
+                if not up and self.x is not None and self.y is not None:
                     self.samples.append((self.x, self.y))
                     self.last = now
-                    self.x = self.y = None
+                    if not LANDSCAPE:
+                        self.x = self.y = None
                     if not self.down:
                         if len(self.samples) >= 2:    # ignore single-sample glitches
                             self.down = True
@@ -539,6 +567,7 @@ class Touch:
     def _release(self):
         out = [('up',) + self._pos()] if self.down else []
         self.samples, self.down = [], False
+        self.x = self.y = None
         return out
 
 class PowerKey:

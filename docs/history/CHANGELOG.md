@@ -17,7 +17,9 @@ files in this folder; `git log` has the rest.
   PWM.
 - **Screen app: landscape layout for the 7X/5X** (1024x600): the pages
   scaled to the right, a status panel on the left; portrait panels
-  unchanged. New `test_dp200_landscape.py`.
+  unchanged. New `test_dp200_landscape.py`. From the stock 7X
+  package: board `H_r1`, RGB565 panel, Goodix GT928 touch with stock's
+  tslib calibration (`/app/pointercal_h`), all used by the app.
 - **Fork pin moved to `5fcaf77e3`** (firmware only since `b3b8d837`):
   the dev DP200 runs its firmware and homed X, Y and Z, kernel log
   clean.

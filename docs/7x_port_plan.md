@@ -126,7 +126,9 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
 3. Screen app: the landscape layout. **Done 2026-11-30**
    (`docs/touchscreen.md`, "7X and 5X"): the pages scaled to the right,
    a status panel on the left; rendered and tested on the 2X in demo
-   mode. The panel's fb format and touch controller are CHECK items.
+   mode. Board name `H_r1`, panel RGB565, touch Goodix GT928 and stock's
+   tslib calibration read from the stock package and used by the app
+   (`docs/touchscreen.md`).
 4. A run-from-USB stick for the 7X (the 1X's form), first with motion
    and heat off: start-up, sensors read, fans switched, screen. This is
    what a tester runs first.

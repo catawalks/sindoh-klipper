@@ -27,6 +27,7 @@ class FakeTouch(S.Touch):
         self.fd = self.r
         self.x = self.y = None
         self.samples, self.down, self.last = [], False, 0.0
+        self.pos = self.up = False
 
     def frame(self, u, v):
         rx, ry = raw_for(u, v)
