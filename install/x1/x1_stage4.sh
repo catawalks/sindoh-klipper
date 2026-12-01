@@ -93,9 +93,16 @@ start)
     1X_r1) INC=x1_printer.cfg; OWN=printer.cfg; INCS="x1_printer.cfg x1_macros.cfg" ;;
     H_r1) INC=x7_printer.cfg; OWN=x7_user_printer.cfg
           INCS="x7_printer.cfg x7_macros.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg" ;;
-    *) INC=x2_printer.cfg; OWN=x2_user_printer.cfg; INCS="x2_printer.cfg x2_thermistors.cfg" ;;
+    *) INC=x2_printer.cfg; OWN=x2_user_printer.cfg; INCS="x2_printer.cfg x2_thermistors.cfg x2_board_r2.cfg" ;;
     esac
     for f in $INCS; do [ -f $ST/$f ] && cp $ST/$f $C/; done
+    # this printer's own values from its board name and Sindoh's database
+    # (read only; the configs include x2_machine*.cfg / x7_machine*.cfg)
+    case "$BOARD" in
+    1X_r1) ;;
+    H_r1) [ -f $ST/x7_machine_cfg.sh ] && sh $ST/x7_machine_cfg.sh $C/x7_machine.cfg ;;
+    *) [ -f $ST/x2_machine_cfg.sh ] && sh $ST/x2_machine_cfg.sh $C/x2_machine.cfg ;;
+    esac
     if [ "$CFG" = $OWN ] && grep -q "include $INC" $C/printer.cfg 2>/dev/null; then
         echo "x1_stage4: keeping the printer.cfg already there"
     else

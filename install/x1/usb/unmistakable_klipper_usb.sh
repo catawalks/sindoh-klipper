@@ -129,13 +129,10 @@ job() {
     say "our system: $P2 at $R, $(cat $R/KLIPPER_USB | head -n 1)"
     # this printer's own values, from Sindoh's database (read only), onto the stick
     C=$R/home/klipper/printer_data/config
-    # (the 7X and 5X: their own script and file, install/x1/x7_machine_cfg.sh)
+    # (the 7X and 5X: x1_stage4.sh runs their x7_machine_cfg.sh)
     if [ "$BOARD" = 1X_r1 ] && [ -f $R/stage/x1_machine_cfg.sh ] && [ -d $C ]; then
         sh $R/stage/x1_machine_cfg.sh $C/x1_machine.cfg >> $LOG 2>&1 &&
             chown 1000:1000 $C/x1_machine.cfg 2>/dev/null
-    elif [ "$BOARD" = H_r1 ] && [ -f $R/stage/x7_machine_cfg.sh ] && [ -d $C ]; then
-        sh $R/stage/x7_machine_cfg.sh $C/x7_machine.cfg >> $LOG 2>&1 &&
-            chown 1000:1000 $C/x7_machine.cfg 2>/dev/null
     fi
     # a base folder in RAM: no flag of ours is ever written to the printer
     mkdir -p $W/base

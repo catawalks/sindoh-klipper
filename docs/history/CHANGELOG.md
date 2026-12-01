@@ -20,6 +20,12 @@ files in this folder; `git log` has the rest.
   unchanged. New `test_dp200_landscape.py`. From the stock 7X
   package: board `H_r1`, RGB565 panel, Goodix GT928 touch with stock's
   tslib calibration (`/app/pointercal_h`), all used by the app.
+- **Model variants** (owner 2026-12-01; [model_variants.md](../model_variants.md)):
+  every ID and board with what picks its config. The 2X got
+  `x2_machine_cfg.sh` (the Prime_r2 pin overlay by board name, the Y
+  steps by stock's serial rule; tested read-only on the owner's 2X:
+  80.402, as known). `x1_stage4.sh` runs the 2X and 7X machine
+  scripts. The RIZE 7XC's and the 3DWOX 1's variant paths are being read.
 - **7X run-from-USB stick (scripts):** the 1X stick starts on board
   `H_r1` too (folder `_update_rodin_h`, label `klipper7x`); look-only
   `x7_stage4.cfg` unless `KLIPPER_FULL.txt` is on the stick; stock's

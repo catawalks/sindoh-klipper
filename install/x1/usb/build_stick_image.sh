@@ -93,7 +93,7 @@ $FR sh -c "
         if [ -f \$g/config ]; then printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config; fi
     done
     # the start scripts as they are in this checkout (the root in use can hold older ones)
-    for f in x1_boot.sh x1_machine_cfg.sh x1_web.sh x1_stage4.sh x1_stop.sh x7_machine_cfg.sh; do cp $HERE/../\$f $W/root/stage/\$f; chmod 755 $W/root/stage/\$f; done
+    for f in x1_boot.sh x1_machine_cfg.sh x1_web.sh x1_stage4.sh x1_stop.sh x7_machine_cfg.sh x2_machine_cfg.sh; do cp $HERE/../\$f $W/root/stage/\$f; chmod 755 $W/root/stage/\$f; done
     cp $HERE/../../display/dp200_screen.py $W/root/usr/local/bin/dp200_screen.py
     [ -f $W/root/stage/x1_boot.sh ] || { echo 'no stage/x1_boot.sh in the root archive'; exit 1; }
     mke2fs -q -t ext4 -L $L2 -O ^metadata_csum,^64bit,^orphan_file -d $W/root $W/p2.img ${P2MB}M
