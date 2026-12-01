@@ -1,0 +1,109 @@
+# 7X and 5X: port plan
+
+**Status (2026-11-30): derived.** Nothing here has run on a 7X or a
+5X; we own neither. The firmware facts come from two independent
+intakes of Sindoh's `RODNH_210602_1` package that agree on every
+must-item of the procedure's coverage list
+([model_intake_results.md](model_intake_results.md), "The 7X and the
+5X"; working files local, `intake_7x_a/`, `intake_7x_b/`). The
+hardware facts below marked **(owner)** come from photos of units for
+sale and from Sindoh's own marketing and manuals (owner, 2026-11-30).
+The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
+[2x_port_plan.md](2x_port_plan.md).
+
+## What the 7X and 5X are
+
+- One firmware line, one board (`H_r1`, eMMC), two model codes:
+  7X `RODIN-HH`, 5X `RODIN-HL`. The only firmware difference either
+  intake found is the print area.
+- **Build volume (owner):** 7X 370 x 390 x 450 mm with both heads,
+  380 x 390 x 450 mm in single-nozzle mode; 5X 350 x 350 x 350 mm.
+  The firmware agrees: 7X X 10-380, Y 0-390, Z to 452.5 mm; 5X X and Y
+  20-370, Z to 352.5 mm.
+- **Two independent heads** on two carriages (X1 homes left at
+  -59.5 mm, X2 right at 449.5 mm), each with a **BLTouch-type probe on
+  the head** (owner; firmware: signal GPIO 79 / 81, servo on PWM
+  channels 0 / 2).
+- **Three Z screws: front left, front right, rear center (owner)**,
+  driven by three motors on one stepper engine with an enable line
+  each (38, 41, 47). Stock trams the bed by enabling only one or two
+  of them (three-point tramming at (96.6, 51.8), (346.6, 51.8),
+  (221.6, 301.8) mm, which fits the screw positions), then measures a
+  5 x 5 grid ("active leveling").
+- **Heated chamber with its own heater (owner).** The firmware has a
+  chamber temperature sensor (ADC input 10, its own table) and a
+  chamber relay (GPIO 192) but no heater channel or target command:
+  the relay is the heater's switch, by elimination. To be confirmed by
+  a unit.
+- **Extruders both Bowden and direct drive (owner):** the cartridge
+  feed motor pushes the filament through a Bowden tube and an extruder
+  on the head drives it into the nozzle (firmware: feed motors C1/C2 on
+  stepper block 3, extruders E1/E2 on block 4, as on the 1X and 2X).
+  Each head also has a pressure motor (PE1/PE2, current on PWM 31).
+- Filament motion is measured by two **I2C optical sensors** read by
+  the IO core, not by the encoder wheels of the 1X/2X.
+- Screen: **10.1 inch, 1024 x 600, landscape**, Goodix GT928 touch.
+- No CPU-count fuse write in any script of this package.
+
+## What carries over from the 1X / 2X
+
+- The SoC (88PA6270 "granite2", same kernel 4.2.8, eMMC as on the 1X):
+  our firmware build for the 1X/2X, `upctool`, the TMC set-up tool (one
+  UART, other select lines), the network scripts, Moonraker, Mainsail.
+- The install method of the 1X: system on `/userdata`, or a
+  run-from-USB stick of the same form (two partitions, grows on first
+  start). The stock guards to respect are the 1X's (watchdog,
+  `recovery_watchdog.sh`, `recovery.check.sh`).
+- Two heads with shared engines and enable lines picking the head: the
+  2X's dual-carriage config is the pattern.
+- The filament sequences' logic: the 7X's load and unload use the same
+  stages as the 1X/2X (run-on 240 mm after the bay switch, 50 mm for
+  FLEX, PVA, PVA+).
+- The exhaust rule (slicer wins, stock's rule as fallback), adapted to
+  the 7X's fans.
+
+## What is new
+
+| Item | 7X | Work |
+|---|---|---|
+| Core programs | its own (IO 25,000 B, FM 27,281 B); a preload of 92 KB; different block places | our firmware replaces them: no stock values carry over, but the probe and readers handle them (three tool fixes on the way) |
+| Stepper blocks | X1 5, X2 0, Y 1, Z 2, feed 3, extruder 4 | new pin map in the config; the firmware's six engines suffice |
+| Three Z motors | one engine, three enables | Klipper's `z_tilt` needs separate step lines, which the hardware does not have. Tramming as stock does: a macro that enables one or two Z motors and moves them; a measured mesh (`bed_mesh`) for the rest |
+| Probes | two BLTouch-type, servo on IO PWM channels 0/2 (20 ms, 650/1470/2190 us), signal GPIO 79/81 | Klipper's `[bltouch]` needs a servo output: firmware support for a 20 ms PWM on those channels, or a `[servo]` on them; one probe per tool (Klipper has one probe object: switch by tool, or the active head's probe only) |
+| Chamber | sensor ADC 10, relay GPIO 192 | `[heater_generic chamber]` with bang-bang control on the relay and a thermistor table from `adc_ch`; limits to set (stock's are not in the firmware) |
+| Optical filament sensors | PAT9125 type on the IO core's I2C (addresses 0x75, 0x73) | firmware support to read them, or leave them out at first (no jam check, as the 2X's head 2) |
+| Pressure motors | PE1/PE2, current PWM 31, engine Unknown | leave alone at first; read stock's use before driving them |
+| Fans | ten outputs (two hot-end fans each head, part fans, two exhaust, board fan, PSU fan) | map all; PSU fan as on the 1X (runs with heaters) |
+| Per printer | Y, Z and E steps per mm times database factors; high-power units (serial number) run the active carriage's X at a higher current | the installer reads the factors and the serial rule, as the 2X's Y factor |
+| Screen | landscape 1024 x 600 | a landscape layout for the screen app |
+
+## Unknown until a unit (the tester's list)
+
+- Step and direction pads of stepper blocks 3 to 5, and which pad of
+  each pair is step.
+- Microstep setting (the drivers' MS pins), physical turning direction
+  of each motor.
+- Each probe's offset from its nozzle.
+- The chamber relay's load (heater by the owner's material; current
+  and safe limits).
+- Which optical sensor serves which head.
+- The pressure motors' engine and home inputs.
+- Whether the 5X lacks any part the program still drives.
+
+## Order of work
+
+1. Firmware: the 7X pin map in the fork (stepper blocks and enables,
+   PWM servo output for the probes) and a build; checked on the PC
+   (klippy batch mode) only.
+2. Config draft `klipper/config/x7/` from the two intakes' sheets
+   (pins renamed to our firmware's names), with the 5X's print area as
+   a model file (as the DP200's DP201/DP203 files).
+3. Screen app: the landscape layout.
+4. A run-from-USB stick for the 7X (the 1X's form), first with motion
+   and heat off: start-up, sensors read, fans switched, screen. This is
+   what a tester runs first.
+5. With a tester at a unit: the Unknown list above, homing axis by
+   axis, heaters with low limits, the probes, tramming, the chamber.
+6. Then filament, then a print.
+
+The 5X follows the 7X's steps with its own model file.

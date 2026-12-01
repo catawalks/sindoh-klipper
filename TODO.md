@@ -10,13 +10,23 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
+- **Work printer: test payload `6a7832cf` on the stick** (2026-11-30,
+  build `5e89fc1`, made with `tools/payload_repack.py` from v0.1.1's
+  audited payload; the previous `9b781a1f` kept in the release
+  folder's `old_9b781a1f/`). New against `9b781a1f`: the DP200
+  macros' encoder watch in LOAD and UNLOAD and the nozzle off after
+  them, and the screen app of 2026-11-30 (runs on the dev DP200 since
+  the same day). Installer and remover unchanged. Owner: upgrade the
+  work printer with it, then a load and an unload.
+
 - **Load and unload leave the nozzle off** (owner 2026-11-30, 2X: the
   target stayed at 230 after a load; a load stopped on an error had
   left 230, and every later load and unload put it back). Now off
   afterwards unless a paused print waits for it. Installed on the 2X
   (`x2_printer.cfg.before_noheat`) and the dev DP200
-  (`dp200_macros.cfg.before_noheat`) 2026-11-30; **the 1X gets it
-  after its print**; the next DP200 stick payload carries it.
+  (`dp200_macros.cfg.before_noheat`) and the 1X (`x1_macros.cfg.before_1130b`,
+  with CAM_HOME and the load without the bay-switch condition)
+  2026-11-30; the work printer's stick payload `6a7832cf` carries it.
 
 - **Pressure release cams, 1X and 2X** (owner 2026-11-30). Read from
   stock on the PC: each head has a cam setting the idler pressure, a
@@ -297,9 +307,10 @@ Only open items here.
     installer must read it** (the owner's unit: 80.402). 7X and 5X
     taken in 2026-11-30 by two independent runs that agree on every
     must-item (results page, "The 7X and the 5X"); mark: derived.
-    Next for them: a port plan (firmware pin map, three Z motors on
-    one engine, BLTouch, optical filament sensors, landscape screen)
-    and a tester. The 30X stays out (key unknown). Left from its feedback: an effort
+    Port plan written ([docs/7x_port_plan.md](docs/7x_port_plan.md),
+    2026-11-30, with the owner's hardware facts). Next for them: its
+    order of work (firmware pin map, config draft, landscape screen,
+    a run-from-USB stick), then a tester. The 30X stays out (key unknown). Left from its feedback: an effort
     note for step 14, the parser code list for step 15, a `--heads`
     option in the probe, `--help` in `x1_ucode_probe.py`, a
     `--strings` option in `kodis.py`.
