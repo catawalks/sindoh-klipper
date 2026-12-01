@@ -16,8 +16,9 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
 - One firmware line, one board (`H_r1`, eMMC), two model codes:
   7X `RODIN-HH`, 5X `RODIN-HL`. The only firmware difference either
   intake found is the print area.
-- **Build volume (owner):** 7X 370 x 390 x 450 mm with both heads,
-  380 x 390 x 450 mm in single-nozzle mode; 5X 350 x 350 x 350 mm.
+- **Build volume (owner):** 7X 370 x 390 x 450 mm in dual-nozzle
+  mode, 380 x 390 x 450 mm in single-nozzle mode; 5X 350 x 350 x 350
+  mm.
   The firmware agrees: 7X X 10-380, Y 0-390, Z to 452.5 mm; 5X X and Y
   20-370, Z to 352.5 mm.
 - **Two independent heads** on two carriages (X1 homes left at
@@ -35,11 +36,15 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
   chamber relay (GPIO 192) but no heater channel or target command:
   the relay is the heater's switch, by elimination. To be confirmed by
   a unit.
-- **Extruders both Bowden and direct drive (owner):** the cartridge
-  feed motor pushes the filament through a Bowden tube and an extruder
-  on the head drives it into the nozzle (firmware: feed motors C1/C2 on
-  stepper block 3, extruders E1/E2 on block 4, as on the 1X and 2X).
-  Each head also has a pressure motor (PE1/PE2, current on PWM 31).
+- **Extruders both Bowden and direct drive (owner):** a feed motor
+  pushes the filament through a Bowden tube and an extruder on the
+  head drives it into the nozzle (firmware: feeds C1/C2 on stepper
+  block 3, extruders E1/E2 on block 4). This differs from the 1X and
+  2X (owner): there the filament goes through an intake drivetrain, a
+  Bowden tube to the extruder drivetrain and sensor pack at the rear
+  of the chassis, and a second Bowden tube to the head; no extruder on
+  the head. Each 7X head also has a pressure motor (PE1/PE2, current
+  on PWM 31).
 - Filament motion is measured by two **I2C optical sensors** read by
   the IO core, not by the encoder wheels of the 1X/2X.
 - Screen: **10.1 inch, 1024 x 600, landscape**, Goodix GT928 touch.
@@ -94,10 +99,27 @@ The 1X and 2X plans this builds on: [1x_port_plan.md](1x_port_plan.md),
 
 1. Firmware: the 7X pin map in the fork (stepper blocks and enables,
    PWM servo output for the probes) and a build; checked on the PC
-   (klippy batch mode) only.
+   (klippy batch mode) only. The six engines are in the fork already
+   (ad46d90cc, made for the 2X). Left, read from the fork's
+   `src/upc/gpio.c` and the 7X probe: (a) the engines' control values
+   go by engine number (engine 3 = extruder, 4 = feed, as on the
+   1X/2X); the 7X has them the other way round (extruder engine 4:
+   0x33024/0x33034, feed engine 3: 0x30334 forward, 0x30224 back);
+   (b) the servo outputs: stock's servo command writes PWM channels 0
+   and 2 with high = pulse, low = 2000 - pulse in 10 us ticks
+   (period 20 ms, control value 0x29); our PWM uses a fixed period,
+   and 255 steps over 20 ms gives about 78 us per step (BLTouch
+   wants finer: CHECK); (c) ADC input 10 (chamber): the firmware
+   offers 0 to 7. Each behind a build option, so the 1X/2X/DP200
+   builds stay the same.
 2. Config draft `klipper/config/x7/` from the two intakes' sheets
    (pins renamed to our firmware's names), with the 5X's print area as
-   a model file (as the DP200's DP201/DP203 files).
+   a model file (as the DP200's DP201/DP203 files). **Done
+   2026-11-30:** the 7X and the 5X files load in Klipper's batch mode
+   with the fork tip's dictionaries and run a test file (homing, both
+   carriages, heaters, fan, extrusion). The chamber is commented out
+   until (c). The two heads share engine 4: `[extruder]` owns it and
+   the tool change moves it to `[extruder1]`, as on the 2X.
 3. Screen app: the landscape layout.
 4. A run-from-USB stick for the 7X (the 1X's form), first with motion
    and heat off: start-up, sensors read, fans switched, screen. This is

@@ -308,9 +308,11 @@ Only open items here.
     taken in 2026-11-30 by two independent runs that agree on every
     must-item (results page, "The 7X and the 5X"); mark: derived.
     Port plan written ([docs/7x_port_plan.md](docs/7x_port_plan.md),
-    2026-11-30, with the owner's hardware facts). Next for them: its
-    order of work (firmware pin map, config draft, landscape screen,
-    a run-from-USB stick), then a tester. The 30X stays out (key unknown). Left from its feedback: an effort
+    2026-11-30, with the owner's hardware facts). Config draft
+    `klipper/config/x7/` done 2026-11-30 (passes batch mode, 7X and
+    5X). Next for them: the three firmware items of the plan's step 1
+    (engine control values, servo period, ADC 10), the landscape
+    screen, a run-from-USB stick, then a tester. The 30X stays out (key unknown). Left from its feedback: an effort
     note for step 14, the parser code list for step 15, a `--heads`
     option in the probe, `--help` in `x1_ucode_probe.py`, a
     `--strings` option in `kodis.py`.

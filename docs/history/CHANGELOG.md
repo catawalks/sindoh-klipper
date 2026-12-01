@@ -7,6 +7,11 @@ files in this folder; `git log` has the rest.
 
 ## 2026-11-30
 
+- **7X and 5X config draft** (`klipper/config/x7/`): printer file,
+  thermistor tables generated from the 7X program, model files for
+  the 7X and the 5X. Not run on a printer; both load in Klipper's
+  batch mode and run a test file. Three firmware items left (port
+  plan, step 1).
 - **Model intake: the filament sequences inside the FM program run on
   the PC** (1X `636bfce`, 2X `31d0fd6`, DP200 `01011d9`): new readers
   `paramblk.py` (the parameter blocks and the shared memory map),
