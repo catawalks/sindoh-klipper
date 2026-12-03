@@ -111,9 +111,9 @@ two extruders, the print profile "2X 0.20mm Klipper" and the filaments
   not in the slicer: the extruder offsets here stay 0.
 - **Start G-code:** `PRINT_START BED=… EXTRUDER=<head 1> EXTRUDER1=<head 2>
   TOOL=<first head> MATERIAL=…` (0 for a head the print doesn't use), then
-  `PRIME_LINE`. PRINT_START asks whether the bed is empty, heats, homes,
-  purges and wipes each head in use at its own bin and leaves the first
-  one active.
+  `PRIME_LINE`. PRINT_START asks whether the bed is empty, heats every
+  head in use, homes, and purges and wipes the first head at its bin, as
+  stock's start does; the other head waits hot at its wall.
 - **Tool changes:** the printer's own (`T0`/`T1`): the head that leaves
   parks at its wall, the new one is primed (first change of a print) and
   wiped at its bin, as stock does. No wipe tower, no tool-change

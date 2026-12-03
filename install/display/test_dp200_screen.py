@@ -205,6 +205,24 @@ S.get = _get
 ui.st = st0
 ui.screen = 'home'
 check('BACK x3 -> home', ui.screen == 'home')
+# filament guide switch (shown when the config has FILAMENT_GUIDE)
+saved_st = ui.st
+vars0 = dict((saved_st.get('save_variables') or {}).get('variables') or {})
+ui.st = dict(saved_st, **{'gcode_macro FILAMENT_GUIDE': {},
+                          'save_variables': {'variables': dict(vars0, filament_guide=0)}})
+tap('FILAMENT'); n = len(sent); tap('GUIDE')
+check('GUIDE off -> asks first', ui.confirm is not None and len(sent) == n)
+tap('YES');                           check('YES sends FILAMENT_GUIDE FITTED=1',
+                                            sent[-1] == ('/printer/gcode/script', 'FILAMENT_GUIDE FITTED=1'))
+ui.st = dict(ui.st, save_variables={'variables': dict(vars0, filament_guide=1)})
+tap('GUIDE');                         check('GUIDE on -> FITTED=0 at once',
+                                            ui.confirm is None and sent[-1] == ('/printer/gcode/script', 'FILAMENT_GUIDE FITTED=0'))
+ui.st = dict(saved_st)
+ui.st.pop('gcode_macro FILAMENT_GUIDE', None)
+labels.clear(); ui.render()
+check('no FILAMENT_GUIDE macro -> no GUIDE button', 'GUIDE' not in labels)
+ui.st = saved_st
+tap('BACK')
 tap('FILAMENT'); tap('UNLOCK');       check('UNLOCK asks to confirm', ui.confirm is not None)
 tap('YES');                           check('YES sends CARTRIDGE_RELEASE', sent[-1] == ('/printer/gcode/script', 'CARTRIDGE_RELEASE'))
 # filament dryer

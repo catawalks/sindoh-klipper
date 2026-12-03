@@ -56,7 +56,7 @@ the choice was made (KlipperScreen and the other options) is in
 | Home | Temperatures and state; JOB, LAMP, FILAMENT, PREHEAT, MOVE, MACROS, SYSTEM, COOL DOWN. A paused print shows RESUME and CANCEL here. |
 | Print (shown by itself during a print) | Progress, PAUSE / RESUME, CANCEL, Z baby-stepping in 0.025 mm steps, LAMP, OBJECTS (cancel one object of the print). |
 | Starting | The "bed empty?" question and the start of the print (heat, home, mesh, purge), with CANCEL. |
-| Filament | LOAD, UNLOAD, UNLOCK, DRYER. LOAD and UNLOAD ask for the material (it sets the nozzle temperature) or a CUSTOM temperature, show their steps while running, and on a stop (jam, filament not grabbed) offer TRY AGAIN or UNLOAD. |
+| Filament | LOAD, UNLOAD, UNLOCK, DRYER, and GUIDE where the config has `FILAMENT_GUIDE` (DP200, 3DWOX 1, 1X, 2X): lit = Sindoh's clip-on filament guide is fitted and the opening-port switch pauses a print at runout; turning it on asks first, off is one tap. LOAD and UNLOAD ask for the material (it sets the nozzle temperature) or a CUSTOM temperature, show their steps while running, and on a stop (jam, filament not grabbed) offer TRY AGAIN or UNLOAD. |
 | Bin | After the purge bin is emptied: DONE resets the count. |
 | Macros | Buttons for the owner's own macros; EDIT picks which macros get a button. Each asks before it runs. |
 | Preheat | Material presets and COOL DOWN. |

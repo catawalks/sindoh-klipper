@@ -16,10 +16,18 @@ The list as it stood before 2026-11-12, with all results:
   heads or one: each head in use is heated, purged and wiped at its own
   bin, the first one is primed), PRIME_LINE, PRINT_END, PAUSE, RESUME
   (re-primes the active head), CANCEL_PRINT, a pause-aware idle timeout,
-  and BED_CLEAR starting a waiting print. Batch-checked (two-head start,
-  tool changes both ways, pause/resume, end, cancel, head 2 alone) and
-  **loaded on the 2X 2026-12-02** (file before: `x2_printer.cfg.before_print`);
-  **not run**. Profile: `install/slicer/2X_Klipper_PrusaSlicer.ini`.
+  and BED_CLEAR starting a waiting print. Rebuilt the same day on
+  stock's 2X print flow (the 2X intake runs' "Print flow" and "Pause,
+  resume, cancel"; the first version had copied the 7X's start): only
+  the first head is cleaned at the start, the other is primed at its
+  first tool change; pause = retract, bed down 5 mm, both heads over
+  their bins, part fans off; resume always purges and wipes the active
+  head first; end and cancel = retract 15 mm, both heads to their walls,
+  Y 0, the bed down by stock's rule (Z <= 110 -> 130, <= 280 -> +15,
+  else the bottom). PRIME_LINE is ours (stock has none, as on the 1X).
+  Batch-checked (two-head start, tool changes both ways, pause/resume,
+  end, cancel, head 2 alone) and **loaded on the 2X 2026-12-02** (file
+  before the first version: `x2_printer.cfg.before_print`); **not run**. Profile: `install/slicer/2X_Klipper_PrusaSlicer.ini`.
   With the owner: a one-head print on each head, then a two-color one
   (watch the first tool change: prime, wipe, offsets); PRIME_LINE's
   `prime_y` on the sheet.
@@ -347,10 +355,13 @@ shipped config or the slicer profiles.
     nothing of its own in any package we have, hardware unknown;
     unblocks with its firmware or a unit.
 
-- **Filament guide, rest of it** (owner 2026-12-02): the screen app needs
-  a switch for `FILAMENT_GUIDE` (System page; today only the console or
-  Mainsail's macro button). The 7X/5X stay as stock (other bays, the
-  guides do not fit, no unit to test).
+- **Screen app test: two stale checks** (found 2026-12-02, before the
+  GUIDE switch: the same two fail with the app at `e4946d6`):
+  `test_dp200_screen.py` expects LOAD PLA to send `MATERIAL=PLA` and
+  UNLOAD ABS `MATERIAL=ABS`; the app sends `TEMP=230` and `TEMP=250
+  MATERIAL=ABS`. Decide which is right and fix the other. On the 1X four
+  more fail (DP200-only checks: mesh, Z height, framebuffer size): make
+  the test model-aware.
 
 Model intake (PROJECTS #14). Procedure:
 [docs/model_intake.md](docs/model_intake.md); what it has produced

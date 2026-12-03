@@ -306,7 +306,8 @@ OBJECTS = ('webhooks', 'print_stats', 'virtual_sdcard', 'display_status', 'extru
            'exclude_object', 'save_variables', 'gcode_macro PRINT_START',
            'filament_switch_sensor bay', 'filament_switch_sensor extruder_entry',
            'filament_switch_sensor bay_head1', 'filament_switch_sensor extruder_entry_head1',
-           'filament_switch_sensor bay_head2', 'filament_switch_sensor extruder_entry_head2')
+           'filament_switch_sensor bay_head2', 'filament_switch_sensor extruder_entry_head2',
+           'gcode_macro FILAMENT_GUIDE')
 if LANDSCAPE:
     OBJECTS += ('heater_generic chamber',)
 
@@ -2780,6 +2781,14 @@ class UI:
                                  ('gcode', 'CARTRIDGE_RELEASE', 'Cartridge release')), C_BTN, 28, 'cartridge'))
         items.append(('DRYER', None if NO_BED else ('screen', 'dryer'), C_BTN, 28,
                       'no heated bed' if NO_BED else 'spool on bed'))
+        if 'gcode_macro FILAMENT_GUIDE' in st:
+            # Sindoh's clip-on filament guide (owner 2026-12-02): with it the
+            # bay switch / inlet lever is a runout sensor; FILAMENT_GUIDE
+            # keeps the setting in the printer's variables file
+            on = filament_guide(st)
+            items.append(('GUIDE', ('gcode', 'FILAMENT_GUIDE FITTED=0', 'Filament guide off') if on else
+                          ('confirm', GUIDE_Q, ('gcode', 'FILAMENT_GUIDE FITTED=1', 'Filament guide on')),
+                          C_ON if on else C_BTN, 28, 'fitted' if on else 'not fitted'))
         self.grid(d, items, top=330 if two else 270, rows_h=96)
 
     def page_fil_mat(self, d, st):
@@ -3829,6 +3838,19 @@ def with_bed_check(question, act, st):
         return (question, act)
     return (question + ' It homes first: is the bed EMPTY?',
             (act[0], 'BED_CLEAR\n' + act[1]) + tuple(act[2:]))
+
+GUIDE_Q = ("Is Sindoh's filament guide clipped on? With it the opening-port switch pauses "
+           'a print when the filament runs out, and LOAD checks for filament first.')
+
+
+def filament_guide(st):
+    """The FILAMENT_GUIDE setting (save_variables filament_guide; 0 when unset)."""
+    v = ((st or {}).get('save_variables') or {}).get('variables') or {}
+    try:
+        return int(v.get('filament_guide', 0)) == 1
+    except (TypeError, ValueError):
+        return False
+
 
 def bin_count(st):
     """Purges since the bin was last emptied (save_variables bin_count)."""

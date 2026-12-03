@@ -20,6 +20,13 @@ files in this folder; `git log` has the rest.
   pause-aware idle timeout (`x2_printer.cfg`); `install/slicer/
   2X_Klipper_PrusaSlicer.ini` (two extruders, T0 = right head).
   Batch-checked and loaded on the 2X, not printed with yet.
+- **Screen app: GUIDE switch** on the Filament page (where the config has
+  `FILAMENT_GUIDE`): on asks first, off is one tap. Installed on the 1X
+  and the 2X.
+- **2X print macros rebuilt on stock's 2X print flow** (the first version
+  had copied the 7X's start): the first head cleaned at the start, pause
+  with both heads over their bins, resume always cleans, end/cancel with
+  stock's 15 mm retract, Y 0 and bed-down rule. Loaded on the 2X.
 - **Filament guide option installed** on the 1X and the 2X (setting off).
   The 3DWOX 1 has it too: its config includes the DP200 macros, whose
   inlet lever (`xena46`) both 3DWOX 1 intake runs had found.
