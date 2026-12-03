@@ -10,6 +10,20 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
+- **2X: first prints with the print macros and the slicer profile**
+  (owner 2026-12-02 asked for 2X slicer profiles; the 2X had no
+  PRINT_START until then). `x2_printer.cfg` now has PRINT_START (both
+  heads or one: each head in use is heated, purged and wiped at its own
+  bin, the first one is primed), PRIME_LINE, PRINT_END, PAUSE, RESUME
+  (re-primes the active head), CANCEL_PRINT, a pause-aware idle timeout,
+  and BED_CLEAR starting a waiting print. Batch-checked (two-head start,
+  tool changes both ways, pause/resume, end, cancel, head 2 alone) and
+  **loaded on the 2X 2026-12-02** (file before: `x2_printer.cfg.before_print`);
+  **not run**. Profile: `install/slicer/2X_Klipper_PrusaSlicer.ini`.
+  With the owner: a one-head print on each head, then a two-color one
+  (watch the first tool change: prime, wipe, offsets); PRIME_LINE's
+  `prime_y` on the sheet.
+
 - **Filament guide option, first runs** (owner 2026-12-02): with Sindoh's
   clip-on filament guide fitted the bay switch holds and is a runout
   sensor. `FILAMENT_GUIDE FITTED=1|0` (kept in the variables file, off
@@ -20,10 +34,11 @@ The list as it stood before 2026-11-12, with all results:
   recorded 789 mm less its 240 mm run-on; CHECK on the 2X). The DP200
   uses its inlet lever (`cartridge_lever`) the same way; its UNLOAD keeps
   its measured length. Batch-checked for the 1X, 2X and DP200 (both
-  settings, and a guided LOAD with nothing at the port). **Not installed
-  on any printer yet** (the 1X and 2X run their configs from their card
-  roots; the DP200's comes with the next payload). With the owner, per
-  printer: install, `FILAMENT_GUIDE FITTED=1`, one load, a print that
+  settings, and a guided LOAD with nothing at the port; the 3DWOX 1
+  gets it through the DP200 macros, checked too). **Installed on the 1X
+  and the 2X 2026-12-02** (files before: `*.before_guide`; Klipper
+  restarted, setting off); the DP200's comes with the next payload.
+  With the owner, per printer: `FILAMENT_GUIDE FITTED=1`, one load, a print that
   runs out (or the filament cut at the port) and pauses, an unload;
   then `FITTED=0` and one unload (the fixed length must bring the end
   out of the port).
@@ -334,10 +349,8 @@ shipped config or the slicer profiles.
 
 - **Filament guide, rest of it** (owner 2026-12-02): the screen app needs
   a switch for `FILAMENT_GUIDE` (System page; today only the console or
-  Mainsail's macro button); the 3DWOX 1 config has no bay switch yet
-  (same board as the DP200, so likely the same inlet lever `xena46`:
-  read stock's 3DWOX 1 program before defining it); the 7X/5X stay as
-  stock (other bays, the guides do not fit, no unit to test).
+  Mainsail's macro button). The 7X/5X stay as stock (other bays, the
+  guides do not fit, no unit to test).
 
 Model intake (PROJECTS #14). Procedure:
 [docs/model_intake.md](docs/model_intake.md); what it has produced

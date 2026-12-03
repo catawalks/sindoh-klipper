@@ -15,6 +15,14 @@ files in this folder; `git log` has the rest.
   and without the guide pulls back a fixed length instead (before, the
   "until the bay switch releases" stretch ended at once without the
   guide). Batch-checked, not run on a printer.
+- **2X print macros and PrusaSlicer profile**: PRINT_START for one or
+  two heads, PRIME_LINE, PRINT_END, PAUSE/RESUME/CANCEL_PRINT, a
+  pause-aware idle timeout (`x2_printer.cfg`); `install/slicer/
+  2X_Klipper_PrusaSlicer.ini` (two extruders, T0 = right head).
+  Batch-checked and loaded on the 2X, not printed with yet.
+- **Filament guide option installed** on the 1X and the 2X (setting off).
+  The 3DWOX 1 has it too: its config includes the DP200 macros, whose
+  inlet lever (`xena46`) both 3DWOX 1 intake runs had found.
 - **Next project set:** one run-from-USB stick for every model
   (PROJECTS #13), to start after the weekly usage reset on a Fable
   model. The 30X, the Myron boards and the F1 ECO are listed as blocked

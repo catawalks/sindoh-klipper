@@ -1,6 +1,6 @@
 # Slicer profiles for Klipper on Sindoh printers
 
-The DP200 first; the 1X is at the end.
+The DP200 first; the 1X and the 2X are at the end.
 
 All profiles describe the same machine:
 
@@ -93,3 +93,33 @@ Klipper" and the filament "1X PLA".
   130 mm/s, retract 6 mm, PLA at 200 °C, fan 50 %), with our first layer
   (0.25 mm, 210 °C, 20 mm/s). Not tuned; the comparison with Sindoh's
   profiles is in [../../docs/1x_slicer_profiles.md](../../docs/1x_slicer_profiles.md).
+
+## 3DWOX 2X (two heads)
+
+`2X_Klipper_PrusaSlicer.ini` (PrusaSlicer 2.6 or later): **File → Import
+→ Import Config Bundle**. It adds the printer "Sindoh 2X Klipper" with
+two extruders, the print profile "2X 0.20mm Klipper" and the filaments
+"2X PLA" and "2X ABS".
+
+- **Extruders:** Extruder 1 = `T0` = head 1, the **right** head (stock's
+  "Nozzle 1"); Extruder 2 = `T1` = head 2, the left head. Pick the
+  extruder per object or part as usual; a one-color print on either head
+  works too.
+- **Bed:** 228 × 200 mm, X 0 / Y 0 at the front left, height 300 mm (as
+  Sindoh's slicer has the 2X); both heads reach all of it.
+- **Nozzle offsets:** set on the printer (`SECOND_NOZZLE_OFFSET X= Y= Z=`),
+  not in the slicer: the extruder offsets here stay 0.
+- **Start G-code:** `PRINT_START BED=… EXTRUDER=<head 1> EXTRUDER1=<head 2>
+  TOOL=<first head> MATERIAL=…` (0 for a head the print doesn't use), then
+  `PRIME_LINE`. PRINT_START asks whether the bed is empty, heats, homes,
+  purges and wipes each head in use at its own bin and leaves the first
+  one active.
+- **Tool changes:** the printer's own (`T0`/`T1`): the head that leaves
+  parks at its wall, the new one is primed (first change of a print) and
+  wiped at its bin, as stock does. No wipe tower, no tool-change
+  retraction in the slicer.
+- **Values:** the 1X's (Sindoh's "Normal"), not tuned. ABS: 230/235 °C,
+  bed 90 °C, fan 8-30 %, retract 3 mm (Sindoh's ABS values); with
+  `MATERIAL=ABS` the exhaust fans stay off, as stock.
+- **State (2026-12-02):** the print macros are batch-checked and loaded
+  on the owner's 2X; nothing has been printed with them yet.
