@@ -3713,8 +3713,15 @@ class UI:
         self.buttons = [b for b in self.buttons if b[1] == ('estop',)]   # modal (STOP stays)
         d.rectangle((0, 64, PW, PH - 86), fill=(10, 10, 14))
         d.rounded_rectangle((20, 220, PW - 20, 560), radius=16, fill=C_BAR)
-        for i, l in enumerate(wrap(d, q, font(28), PW - 80)[:4]):
-            d.text((40, 250 + i * 38), l, font=font(28), fill=C_TXT)
+        # the whole question, always: a smaller font until it fits above the
+        # buttons (it used to stop after 4 lines at 28 px, cutting long ones)
+        for size in (28, 26, 24, 22, 20, 18):
+            lh = size * 4 // 3
+            lines = wrap(d, q, font(size), PW - 80)
+            if len(lines) * lh <= 180:
+                break
+        for i, l in enumerate(lines):
+            d.text((40, 244 + i * lh), l, font=font(size), fill=C_TXT)
         self.button(d, (40, 440, 220, 530), 'YES', action, C_ON)
         self.button(d, (260, 440, PW - 40, 530), 'NO', no)
 
@@ -3839,8 +3846,9 @@ def with_bed_check(question, act, st):
     return (question + ' It homes first: is the bed EMPTY?',
             (act[0], 'BED_CLEAR\n' + act[1]) + tuple(act[2:]))
 
-GUIDE_Q = ("Is Sindoh's filament guide clipped on? With it the opening-port switch pauses "
-           'a print when the filament runs out, and LOAD checks for filament first.')
+GUIDE_Q = ("Is Sindoh's filament guide clipped onto the opening port? Answer YES only if it "
+           'is: the switch at the port will then pause a print when the filament runs out, '
+           'and LOAD will check that filament is in the port before it starts.')
 
 
 def filament_guide(st):

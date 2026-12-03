@@ -20,6 +20,12 @@ files in this folder; `git log` has the rest.
   pause-aware idle timeout (`x2_printer.cfg`); `install/slicer/
   2X_Klipper_PrusaSlicer.ini` (two extruders, T0 = right head).
   Batch-checked and loaded on the 2X, not printed with yet.
+- **Fixes after the owner's first tries:** the 2X PrusaSlicer start G-code
+  failed to parse (`[...]` placeholders inside `{if}`): now all `{...}`
+  expressions, sliced with PrusaSlicer 2.9.7's command line for head 1,
+  head 2 and both heads. The screen's question box cut long questions
+  after 4 lines (the GUIDE one among them): it now shrinks the font until
+  the whole question fits; the GUIDE question is reworded.
 - **Screen app: GUIDE switch** on the Filament page (where the config has
   `FILAMENT_GUIDE`): on asks first, off is one tap. Installed on the 1X
   and the 2X.

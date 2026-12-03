@@ -361,7 +361,8 @@ shipped config or the slicer profiles.
   UNLOAD ABS `MATERIAL=ABS`; the app sends `TEMP=230` and `TEMP=250
   MATERIAL=ABS`. Decide which is right and fix the other. On the 1X four
   more fail (DP200-only checks: mesh, Z height, framebuffer size): make
-  the test model-aware.
+  the test model-aware. `check_text_fit.py` cannot render `preheat2`
+  (calls it with one argument too many).
 
 Model intake (PROJECTS #14). Procedure:
 [docs/model_intake.md](docs/model_intake.md); what it has produced
