@@ -5,6 +5,12 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-03
+
+- **2X profile: retract before a tool change** (`retract_length_toolchange
+  = 10`): the first two-color print left a blob where each head left
+  the part.
+
 ## 2026-12-02
 
 - **Filament guide option** for the 1X, 2X and DP200 configs:

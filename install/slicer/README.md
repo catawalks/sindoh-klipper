@@ -116,8 +116,10 @@ two extruders, the print profile "2X 0.20mm Klipper" and the filaments
   stock's start does; the other head waits hot at its wall.
 - **Tool changes:** the printer's own (`T0`/`T1`): the head that leaves
   parks at its wall, the new one is primed (first change of a print) and
-  wiped at its bin, as stock does. No wipe tower, no tool-change
-  retraction in the slicer.
+  wiped at its bin, as stock does. No wipe tower. The slicer retracts
+  10 mm before each change and puts it back when that head returns
+  (`retract_length_toolchange`; without it the leaving head left a blob
+  on the part, 2X first print 2026-12-03). 10 mm is a first value.
 - **Values:** the 1X's (Sindoh's "Normal"), not tuned. ABS: 230/235 °C,
   bed 90 °C, fan 8-30 %, retract 3 mm (Sindoh's ABS values); with
   `MATERIAL=ABS` the exhaust fans stay off, as stock.

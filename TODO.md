@@ -30,7 +30,11 @@ The list as it stood before 2026-11-12, with all results:
   before the first version: `x2_printer.cfg.before_print`); **not run**. Profile: `install/slicer/2X_Klipper_PrusaSlicer.ini`.
   With the owner: a one-head print on each head, then a two-color one
   (watch the first tool change: prime, wipe, offsets); PRIME_LINE's
-  `prime_y` on the sheet.
+  `prime_y` on the sheet. **First two-color print 2026-12-03:** tool
+  changes and head placement fine; each leaving head left a blob (no
+  retraction before the change). The profile now retracts 10 mm before
+  a change: re-import it and check the blobs are gone and the returning
+  head starts its line cleanly (adjust the 10 mm).
 
 - **Filament guide option, first runs** (owner 2026-12-02): with Sindoh's
   clip-on filament guide fitted the bay switch holds and is a runout
