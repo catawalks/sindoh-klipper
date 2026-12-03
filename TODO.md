@@ -10,6 +10,24 @@ The list as it stood before 2026-11-12, with all results:
 
 ## Owner at a printer
 
+- **Filament guide option, first runs** (owner 2026-12-02): with Sindoh's
+  clip-on filament guide fitted the bay switch holds and is a runout
+  sensor. `FILAMENT_GUIDE FITTED=1|0` (kept in the variables file, off
+  by default) switches the runout pause of the bay switch(es) on or off;
+  with it on, LOAD stops at once if nothing is at the port, and the 1X
+  and 2X UNLOAD pull back until the switch releases as stock does;
+  without it they pull back a fixed 550 mm before the run-on (the 1X's
+  recorded 789 mm less its 240 mm run-on; CHECK on the 2X). The DP200
+  uses its inlet lever (`cartridge_lever`) the same way; its UNLOAD keeps
+  its measured length. Batch-checked for the 1X, 2X and DP200 (both
+  settings, and a guided LOAD with nothing at the port). **Not installed
+  on any printer yet** (the 1X and 2X run their configs from their card
+  roots; the DP200's comes with the next payload). With the owner, per
+  printer: install, `FILAMENT_GUIDE FITTED=1`, one load, a print that
+  runs out (or the filament cut at the port) and pauses, an unload;
+  then `FITTED=0` and one unload (the fixed length must bring the end
+  out of the port).
+
 - **Work printer: test payload `ea217a89` on the stick** (2026-11-30,
   build `35db222`, made with `tools/payload_repack.py` from v0.1.1's
   audited payload; the previous ones kept in the release folder's
@@ -296,6 +314,30 @@ shipped config or the slicer profiles.
     - A way to do the comparison from the touch screen (wizard).
 
 ## Agent (no owner needed)
+
+- **Next project: one run-from-USB stick for all models** (PROJECTS
+  #13; owner 2026-12-02). **Start only after the weekly usage reset, on
+  a Fable model** (the owner's choice: they want it reasoned out and run
+  by Fable). DP200, 3DWOX 1, 1X, 2X, 7X/5X.
+
+- **Blocked models: no firmware to read** (owner 2026-12-02: off the
+  list until that changes).
+  - **30X** (`RDSTF_`): its update and both images are encrypted and no
+    known key opens them; unblocks with a real unit's
+    `/app/crypto_key.dat`.
+  - **"Myron" boards** (`M_P_r1`, `M_H_r1`): named in the 1X/7X update
+    scripts, device trees only; unblocks with a firmware package or a
+    unit.
+  - **F1 ECO** (Yangpan, `3DF1ECOKQ`, DP200 family bit `0x04000000`):
+    nothing of its own in any package we have, hardware unknown;
+    unblocks with its firmware or a unit.
+
+- **Filament guide, rest of it** (owner 2026-12-02): the screen app needs
+  a switch for `FILAMENT_GUIDE` (System page; today only the console or
+  Mainsail's macro button); the 3DWOX 1 config has no bay switch yet
+  (same board as the DP200, so likely the same inlet lever `xena46`:
+  read stock's 3DWOX 1 program before defining it); the 7X/5X stay as
+  stock (other bays, the guides do not fit, no unit to test).
 
 Model intake (PROJECTS #14). Procedure:
 [docs/model_intake.md](docs/model_intake.md); what it has produced

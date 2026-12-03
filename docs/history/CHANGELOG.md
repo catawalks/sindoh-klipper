@@ -5,6 +5,21 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-02
+
+- **Filament guide option** for the 1X, 2X and DP200 configs:
+  `FILAMENT_GUIDE FITTED=1|0` (kept across restarts, off by default).
+  With Sindoh's clip-on guide fitted the bay switch (DP200: the inlet
+  lever) pauses a print when the filament runs out and LOAD checks for
+  filament at the port; the 1X/2X UNLOAD follows the switch as stock,
+  and without the guide pulls back a fixed length instead (before, the
+  "until the bay switch releases" stretch ended at once without the
+  guide). Batch-checked, not run on a printer.
+- **Next project set:** one run-from-USB stick for every model
+  (PROJECTS #13), to start after the weekly usage reset on a Fable
+  model. The 30X, the Myron boards and the F1 ECO are listed as blocked
+  (no firmware).
+
 ## 2026-11-30
 
 - **7X and 5X config draft** (`klipper/config/x7/`): printer file,

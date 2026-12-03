@@ -30,7 +30,7 @@ The numbers are stable; other documents refer to them.
 | 10 | Before a release | v0.1.0 beta pre-release out 11-20; open: the checklist's hardware tests (docs/release_checklist.md) |
 | 11 | G-code and log storage | Decided; to build with the end-goal install |
 | 12 | Wi-Fi chip firmware study | Low priority; a side session has started |
-| 13 | Portable version on a USB stick | Idea 11-29; future, near v1.0 |
+| 13 | Portable version on a USB stick | **Next project** (owner 12-02): one stick for the DP200, 3DWOX 1, 1X, 2X and 7X/5X; starts after the weekly usage reset, on a Fable model |
 | 14 | Taking in a model without the hardware | Procedure written 11-29 (docs/model_intake.md); to be tested blind on a known model |
 
 ---
@@ -255,9 +255,23 @@ knocked off: the main direction, unchanged) and a **portable** one that
 lives on a USB stick and writes nothing to the printer, so that an owner
 can try it like a Linux live system and install later.
 
-**Status:** discussed, nothing built, **no test steps added now**. To
-be picked up when the internal install is mapped out for every model we
-support.
+**Status:** the 1X stick exists and ran on the owner's 1X; the 7X/5X
+start is written (not run). **Next project (owner, 2026-12-02):** one
+run-from-USB stick for every model with readable firmware. The owner
+expects the DP200 (our stick release exists, as an installer), the
+3DWOX 1 (Fredrik Gustafsson's portable release is the reference) and
+our 2X (its system already runs from a card partition with the same
+scripts) to be the easy part. **The owner wants it worked out and run by
+a Fable model, after the weekly usage reset** (the Fable credits for this
+week are used up): do not start it before then. Out of scope, no
+firmware to read: the 30X, the Myron boards, the F1 ECO (TODO, blocked
+models). What it involves, from the review of 2026-12-02: the 2X in the
+stick's start script (only `1X_r1` and `H_r1` today), a portable start
+for the DP200 and the 3DWOX 1 (both only have installers or someone
+else's stick), the per-printer settings folders, and `printer_data`
+kept apart from the system so that a new stick image or an A/B update
+does not lose the calibration (the update direction of project 11,
+applied to the stick).
 
 **Where we stand:**
 - Our DP200 stick is an installer, not a portable version: it puts our

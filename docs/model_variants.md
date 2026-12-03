@@ -18,6 +18,7 @@ this page holds only the port's side. Read 2026-11-30 / 12-01.
 | 7X / 5X (`RODNH_`, board `H_r1`) | 7X (`RODIN-HH`, `3D7X`, `3D7XPA`; any other ID), 5X (`RODIN-HL`, `3D5X`), RIZE 7XC (`B101501`) | 5X: print area X 20-370, Y 20-370, Z 352.5; RIZE: the OEM bit changes no limit (print area, travel, speed, temperature: run c, refuted with addresses); it gives high motor power always, accepts Rize cartridges besides Sindoh's (a Sindoh 7X/5X refuses them), refuses RZCB/RZGF on a type-1 nozzle, makes the nozzle end check a cleaning reminder at 1000 m, and changes two screen messages; 3D7XPA and unknown IDs are a 7X in every routine; per printer: step factors, motor currents, high motor power by the serial number | `x1_stage4.sh` on `H_r1` runs `x7_machine_cfg.sh` -> `x7_machine.cfg`: the 5X's print area on `3D5X`, step factors, motor currents, high power (RIZE or the serial rule) | not run on a unit |
 | 30X (`RDSTF_`) | | update cannot be decrypted (key unknown) | nothing | blocked |
 | "Myron" boards (`M_P_r1`, `M_H_r1`) | | named in the 1X/7X update scripts; device trees only, no firmware of theirs | nothing | blocked |
+| F1 ECO (Yangpan, `3DF1ECOKQ`) | | a DP200-family bit (`0x04000000`) in the stock program; no firmware or hardware facts of its own | refused by the DP200 installer (unknown ID) | blocked |
 
 Serial numbers are private: the machine scripts read the column only to
 evaluate a stock rule and keep a yes/no; the number is never written or
