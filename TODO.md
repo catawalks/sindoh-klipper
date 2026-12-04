@@ -361,11 +361,6 @@ shipped config or the slicer profiles.
     nothing of its own in any package we have, hardware unknown;
     unblocks with its firmware or a unit.
 
-- **1X and 2X run older `x1_web.sh` copies** (found 2026-12-04): both
-  cards' `stage/x1_web.sh` predate `a4a25b2`..`ed31219` (2X board power
-  key/write-protect, 7X, network from the stick). Only the printer-name
-  line was added to them (backups `x1_web.sh.before_name`). Bring them to
-  the repo's version with the owner, or record why not.
 - **Screen app test: two stale checks** (found 2026-12-02, before the
   GUIDE switch: the same two fail with the app at `e4946d6`):
   `test_dp200_screen.py` expects LOAD PLA to send `MATERIAL=PLA` and

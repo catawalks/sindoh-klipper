@@ -7,6 +7,11 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-04
 
+- **1X and 2X `x1_web.sh` brought to the repo's version** (they ran a
+  copy from before `a4a25b2`..`ed31219`). Board checked first (1X_r1,
+  TOC); on these two the change is the firmware version on the INFO page
+  (the 2X's read empty) and the new `net` command. Backups
+  `stage/x1_web.sh.before_update`; takes effect at the next start.
 - **Exhaust fans stayed on after a print** (2X): the 10 s run-on timer
   fired while the end moves (bed down at 10 mm/s) were still running, so
   the print still counted as printing and the fans were left on. The
