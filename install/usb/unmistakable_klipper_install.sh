@@ -527,6 +527,9 @@ if [ $FAMILY = dp201 ] && [ ! -d /tmp/klipper_cfg_keep ]; then
     cp $CFG/printer_dp201.cfg $CFG/printer.cfg || fail "no DP201 printer.cfg" "printer_dp201.cfg"
 fi
 echo "model: $TLI -> $FAMILY"
+# the model ID, for what runs without the stock side (a mainline kernel
+# cannot read karas.db): Mainsail's default printer name (printer_name.py)
+mkdir -p $ROOT/etc/dp200 && echo "model=$TLI" > $ROOT/etc/dp200/model
 # logs in RAM on NAND (dp200-start.sh)
 [ $TARGET = nand ] && touch $ROOT/etc/dp200/on_nand
 show "Saving to NAND" "please wait" "DO NOT POWER OFF"

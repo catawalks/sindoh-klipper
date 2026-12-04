@@ -125,7 +125,7 @@ install -m 755 "$HERE/rootfs/etc/dp200/rc.dp200" "$OUT/etc/dp200/rc.dp200"
 install -m 755 "$HERE/rootfs/usr/local/sbin/dp200-power-request" "$OUT/usr/local/sbin/dp200-power-request"
 for n in reboot poweroff halt; do ln -sf dp200-power-request "$OUT/usr/local/sbin/$n"; done
 install -m 440 "$HERE/rootfs/etc/sudoers.d/dp200-power" "$OUT/etc/sudoers.d/dp200-power"
-install -m 755 "$HERE/display/dp200_screen.py" "$HERE/display/dp200_wifi.py" "$HERE/display/dp200_net.py" "$OUT/usr/local/bin/"
+install -m 755 "$HERE/display/dp200_screen.py" "$HERE/display/dp200_wifi.py" "$HERE/display/dp200_net.py" "$HERE/display/printer_name.py" "$OUT/usr/local/bin/"
 install -m 755 "$HERE/printer/"*.sh "$OUT/dp200/"
 cp -n "$HERE/rootfs/home/klipper/printer_data/config/moonraker.conf" "$KHOME/printer_data/config/" || true
 cp "$PORT/klipper/config/dp200_printer.cfg" "$PORT/klipper/config/dp200_macros.cfg" \

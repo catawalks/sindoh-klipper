@@ -20,6 +20,20 @@ this page holds only the port's side. Read 2026-11-30 / 12-01.
 | "Myron" boards (`M_P_r1`, `M_H_r1`) | | named in the 1X/7X update scripts; device trees only, no firmware of theirs | nothing | blocked |
 | F1 ECO (Yangpan, `3DF1ECOKQ`) | | a DP200-family bit (`0x04000000`) in the stock program; no firmware or hardware facts of its own | refused by the DP200 installer (unknown ID) | blocked |
 
+## The name Mainsail shows
+
+Mainsail shows its own "Printer Name" (Settings -> General, kept in
+Moonraker's database) and, when that is empty, the hostname: "granite2"
+on the 1X/2X/7X (stock's kernel) and "dp200-klipper" on the DP200.
+`install/display/printer_name.py` fills it in from the model ID at every
+start, **only if it was never set** (a name the user typed or cleared
+stays): "Sindoh 3DWOX DP200", "Stanley Model 1", "Leon 3D", "Mimaki
+3DFF-222", "Sindoh 3DWOX 1X", "RIZE 2XC", "Sindoh 3DWOX 5X" and so on,
+by the stock programs' ID tables. An unknown ID gets no name. The ID
+comes from `/run/dp200/stock_info` (start scripts, from karas.db) or,
+under the mainline kernel, `/etc/dp200/model` (written by the DP200
+installer). The hostname is left alone.
+
 Serial numbers are private: the machine scripts read the column only to
 evaluate a stock rule and keep a yes/no; the number is never written or
 shown.

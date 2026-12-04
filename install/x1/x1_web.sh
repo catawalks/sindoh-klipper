@@ -439,6 +439,8 @@ EOF
     inroot su -s /bin/sh klipper -c "cd $K && exec $K/moonraker-env/bin/python \
         $K/moonraker/moonraker/moonraker.py -d $K/printer_data" > $ROOT/tmp/moonraker.out 2>&1 &
     inroot /usr/sbin/nginx -c $CONF
+    # Mainsail's printer name from the model, if never set (printer_name.py)
+    [ -f $ROOT/usr/local/bin/printer_name.py ] && inroot /usr/bin/python3 /usr/local/bin/printer_name.py > $ROOT/tmp/printer_name.log 2>&1 &
     webcam_start
     power_shims
     powerd_start

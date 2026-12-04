@@ -120,6 +120,8 @@ start)
     start_upc || exit 1
     start_klipper
     start_moonraker
+    # Mainsail's printer name from the model, if never set (printer_name.py)
+    [ -x /usr/local/bin/printer_name.py ] && /usr/bin/python3 /usr/local/bin/printer_name.py > /tmp/printer_name.log 2>&1 &
     start_webcam
     # load the saved WiFi networks into the stock wpa_supplicant (see dp200_wifi.py)
     [ -e /run/wpa_supplicant/mlan0 ] && /usr/bin/python3 /usr/local/bin/dp200_wifi.py apply &

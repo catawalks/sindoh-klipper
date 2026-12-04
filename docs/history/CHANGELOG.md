@@ -5,6 +5,14 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-04
+
+- **Mainsail printer name from the model** (`printer_name.py`, run at
+  each start by `x1_web.sh` and `rc.dp200`; only when no name was ever
+  set). Installed and set on the 1X, 2X and dev DP200 ("Sindoh 3DWOX
+  1X/2X/DP200"); the DP200 installer now keeps the model ID in
+  `/etc/dp200/model` for the mainline kernel.
+
 ## 2026-12-03
 
 - **2X profile: retract before a tool change** (`retract_length_toolchange
