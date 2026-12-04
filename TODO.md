@@ -34,7 +34,9 @@ The list as it stood before 2026-11-12, with all results:
   changes and head placement fine; each leaving head left a blob (no
   retraction before the change). The profile now retracts 10 mm before
   a change: re-import it and check the blobs are gone and the returning
-  head starts its line cleanly (adjust the 10 mm).
+  head starts its line cleanly (adjust the 10 mm). After a print the
+  exhaust fans should stop about 10 s after the bed has gone down (fixed
+  2026-12-04; the run-on alone was checked, not at the end of a print).
 
 - **Filament guide option, first runs** (owner 2026-12-02): with Sindoh's
   clip-on filament guide fitted the bay switch holds and is a runout

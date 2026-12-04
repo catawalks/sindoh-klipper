@@ -7,6 +7,12 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-04
 
+- **Exhaust fans stayed on after a print** (2X): the 10 s run-on timer
+  fired while the end moves (bed down at 10 mm/s) were still running, so
+  the print still counted as printing and the fans were left on. The
+  timer now looks again every 5 s until the print has ended. Same fix
+  in the 1X and 7X macros; installed on the 1X and the 2X.
+
 - **Mainsail printer name from the model** (`printer_name.py`, run at
   each start by `x1_web.sh` and `rc.dp200`; only when no name was ever
   set). Installed and set on the 1X, 2X and dev DP200 ("Sindoh 3DWOX
