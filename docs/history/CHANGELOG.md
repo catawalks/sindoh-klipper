@@ -14,6 +14,8 @@ files in this folder; `git log` has the rest.
   still dropped about every 91 s (reason code 6, sometimes 34; 31 of
   600 pings lost). TODO 26 rewritten: no longer put down to the
   network alone.
+  The 2X's earlier -71 dBm was the 5 GHz network (owner): it is on
+  2.4 GHz now.
 - **1X and 2X web side restarted** on the `x1_web.sh` of 12-04. On the
   2X it needs `X1_ROOT=/tmp/k2x/root` (a start without it refused).
 - **Documents trimmed:** `TODO.md` 944 -> about 320 lines (open items

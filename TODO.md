@@ -293,6 +293,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   back. Fix after 26 (else it re-enters the drop loop).
 - 27. Upstream submission of the 8782 fix: tabled by the owner
   (2026-11-12); patch and cover letter are on the build box.
+- **2X can join 5 GHz** (owner 2026-12-05: it was on the 5 GHz network,
+  hence -71 dBm; on 2.4 GHz it reads -18). The module has no usable
+  5 GHz antenna. Its Wi-Fi is joined by Sindoh's program before our
+  takeover, so our 2.4 GHz limit (`dp200_wifi.py`) does not apply:
+  apply it there too, or with the 2X's own start at power-on.
 - The 2X's Ethernet port shows no link (seen 2026-12-03): cable or
   port, not looked at.
 
