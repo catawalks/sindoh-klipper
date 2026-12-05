@@ -282,11 +282,16 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   channel, all at -18 to -35 dBm; the 1X and 2X (Sindoh's kernel and
   driver) lost 0 of 600 pings and logged no disconnect in 30 h; the
   DP200 lost 1-2 pings every ~91 s and logs "disconnected, reason
-  code 6" (sometimes 34) each time. So it is not the network alone:
-  look at what our kernel's `mwifiex` does differently at that
-  interval (power save, which is on; keep-alive / null frames; rekey).
-  First test: power save off for an hour. Facts:
-  [docs/wifi.md](docs/wifi.md), sindoh-kernel `docs/wifi_88w8782.md`.
+  code 6" (sometimes 34) each time. So it is not the network alone.
+  **Power save is ruled out both ways** (off: drops every 91-95 s; on
+  since 2026-11-17: held 2 h, then the same drops; docs/wifi.md).
+  Lead from the kernel log, the same on every cycle: associated and
+  keyed, about 60 s later `CMD_RESP: cmd 0x23f error, result=0x2`,
+  about 30 s after that "Have pending ack frames" and the disconnect.
+  Next: check the 11-14 to 11-18 trace for that command error, then
+  find what `mwifiex` command 0x23f is and what sends it 60 s after
+  each association. Facts: [docs/wifi.md](docs/wifi.md), sindoh-kernel
+  `docs/wifi_88w8782.md`.
 - 26b. **Watchdog never returns to the preferred network:**
   `dp200_wifi.watchdog` reads cached scan results, which soon hold only
   the current access point. A fresh scan makes wpa_supplicant switch
