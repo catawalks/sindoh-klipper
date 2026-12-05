@@ -1,6 +1,12 @@
 # 1X: install, boot, uninstall and update (stage 7 plan)
 
-**Status (2026-11-27): the boot hook is installed (warm takeover, root on the SD card); the rest is a plan.** Today everything of
+**Status (2026-12-05): installed.** Since 2026-11-27 the root is on the
+1X's internal storage (`/userdata/klipper/root`) and every power-on is
+a cold start of our system ([STATUS.md](STATUS.md), "1X"). Open: the
+uninstall and update paths (TODO, "1X install leftovers"). The text
+below is the plan as written before that and is kept as the record.
+
+**Status when written (2026-11-27): the boot hook is installed (warm takeover, root on the SD card); the rest is a plan.** Today everything of
 ours runs from the SD card `1x-dev` and RAM, started by hand after a
 stock boot ([1x_port_plan.md](1x_port_plan.md), "Stage 6 as it
 stands"); a reboot returns to stock. This page is how that becomes an

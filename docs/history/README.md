@@ -4,6 +4,11 @@ Finished plans, investigations, test logs and session notes. Nothing here
 describes the current state: that is [../STATUS.md](../STATUS.md).
 
 - [CHANGELOG.md](CHANGELOG.md): what was done, by date. Start here.
+- [TODO_archive_2026-12-05.md](TODO_archive_2026-12-05.md),
+  [PROJECTS_archive_2026-12-05.md](PROJECTS_archive_2026-12-05.md),
+  [STATUS_archive_2026-12-05.md](STATUS_archive_2026-12-05.md): the three
+  live files as they stood before the cleanup of 2026-12-05, with the
+  results and dated notes of 2026-11-12 to 12-04.
 - [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md): the old task
   list with every result up to 2026-11-12.
 - [PROJECTS_archive_2026-11-13.md](PROJECTS_archive_2026-11-13.md): the

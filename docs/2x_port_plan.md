@@ -1,7 +1,11 @@
 # 2X: port plan
 
-**Status (2026-11-28): the stock 2X has been read (no motion, no heat,
-nothing written to it); Klipper has not run on it.** What was found is
+**Status (2026-12-05): Klipper prints on the owner's 2X with both
+heads**, from partition 4 of Sindoh's SD card, started by hand after a
+stock boot ([STATUS.md](STATUS.md), "2X"). Open: what starts it at
+power-on, and the owner's print tests (TODO). The page below is the
+plan as written on 2026-11-28, when the stock 2X had been read and
+Klipper had not run on it. What was found is
 in sindoh [`docs/2x.md`](https://github.com/catawalks/sindoh/blob/main/docs/2x.md).
 This page is the plan that follows from it. The 1X pages it builds on:
 [1x_port_plan.md](1x_port_plan.md), [1x_install_plan.md](1x_install_plan.md).

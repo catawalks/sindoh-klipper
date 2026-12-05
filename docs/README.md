@@ -41,6 +41,11 @@ Rules that keep it tidy:
 - **No results in TODO.md.** A test result is one changelog line plus, if
   the detail matters, a file in `docs/history/`.
 - **Dates are absolute** (2026-11-12, not "yesterday").
+- **Trim when it grows.** When `TODO.md`, `PROJECTS.md` or `STATUS.md`
+  has collected results and dated notes again, copy it to
+  `docs/history/<NAME>_archive_<date>.md` with a `**Status:**` line and
+  cut the live file back to what is open or current (last done
+  2026-12-05; TODO.md is meant to stay near 300 lines).
 - **Nothing is deleted from history**; it is moved there.
 - Code comments and kernel patches may still name a document by its old
   path. If it isn't there, it is in `docs/history/` under the same name.
@@ -64,6 +69,8 @@ Rules that keep it tidy:
 | Touch screen app | [touchscreen.md](touchscreen.md) |
 | Other topics | [cartridge_chip.md](cartridge_chip.md), [sindoh: other_models.md](https://github.com/catawalks/sindoh/blob/main/docs/other_models.md), [sindoh: 3dwox1.md](https://github.com/catawalks/sindoh/blob/main/docs/3dwox1.md), [sindoh: 1x.md](https://github.com/catawalks/sindoh/blob/main/docs/1x.md), [sindoh: prime_sd.md](https://github.com/catawalks/sindoh/blob/main/docs/prime_sd.md), [sindoh-kernel: sd_boot_plan.md](https://github.com/catawalks/sindoh-kernel/blob/main/docs/sd_boot_plan.md), [sindoh-kernel: jtag_prep.md](https://github.com/catawalks/sindoh-kernel/blob/main/docs/jtag_prep.md), [sindoh-kernel: marvell_github.md](https://github.com/catawalks/sindoh-kernel/blob/main/docs/marvell_github.md) |
 | The 3DWOX 1 (and Mimaki 3DFF-222) | [3dwox1_install_plan.md](3dwox1_install_plan.md) (installer plan); facts in [sindoh: 3dwox1.md](https://github.com/catawalks/sindoh/blob/main/docs/3dwox1.md) |
-| The 2X port | [2x_port_plan.md](2x_port_plan.md) (plan; the stock machine is read, Klipper has not run on it); facts in [sindoh: 2x.md](https://github.com/catawalks/sindoh/blob/main/docs/2x.md) |
+| The 2X port | [2x_port_plan.md](2x_port_plan.md) (plan and record; it prints, see STATUS); facts in [sindoh: 2x.md](https://github.com/catawalks/sindoh/blob/main/docs/2x.md) |
 | The 1X port | [1x_port_plan.md](1x_port_plan.md); [1x_install_plan.md](1x_install_plan.md) (install, boot, uninstall, update); [1x_usb_stick.md](1x_usb_stick.md) (run-from-USB stick for testers); [1x_slicer_profiles.md](1x_slicer_profiles.md) (Sindoh's slicer settings against ours); facts in [sindoh: 1x.md](https://github.com/catawalks/sindoh/blob/main/docs/1x.md) |
+| The 7X / 5X (no unit) | [7x_port_plan.md](7x_port_plan.md); what picks each model's config: [model_variants.md](model_variants.md) |
+| Files on the dev PC that are in no repository | `D:\DP200\backup\README.md` (the folder index and the naming rule for backups) |
 | History | [history/CHANGELOG.md](history/CHANGELOG.md), everything else in `history/` |

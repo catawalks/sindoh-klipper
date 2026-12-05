@@ -1,12 +1,14 @@
-# DP200 - larger projects and decisions
+# Sindoh Klipper port - larger projects and decisions
 
 One entry per project: goal, status, the decisions that stand, what is
 next, and where the detail lives. Day-to-day open items are in
 [TODO.md](TODO.md); the state of the printers is in
 [docs/STATUS.md](docs/STATUS.md). Keep entries short: background and
-options that were weighed go to `docs/history/` (the earlier, longer
-version of this file is
-[docs/history/PROJECTS_archive_2026-11-13.md](docs/history/PROJECTS_archive_2026-11-13.md)).
+options that were weighed go to `docs/history/` (earlier, longer
+versions of this file:
+[PROJECTS_archive_2026-12-05.md](docs/history/PROJECTS_archive_2026-12-05.md),
+[PROJECTS_archive_2026-11-13.md](docs/history/PROJECTS_archive_2026-11-13.md);
+"the archive" below means the 11-13 one).
 The numbers are stable; other documents refer to them.
 
 **Rules for anyone picking one up:**
@@ -23,15 +25,15 @@ The numbers are stable; other documents refer to them.
 | 3 | Internal NAND install | USB stick install done; end-goal stages 1-5 of 9 done |
 | 4 | Object-on-bed camera check | Planned, not started |
 | 5 | Faster stepping | Done 2026-11-03 |
-| 6 | Other Sindoh models | Research; firmware decrypted except the 30X |
+| 6 | Other Sindoh models | 1X and 2X print under Klipper on the owner's units; 7X/5X and 3DWOX 1 taken in from firmware (no unit); 30X blocked |
 | 7 | Spaghetti / failure detection | Idea: document an external host |
 | 8 | Cartridge chip read/write | Low priority; read-only so far |
 | 9 | JTAG | Parked |
-| 10 | Before a release | v0.1.0 beta pre-release out 11-20; open: the checklist's hardware tests (docs/release_checklist.md) |
+| 10 | Before a release | v0.1.0 beta pre-release out 11-20; v0.1.2 test payloads on the work printer; open: the checklist's hardware tests (docs/release_checklist.md) |
 | 11 | G-code and log storage | Decided; to build with the end-goal install |
 | 12 | Wi-Fi chip firmware study | Low priority; a side session has started |
-| 13 | Portable version on a USB stick | **Next project** (owner 12-02): one stick for the DP200, 3DWOX 1, 1X, 2X and 7X/5X; starts after the weekly usage reset, on a Fable model |
-| 14 | Taking in a model without the hardware | Procedure written 11-29 (docs/model_intake.md); to be tested blind on a known model |
+| 13 | Run-from-USB stick (portable version) | **Next project** (owner 12-02): one stick for the DP200, 3DWOX 1, 1X, 2X and 7X/5X; starts after the weekly usage reset, on a Fable model |
+| 14 | Taking in a model without the hardware | Works: blind runs passed on the 1X and 2X; 7X/5X and 3DWOX 1 taken in (docs/model_intake.md, model_intake_results.md) |
 
 ---
 
@@ -136,36 +138,42 @@ values are copied from the stock app).
 
 ## 6. Other Sindoh models
 
-**Goal:** the same port on the 3DWOX 1X, 2X (dual extruder), 3DWOX 1
-and 30X, with one installer and one screen app for every model
-(owner 2026-11-20, TODO 38).
+**Goal:** the same port on every 3DWOX model, with one installer and
+one screen app that read the machine they are on (owner 2026-11-20,
+TODO 38). Each firmware line (RODIN_, RODUP_, the 88PA6270 models) is
+its own target.
 
-**Status (2026-11-22):**
-- **1X:** Klipper prints on the owner's 1X, started from an SD card
-  beside the stock system ([docs/1x_port_plan.md](docs/1x_port_plan.md),
-  stage 6 of 7; state in [docs/STATUS.md](docs/STATUS.md)). Not
-  installed on its eMMC yet.
-- **3DWOX 1:** a config in our layout from Fredrik Gustafsson's values
-  (`klipper/config/3dwox1/`); no printer of ours to test on (TODO 45).
-- **2X:** one is on its way to the owner; the 1X config is written as
-  the one-head case of the 2X.
-- Model facts: [sindoh: other_models.md](https://github.com/catawalks/sindoh/blob/main/docs/other_models.md).
-  The OEM firmware is decrypted for all models except the 30X (key
-  unknown).
+**Status (2026-12-05;** per printer in [docs/STATUS.md](docs/STATUS.md)**):**
+- **1X (owner's):** prints under Klipper; our system is installed on
+  its internal storage and starts cold at power-on
+  ([docs/1x_port_plan.md](docs/1x_port_plan.md),
+  [docs/1x_install_plan.md](docs/1x_install_plan.md)).
+- **2X (owner's, arrived 2026-11-27):** prints with both heads from
+  the card's fourth partition, started by hand after a stock boot
+  ([docs/2x_port_plan.md](docs/2x_port_plan.md)).
+- **7X / 5X, 3DWOX 1 (Mimaki 3DFF-222 included):** configs derived from
+  the firmware (#14), no unit of ours. The 3DWOX 1 config also carries
+  Fredrik Gustafsson's values (TODO 45).
+- **DP201 / DP203 / DP102:** model files built, untested (the DP102 is
+  identical to the DP200; the DP201 has no heated bed).
+- **30X, Myron boards, F1 ECO:** blocked, no firmware to read.
+- Model facts: the [sindoh](https://github.com/catawalks/sindoh)
+  repository (`docs/other_models.md`, `docs/model_ids.md`); what picks
+  each config: [docs/model_variants.md](docs/model_variants.md).
 
 **Decisions:**
 - 2026-11-22 (owner): the fork branch gets a model-neutral name,
-  `sindoh-upc`, after the work printer's v0.1.1 test (TODO 43).
-- 2026-11-22 (owner): the 1X's nozzle-touch points are below the print
-  surface: leveling only, never Z zero or a mesh, on the stock bed.
+  `sindoh-upc` (TODO 43).
+- 2026-11-22 (owner): the 1X's and 2X's nozzle-touch points are below
+  the print surface: leveling only, never Z zero or a mesh, on the
+  stock bed.
+- Owner: the PSU fan must run whenever a heater is on;
+  every 1X/2X config defines it.
+- A unit's own values (motor currents, Z zero, per-printer factors) are
+  read from its database at install, never copied from our printers.
 
-**Next:** finish 1X stage 6 (TODO 41), its cold start and install
-(stage 7); the 2X's second head; the 30X key.
-
-Answered 2026-11-22 (the owner's note of 11-06 about the 1X's shutdown
-screen): its power key program is described in
-[sindoh: 1x.md](https://github.com/catawalks/sindoh/blob/main/docs/1x.md),
-"Shutdown, reboot and the recovery boot".
+**Next:** the all-models stick (#13); the 2X's start at power-on; the
+owner's print tests (TODO, "Owner at a printer").
 
 ## 7. Spaghetti / failure detection
 
@@ -246,268 +254,117 @@ solved ([sindoh-kernel docs/wifi_88w8782.md](https://github.com/catawalks/sindoh
   rewrite (RTOS, 802.11 MAC, radio calibration) is a research project.
 - Nothing from the vendor binary gets published.
 
-## 13. Portable version on a USB stick (future, near v1.0)
+## 13. Run-from-USB stick (portable version) for all models
 
-**Goal (owner's idea, 2026-11-29):** offer two forms of the same
-payload, as other software does: the **installer** (our system inside
-the printer, the front USB port free, nothing sticking out to be
-knocked off: the main direction, unchanged) and a **portable** one that
-lives on a USB stick and writes nothing to the printer, so that an owner
-can try it like a Linux live system and install later.
+**Goal (owner, 2026-11-29 and 12-02):** two forms of the same payload.
+The **installer** (our system inside the printer, the front USB port
+free: the main direction) and a **portable** stick that writes nothing
+to the printer, so an owner can try it like a Linux live system and
+install later. **Next project (owner, 2026-12-02): one run-from-USB
+stick for every model with readable firmware** (DP200, 3DWOX 1, 1X, 2X,
+7X/5X). The owner wants it worked out and run by a Fable model, after
+the weekly usage reset: do not start it before then.
 
-**Status:** the 1X stick exists and ran on the owner's 1X; the 7X/5X
-start is written (not run). **Next project (owner, 2026-12-02):** one
-run-from-USB stick for every model with readable firmware. The owner
-expects the DP200 (our stick release exists, as an installer), the
-3DWOX 1 (Fredrik Gustafsson's portable release is the reference) and
-our 2X (its system already runs from a card partition with the same
-scripts) to be the easy part. **The owner wants it worked out and run by
-a Fable model, after the weekly usage reset** (the Fable credits for this
-week are used up): do not start it before then. Out of scope, no
-firmware to read: the 30X, the Myron boards, the F1 ECO (TODO, blocked
-models). What it involves, from the review of 2026-12-02: the 2X in the
-stick's start script (only `1X_r1` and `H_r1` today), a portable start
-for the DP200 and the 3DWOX 1 (both only have installers or someone
-else's stick), the per-printer settings folders, and `printer_data`
-kept apart from the system so that a new stick image or an A/B update
-does not lose the calibration (the update direction of project 11,
-applied to the stick).
+**Status:** the 1X stick exists, ran on the owner's 1X and is out as
+pre-release `1x-usb-test-1` ([docs/1x_usb_stick.md](docs/1x_usb_stick.md),
+`install/x1/usb/`). The 7X/5X start is written, not run, no image
+built (TODO 64). The DP200 stick is an installer, not a portable
+version. The 2X already runs from a card partition with the same
+scripts.
 
-**Where we stand:**
-- Our DP200 stick is an installer, not a portable version: it puts our
-  system on the NAND and removes the stock app. The work printer runs
-  from its NAND.
-- The portable route exists in Fredrik Gustafsson's
-  `klipper-sindoh` (read 2026-11-20, sindoh `docs/3dwox1.md`): a
-  Debian image file on the FAT stick, loop-mounted, nothing written to
-  the flash; stock's update hook starts his script at boot, the script
-  waits until stock has set the machine up (on his unit until Wi-Fi has
-  an address, up to 60 s: stopping the stock app earlier left the radio
-  half set up), then stops the stock app and starts ours. His start
-  script is the first thing to read when this is picked up.
-- On the 1X and 2X our system is already one folder that the start
-  scripts are pointed at (`X1_ROOT`), run by a warm takeover beside
-  stock.
-
-**What it takes:**
-1. A start from the front port at power-on on every model. Expected to
-   be the same stock update hook as on the DP200; quick to test per
-   model.
-2. Model detection at start: one stick finds out which printer it is in
-   and picks the config and firmware.
-3. Settings kept per printer on the stick (Z offset, PID, mesh, nozzle
-   offsets): a folder per printer named by its MAC address, as the
-   installer's stock backups are.
-4. Stick layout (owner, 2026-11-29): a disk image with two partitions
-   on every model, FAT for stock's hook and ext4 for our system. The
-   1X's stock kernel has no loop driver, so Fredrik's loop-mounted
-   image file cannot work there; one form for all models is simpler
-   than two.
-5. A rule for portable mode: nothing is written to the printer, checked
-   per model. Pull the stick, power cycle, and it is stock again.
-6. "Install to this printer" from the running portable system, taking
-   every config and calibration along so the change is smooth.
-
-**A tester asked about a 1X (owner, 2026-11-29).** Neither form is
-packaged for the 1X today: the owner's 1X runs our system from a
-folder (about 1 GB) started by a boot hook that was put in by hand.
-Assessment: a run-from-USB stick is the quicker and the safer thing
-to hand to someone else, because it writes nothing to their printer
-and pulling the stick and a power cycle gives stock back; an
-installer writes their eMMC with no way for us to repair it and has
-no tested uninstall. What a 1X stick needs: (1) our root as a second,
-ext4 partition on the stick (the 1X's stock kernel has ext4 and vfat
-and no loop device was seen, so an image file on FAT is out); the
-tester writes one disk image; (2) a start through stock's USB update
-hook on the FAT partition, calling the boot scripts we have with the
-root pointed at the stick; (3) no SSH key, no network settings of
-ours in it; (4) their unit's values read from their database at
-start; (5) one full test on the owner's 1X from a blank stick,
-including pulling the stick; (6) a short instruction page. Not known:
-the tester's firmware version, and whether stock's hook runs at
-power-on with the stick in on every version. **Written the same
-day:** the start file, its packer, the clean-root maker and checker,
-the image builder and the tester's README (`install/x1/usb/`,
-[docs/1x_usb_stick.md](docs/1x_usb_stick.md)); not yet run on a
-printer, no image built (TODO 72).
+**What the all-models stick still needs** (review of 2026-12-02):
+1. The 2X in the stick's start script (only `1X_r1` and `H_r1` today).
+2. A portable start for the DP200 and the 3DWOX 1. Reference: Fredrik
+   Gustafsson's `klipper-sindoh` (sindoh `docs/3dwox1.md`): stock's
+   update hook starts his script, which waits until stock has set the
+   machine up (Wi-Fi has an address, up to 60 s), then stops the stock
+   app. Read his start script first.
+3. Model detection at start: one stick finds out which printer it is
+   in and picks the config and firmware.
+4. Settings per printer on the stick (Z offset, PID, mesh, nozzle
+   offsets), in a folder named by the MAC address, and `printer_data`
+   kept apart from the system so a new image or an A/B update does not
+   lose the calibration.
+5. "Install to this printer" from the running portable system, taking
+   every config and calibration along.
 
 **Decisions (owner, 2026-11-29):**
-- Both forms run on the stock kernel. Our kernel is on the dev DP200
-  only; it needs more stability testing and a build for the 88PA6270
-  machines first, and stays out of both until then (project 1).
+- Stick layout: a disk image with two partitions on every model, FAT
+  for stock's hook and ext4 for our system (the 1X's stock kernel has
+  no loop driver, so an image file on FAT cannot work there).
+- Portable mode writes nothing to the printer, checked per model. Pull
+  the stick, power cycle, and it is stock again.
+- Both forms run on the stock kernel; our kernel stays out until it is
+  proven and built for the 88PA6270 machines (#1).
 - Pulling the stick during a print is the user's mistake and a matter
-  for the documentation. Our part: the system must survive the pull
-  (heaters off, no damage).
-- **The payload never assumes where it lives** (agreed 2026-11-29):
-  every script and config takes its root from one setting, as
-  `X1_ROOT` does on the 1X and 2X. Kept to from now on, so that the
-  portable form needs no rework later.
-- Future release work; it must not slow down the current lists.
+  for the documentation; the system must survive it (heaters off, no
+  damage).
+- **The payload never assumes where it lives:** every script and config
+  takes its root from one setting (`X1_ROOT`).
+- No SSH key and no network settings of ours in any stick image.
+- Out of scope, no firmware to read: the 30X, the Myron boards, the
+  F1 ECO (TODO, blocked models).
 
 ## 14. Taking in a model without the hardware
 
-**Question (owner, 2026-11-29):** we have no 7X and may get no survey
-for one; testing every item on every model and board revision is too
-much for one person with a few printers. With every firmware version,
-the database that all these machines share and the shared apps, can a
-machine be taken apart and taken in without having it?
+**Question (owner, 2026-11-29):** can a machine we do not have be
+taken in from its firmware alone? **Answer: yes, nearly all of it.**
 
-**Answer: most of it, yes.** The 2X showed it: a large part of its
-config was written before the printer arrived or without moving it.
+**Status (2026-12-01):** the procedure is
+[docs/model_intake.md](docs/model_intake.md) (it holds no model's
+answers); what it has produced per machine, with the blind runs and
+their scores, is [docs/model_intake_results.md](docs/model_intake_results.md);
+the tools are `tools/x1_cmd_probe.py` and `tools/intake/`. The three
+machines we own (1X, 2X: 88PA6270; DP200: 88PA6170) run through the
+readers and the probe and what comes out agrees with their configs.
+Blind runs passed on the 1X (three) and the 2X (two). **Taken in
+without hardware: the 7X and 5X** (two agreeing runs; config draft
+`klipper/config/x7/`, [docs/7x_port_plan.md](docs/7x_port_plan.md)) and
+**the 3DWOX 1** (two runs, scored against a real unit's values). Every
+ID and board with what picks its config: [docs/model_variants.md](docs/model_variants.md).
 
-From the firmware alone:
-- The two motion-core programs' start-up, run in the emulator on the
-  PC: PWM periods, ADC set-up, GPIO directions and start levels. Not
-  the pins per motor or anything a command does: the emulator runs no
-  commands yet. (An earlier version of this entry claimed the pins
-  came from the emulator. They did not: the 1X's came from the
-  machine, and the 2X's were taken over because its start-up matched
-  the 1X's write for write.)
-- The database: lengths, speeds, temperatures, positions, limits.
-- The motion program read as code: homing, stations, leveling, tool
-  change, load and unload sequences (sindoh `docs/2x_stock_routines.md`).
-- The apps and scripts: model IDs, board checks, the update hook, the
-  storage layout.
+**What comes from the firmware:** pins, motors, sensors, heaters, fans
+and their rules (the command probe runs the motion-core programs in an
+emulator); homing, stations, leveling, tool change, load and unload
+sequences (the motion program read as code); model IDs, board checks,
+the update hook, the storage layout (apps and scripts).
 
-**What looked like "only the hardware shows it", and was not (owner,
-2026-11-29):**
-- *A parked head stands inside its home sensor's zone* (2X,
-  `homing_retract_dist` 25). Known from the 1X, which has the same
-  board and the same rule (`home_off_x`, `_SINDOH_HOME_AXIS`), and
-  readable in stock's homing and parking routines: the moves and the
-  signals they wait for give where each sensor trips and how wide its
-  zone is. We missed carrying it over; the printer only reminded us.
-- *Which enable line picks which head.* Recorded under stock because
-  that was quicker; the tool change routine writes those lines and
-  could have been read.
-- *Z 0.* Stock's database on the printer holds that unit's own value
-  (1.255); the paper test's 1.420 is the same point in our convention
-  (the drag point is Z 0.1). A unit's calibration is read from its own
-  database at install, not worked out by us.
-- *Board revisions.* Stock's install scripts and apps tell the boards
-  apart and take a separate path for each (the 3DWOX 1's board-select
-  pin and its TMC set-up, for one). Following those paths gives how to
-  detect each board and what each one needs from us; the installer and
-  the start script then do the same detection on the unit.
+**What comes from the unit at install, never from us:** its
+calibration (Z zero, motor current offsets, per-printer factors) is in
+its own database, which nothing of ours writes. The intake produces a
+lookup (table, column, row, conversion) and our system reads the values
+on the machine (TODO 61).
 
-**What is left for a real machine:**
-- **Our own code on that board.** Our firmware replaces stock's motion
-  programs (the six-engine build for the 2X is ours), and Klipper's
-  homing, timing and heater control are not stock's. This is what a
-  first run tests: our software, not Sindoh's hardware.
-- **Our reading mistakes** and what we failed to carry over from a
-  sibling model (see above): a checklist per model family in the
-  extraction, so that every rule known for a board is applied to every
-  model on that board.
-- **What no code describes:** noise, wear, missing screws, the click
-  size of a leveling wheel, a fault on one unit.
-- **Tuning that Klipper does its own way:** PID values, input shaping.
-  Run by the owner at bring-up.
+**What is left for a real machine:** our own code on that board (our
+firmware and Klipper's homing, timing and heater control are not
+stock's); our reading mistakes; what no code describes (noise, wear, a
+fault on one unit); Klipper's own tuning (PID, input shaping).
 
-**Proposal (owner 2026-11-29: keep it here and update it as we talk;
-not decided):** shift the hardware work from exploring to confirming,
-and from the owner's bench to the owner of that model.
-1. **One repeatable extraction** per firmware: a tool that produces the
-   pin table, the database values, the decoded homing, parking and
-   station moves (with each sensor's trip point and zone) and a draft
-   config for a model, plus the board paths stock takes for it, so
-   that taking in the 7X is running it on the 7X's firmware. Today
-   these steps are done by hand per model.
-2. **Three marks per model**, shown in the docs and by the installer:
-   *derived* (from firmware only), *surveyed* (the read-only survey
-   stick confirmed board, IDs and values on a real unit), *proven* (an
-   owner ran the bring-up).
-3. **A guided bring-up for the model's owner:** a fixed sequence on the
-   screen, one thing at a time (each fan, each heater a few degrees,
-   each motor a few millimeters with "which way did it move?", each
-   sensor by hand), that writes a report to send back. That replaces
-   open-ended testing here with about half an hour there.
-4. **A recorder in the survey** for volunteers: run a stock load, unload
-   or tool change while it logs the pins, as was done on the 2X.
+**Decisions and rules (owner, 2026-11-29 to 12-03):**
+- Three marks per model, shown in the docs: *derived* (firmware only),
+  *surveyed* (the read-only survey stick confirmed a real unit),
+  *proven* (an owner ran the bring-up).
+- A model counts as taken in after two independent runs that agree on
+  every must-item of the procedure's coverage list.
+- A blind session gets no answers: nothing from the results page, that
+  model's pages or configs.
+- Results never go into the procedure page.
+- A model's macros are built from that model's own intake and stock
+  routines, not copied from a sibling.
+- Stock's `run.sh` / `update.sh` write SoC fuses when the CPU count is
+  not four: never start stock under another count (TODO 63).
 
-**The procedure (owner 2026-11-29):** written out step by step in
-[docs/model_intake.md](docs/model_intake.md), so that a new session
-can take a model in as a side project with no guessing: every value
-names where in stock's files it was read. Not yet tried as written.
+**Proposed, not decided:** a guided bring-up on the screen for the
+model's owner (each fan, heater, motor and sensor one at a time, with a
+report to send back), and a recorder in the survey stick that logs the
+pins during a stock load, unload or tool change.
 
-**The database (owner 2026-11-29):** the update package has no
-`karas.db`, and none is needed. The database is on every printer and
-nothing of ours ever writes it or its partition, so it is there under
-stock and under our system. The intake therefore produces a
-**lookup** (which table, column and row holds each value we need, and
-its conversion), and our system reads the values on the machine. We
-hold four databases from three models (two DP200, 1X, 2X; 16 engine
-tables with 290 columns are in all four) to build and test the lookup
-with. Not built yet beyond the 1X's motor currents
-(`install/x1/x1_machine_cfg.sh`).
+**Next:** the 7X stick image and a tester (TODO 64); tool points TODO
+59, 61, 69. The 7X as a machine (floor-standing, 370 x 390 x 450 mm,
+two nozzles, a 10.1 inch landscape screen): the port plan has the
+owner's hardware facts; the 2024 auction listing they came from is
+linked in the archive below.
 
-**First blind run (1X, 2026-11-29):** a fresh session with the 2019
-package only. Right, to the digit, where the motion program holds the
-answer: steps per mm, X home and limits, the parked head in its
-sensor's zone, driver set-up, model IDs, storage, boot chain, guards,
-and a database lookup of 338 table and column pairs. It also found
-two things we did not have: where stock creates the database defaults
-(the motion program, `--run-initialize-db`), and that stock's
-`run.sh` and `update.sh` write the SoC's fuses when the processor
-count is not four. **Missing: every motor, sensor, heater and fan
-pin, and all speeds.** Those are in the two core programs' commands,
-and we can only run their start-up. The 1X's and 2X's pins came from
-the machines and from the 2X's core programs matching the 1X's; the
-7X's core programs are different ones (checked by checksum), so a 7X
-intake today gives everything but the pins. The table and the
-corrections are in the procedure.
-
-**Command probe, first version (2026-11-29):** `tools/x1_cmd_probe.py`
-sends commands to the FM program in the emulator as the motion
-program does. On the 1X it gives the enable table and which stepper
-block each motor drives, the PWM channel of each heater and fan and
-the ADC input of each heater, the input each homing command watches
-and the input behind each status bit, and every point agrees with our
-config. The 2X's programs give the same agreement with the 2X's
-config (both heads, shared engines and their enable lines, heaters,
-fans, switches), plus four lines our config does not have (TODO 66).
-Motor currents, latch, lamp and beeper match too, and the probe's
-homing speeds are within 2.1 % of the ones measured on the 1X. It
-also showed a fan stock runs that neither config drives (TODO 66).
-A coverage table for the 1X config (results page) shows what can
-now come from firmware alone: everything but the filament motion
-pick-ups' inputs and the second bed sensor input.
-
-**State on 2026-11-30:** the three machines we own run through the
-readers and the probe, both chip families (1X and 2X: 88PA6270;
-DP200: 88PA6170), and what comes out agrees with their configs: pins,
-motors, sensors, heaters, fans and fan rules, motor currents, the
-shared memory map, and the filament sequences with their stages,
-limits and error numbers (results page). The filament sensor lines,
-which were the last "needs a machine" item for the 1X, come out of
-the FM program.
-
-**Order from here (owner 2026-11-30):** the third blind run on the 1X
-(TODO 64; the first run by another model than the one that wrote the
-page and the tools), then a blind run on the 2X, then the first model
-we do not own (the 7X's package is on the PC). The 30X stays out: its
-firmware key is unknown. Before that: the procedure's coverage list
-(owner 2026-11-30: how to know an intake is complete without the
-machine) and two agreeing blind runs per model.
-
-**7X and 5X taken in (2026-11-30):** two independent runs, every
-must-item of the coverage list agreed; results page, "The 7X and the
-5X". Mark: derived. The 5X is the 7X's firmware with a smaller print
-area (20-370 x 20-370 x 352.5 mm). Port plan
-[docs/7x_port_plan.md](docs/7x_port_plan.md); config draft
-`klipper/config/x7/` (7X and 5X files pass Klipper's batch mode,
-2026-11-30) and its firmware in the fork (engine layout option, ADC
-inputs 8 to 15), the landscape screen layout, and the run-from-USB
-stick's scripts (look-only first). Next: the stick image, a tester.
-
-**7X, what is known without the firmware** (owner 2026-11-30; an
-auction listing from 2024, https://psauction.com/item/view/1130776/3d-printer-sindoh-3dwox-7x,
-18 photos, specifications from the seller): a floor-standing
-machine on wheels, 864 x 810 x 1690 mm, about 170 kg; build volume
-370 x 390 x 450 mm; two independent nozzles (0.4 mm); 1.75 mm
-filament, cartridges and open material; flexible metal heated bed;
-fully automatic leveling ("active leveling"); four HEPA filters;
-USB 3.0 device and 2.0 host, Gigabit Ethernet, Wi-Fi; **a 10.1 inch
-color touch screen in landscape** (ours are portrait and much
-smaller): the screen app has a landscape layout for it (2026-11-30).
- Open tool points: TODO 59, 61, 69.
+How the answer was reached (the first blind run's misses, the probe's
+first version, the state on 2026-11-30) is in
+[docs/history/PROJECTS_archive_2026-12-05.md](docs/history/PROJECTS_archive_2026-12-05.md).

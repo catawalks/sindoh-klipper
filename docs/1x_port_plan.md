@@ -1,6 +1,12 @@
 # Klipper on the Sindoh 3DWOX 1X: port plan
 
-**Status (2026-11-22): stages 1 to 5 done, stage 6 (a real config and
+**Status (2026-12-05): all stages done on the owner's 1X; it prints,
+and since 2026-11-27 our system is installed and starts cold at
+power-on ([1x_install_plan.md](1x_install_plan.md)). The current
+state is in [STATUS.md](STATUS.md), "1X"; the rest of this page is the
+record of each stage.**
+
+**Status when written (2026-11-22): stages 1 to 5 done, stage 6 (a real config and
 a first print) nearly done; stage 7 (cold start, install) not begun.
 Klipper homes, heats, loads, levels and prints on the 1X, started from
 the SD card beside Sindoh's system.** The state in short is in

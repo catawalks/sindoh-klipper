@@ -5,6 +5,37 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-05
+
+- **Wi-Fi check after the owner's network changes:** 1X and 2X at
+  -35 and -18 dBm (the 2X was at -71), 72 Mb/s, 0 of 600 pings lost,
+  no disconnect in 30 h, cameras at their full 15 fps. The dev DP200
+  (our kernel), on the same access point and channel at -35 dBm, is
+  still dropped about every 91 s (reason code 6, sometimes 34; 31 of
+  600 pings lost). TODO 26 rewritten: no longer put down to the
+  network alone.
+- **1X and 2X web side restarted** on the `x1_web.sh` of 12-04. On the
+  2X it needs `X1_ROOT=/tmp/k2x/root` (a start without it refused).
+- **Documents trimmed:** `TODO.md` 944 -> about 320 lines (open items
+  only), `PROJECTS.md` 513 -> 370 (sections 6, 13 and 14 cut to status,
+  decisions and next), `STATUS.md` rewritten as one current page; the
+  three as they stood are in `docs/history/*_archive_2026-12-05.md`.
+  Status lines of the 1X and 2X plan pages brought up to date.
+- **Removed from TODO as done** (the results are in the archive): the
+  screen STOP hold (9, work printer 11-25); load and unload leaving the
+  nozzle off (on all three printers 11-30); the 1X cold start and the
+  install on its internal storage (57, 58; 11-27); 1X reboot, shutdown
+  and POWER page (54, 55; 11-27); 1X X direction (Benchy 11-23); the 2X
+  print macros calling the exhaust rule (68c; 12-02); the 2X Y factor
+  read at start (64; 11-30); payload firmware behind the fork (28d;
+  `ea217a89` carries the pin).
+- **PC folders regrouped** (`D:\DP200\backup`, local only; nothing
+  deleted): card images into `sd_card_backups\` (`spare_sd_20261021`,
+  `prime_sd_20261120`, `2x_sd_20261128`), stick copies into
+  `usb_stick_backups\usb_stick_<date>`, the ten blind-run folders into
+  `intake_runs\`, the two datasheets into `datasheets\`. One naming
+  rule for backups, `<what>_<YYYYMMDD>`, and a `README.md` index there.
+
 ## 2026-12-04
 
 - **1X and 2X `x1_web.sh` brought to the repo's version** (they ran a

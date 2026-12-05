@@ -889,7 +889,8 @@ Run it blind on a model whose answers we have, and compare. The runs
 so far and their results: [model_intake_results.md](model_intake_results.md).
 
 1. **Start a fresh session** with this page and the model's update
-   package only. Its brief (the first run's is the pattern, local:
+   package only. (The runs' working folders, `intake_*`, are local on
+   the dev PC under `D:\DP200\backup\intake_runs\`.) Its brief (the first run's is the pattern, local:
    `intake_test_1x/BRIEF.md`; the newest, for the third run:
    `intake_test_1x_v3/BRIEF.md`) lists what is open and what is off
    limits: that model's and its nearest siblings' pages, plans,

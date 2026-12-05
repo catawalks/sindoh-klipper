@@ -827,7 +827,7 @@ effort note and the parser code list (step 15), left for the next run.
 ### Run 2: the 1X again, 2026-11-29, after the corrections
 
 A fresh session, the same package, one sitting. Output (local):
-`D:\DP200\backup\intake_test_1x_v2\`. Everything it read for the
+`D:\DP200\backup\intake_runs\intake_test_1x_v2\`. Everything it read for the
 probe (layout, block offsets, checksum, command numbers, fields)
 equals the probe's defaults.
 
@@ -994,7 +994,7 @@ what we have.
 ### Run 1: the 1X, 2026-11-29
 
 A fresh session, the package `ROD1X_190917_1` only, one sitting.
-Output (local): `D:\DP200\backup\intake_test_1x\` (sheet, routines,
+Output (local): `D:\DP200\backup\intake_runs\intake_test_1x\` (sheet, routines,
 lookup, draft config, Unknown list, feedback on every step, and the
 readers it wrote in `scripts/`).
 
