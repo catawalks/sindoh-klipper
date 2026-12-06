@@ -147,21 +147,53 @@ the DP200 to a radio it cannot use. Our `mwifiex` reports two bands
 saved networks are limited to the 2.4 GHz channels. This also explains
 the 2.4/5 GHz flapping seen before that limit (2026-11-14).
 
-Why the 1X and 2X are not steered (read on both, 2026-12-06): the same
-module (USB 1286:2040) under Sindoh's driver lists twelve channels, all
-2.4 GHz (`iwlist mlan0 freq`), and their wpa_supplicant is v2.5 on the
-`wext` interface, built without WNM (no such strings in the binary), so
-it cannot answer or announce BSS transition. Ours is v2.10 on
-`nl80211`, with a driver that lists both bands. Which of the two
-differences the access point acts on is not measured (it needs a frame
-capture); since `disable_btm=1` changed nothing, the band list is the
-likelier one. Not explained: the 2X was seen on the 5 GHz network on
-12-05 although its driver lists no 5 GHz channel today.
+The request, decoded from a wpa_supplicant debug log (2026-12-06):
+request mode 0x03 (preferred list, abridged), no disassociation timer,
+one candidate on **channel 40 (5 GHz)** whose address is the sibling of
+the 2.4 GHz radio the DP200 is on. wpa_supplicant scans channel 40 for
+it, hears nothing, answers "accept" naming its current radio, and
+stays. The access point sends the same request again (same dialog
+token) and disconnects after the third. So this is band steering to
+5 GHz, enforced by a kick.
 
-- `disable_btm=1` (wpa_supplicant) does not help: the station then
-  ignores the requests (no scans), the access point still sends them
-  and still disconnects at 90 s.
+The 1X and 2X are on the same network name and the same radio (checked
+by hash on all three, 2026-12-06) and are not steered. Under Sindoh's
+driver the same module (USB 1286:2040) lists twelve channels, all
+2.4 GHz (`iwlist mlan0 freq`), and their wpa_supplicant is v2.5 on
+`wext`, built without WNM. Not explained: the 2X was seen on the 5 GHz
+network on 12-05 although its driver lists no 5 GHz channel today.
+
+**Nothing changed on the DP200's side stops it** (tests of 2026-12-06,
+`mwifiex.ko` reloaded at run time, 4-5 minutes each, three kicks every
+time):
+
+| Change | Result |
+|---|---|
+| `disable_btm=1` in wpa_supplicant (12-05) | Requests still sent, kick at 90 s |
+| Driver reports 2.4 GHz only (`iw phy`: one band) | Kick every 92 s |
+| Driver no longer copies the access point's Extended Capabilities element into its own association request (mainline `mwifiex_cmd_append_11n_tlv` does that, so the station claims every capability the access point has, BSS transition included) | Kick every 92 s |
+| Both driver changes and `disable_btm=1` | Requests still sent, kick every 92 s; unchanged over a 23-minute run (15 kicks, 12 of 1080 pings lost) |
+
+So the access point does not decide this from what the DP200 announces
+now. The remaining explanation is that it remembers this station as a
+5 GHz one: it joined on 5 GHz before the 2.4 GHz limit (2026-11-14),
+and with the unchanged driver every steering request made it probe
+channel 40 again. That is not proven; it needs the access point to
+forget the station (or a station address it has never seen) with the
+2.4 GHz-only driver loaded.
+
+The two driver changes are still right for a module without a 5 GHz
+antenna (no 5 GHz probes, no false capability claims) but are not in a
+kernel build: the test modules are the installed `mwifiex.ko`
+(md5 `93185bb0...`) with one instruction changed each, on the PC in
+`D:\DP200\kernel\out\wband\` (`mwifiex_24only.ko`,
+`mwifiex_noextcap.ko`, `mwifiex_24_noextcap.ko`) and on the printer in
+`/root/wband/` with the reload script (`test.sh`: loads a test module,
+falls back to the installed one). The installed module is unchanged.
+As source: mask `BAND_A` out of `fw_bands` for the 8782 in
+`mwifiex_ret_get_hw_spec`, and drop the `bcn_ext_cap` copy in
+`mwifiex_cmd_append_11n_tlv`.
+
 - The 0x23f error and the periodic scans are consequences, not causes.
 - Ways out: band steering / BSS transition off for that network at the
-  access point, or our driver not reporting the 5 GHz band on this
-  module (TODO 26).
+  access point (TODO 26).

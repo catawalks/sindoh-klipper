@@ -5,6 +5,18 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-06
+
+- **DP200 Wi-Fi drops, driver side tested:** the steering request
+  decoded (target: the access point's 5 GHz radio, channel 40; kick
+  after the third). Three test builds of `mwifiex.ko` reloaded at run
+  time (2.4 GHz only; no copy of the access point's Extended
+  Capabilities; both), with and without `disable_btm=1`: the access
+  point steers and kicks all the same. The 1X and 2X are on the same
+  network name and radio and are left alone. Installed module
+  unchanged; no kernel image built, nothing written to mtd0.
+  `docs/wifi.md`, TODO 26.
+
 ## 2026-12-05
 
 - **Wi-Fi check after the owner's network changes:** 1X and 2X at

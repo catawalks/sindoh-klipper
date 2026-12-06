@@ -277,19 +277,18 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 ### Wi-Fi and network
 
 - 26. **Dev DP200 (our kernel): the access point steers it off every
-  91 s.** Cause found 2026-12-05 ([docs/wifi.md](docs/wifi.md), "The
-  91 s drops"): the access point sends a BSS transition request
-  (802.11v) every 30 s naming a target the DP200 cannot see (its 5 GHz
-  radio, most likely; our driver reports both bands, the module has no
-  5 GHz antenna) and disconnects it after the third. The 1X and 2X on
-  Sindoh's driver are not steered. Two ways out, either is enough:
-  (a) owner: band steering / BSS transition off for that network on
-  the UniFi side, then check the drops are gone; (b) ours, so that
-  users' networks cannot do this: stop reporting the 5 GHz band for
-  the 8782 in our kernel's `mwifiex` (a new kernel image: build,
-  RAM-boot, then mtd0 with the owner's OK). `disable_btm=1` in
-  wpa_supplicant does not help (tried: the scans stop, the access
-  point still disconnects).
+  91 s.** ([docs/wifi.md](docs/wifi.md), "The 91 s drops".) The access
+  point asks it every 30 s to move to its 5 GHz radio (channel 40) and
+  kicks it after the third request. The 1X and 2X, on the same network
+  and radio, are not steered. Tried on our side 2026-12-06, none stops
+  it: driver reporting 2.4 GHz only, driver not copying the access
+  point's capabilities into its join request, `disable_btm=1`, and all
+  three together. Likely the access point remembers the DP200 as a
+  5 GHz station (not proven). Next, owner: band steering / BSS
+  transition off for that network on the UniFi side, or make UniFi
+  forget the DP200, then re-measure with the 2.4 GHz-only test module
+  loaded (`/root/wband/` on the printer). If that proves the driver
+  change, it goes into the next kernel build (kernel session).
 - 26b. **Watchdog never returns to the preferred network:**
   `dp200_wifi.watchdog` reads cached scan results, which soon hold only
   the current access point. A fresh scan makes wpa_supplicant switch
