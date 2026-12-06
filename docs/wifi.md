@@ -157,11 +157,13 @@ token) and disconnects after the third. So this is band steering to
 5 GHz, enforced by a kick.
 
 The 1X and 2X are on the same network name and the same radio (checked
-by hash on all three, 2026-12-06) and are not steered. Under Sindoh's
-driver the same module (USB 1286:2040) lists twelve channels, all
-2.4 GHz (`iwlist mlan0 freq`), and their wpa_supplicant is v2.5 on
-`wext`, built without WNM. Not explained: the 2X was seen on the 5 GHz
-network on 12-05 although its driver lists no 5 GHz channel today.
+by hash on all three, 2026-12-06) and are not steered. Sindoh's driver
+is **dual-band too**: `iwpriv mlan0 bandcfg` reads 31 (B, G, A and both
+11n bands) on both, and their scans list 5 GHz networks, weakly
+(-72 to -83 dBm, against -18 and -35 dBm on 2.4 GHz), which is how the
+2X could be on the 5 GHz network on 12-05. (An earlier reading here,
+"2.4 GHz only" from `iwlist mlan0 freq`, was wrong: that list is cut
+short.) Their wpa_supplicant is v2.5 on `wext`, built without WNM.
 
 **Nothing changed on the DP200's side stops it** (tests of 2026-12-06,
 `mwifiex.ko` reloaded at run time, 4-5 minutes each, three kicks every
@@ -185,24 +187,22 @@ counted, real address restored by the script, `/root/wband/mactest.sh`):
 | Never seen | 2.4 GHz only, no capability copy (two runs) | 0 |
 | Never seen | installed, unchanged (two bands) | 0 |
 | Never seen, after 90 s of trying 5 GHz channels only (it never joined there) | installed, unchanged | 0 |
+| Never seen, 30-minute run | installed, unchanged | 0 in 1800 s |
 
 (Each temporary-address run had one disconnect 30-45 s after the join,
 reason 6 or 7, then stayed connected.) Only band steering is on at this
 access point; BSS transition is off (owner, 2026-12-06). The access
-point holds a record of the DP200's real address as a 5 GHz station,
-most likely from its joins on 5 GHz before the 2.4 GHz limit
-(2026-11-14), and has kept it for three weeks. How a station gets that
-record could not be reproduced: the 8782 did not join 5 GHz in the test.
-Nothing on the printer can clear the record: the access point has to
-forget that station (UniFi: remove the client), or the steering has to
-be off.
+point treats the DP200's real address differently, most likely from
+its joins on 5 GHz before the 2.4 GHz limit (2026-11-14). Removing the
+DP200 from the UniFi client list (owner, 2026-12-06) did not end it:
+steering requests and kicks went on, and within minutes of every return
+from a temporary address. So the record is not (only) the controller's
+client entry; where it is kept is not known (the access point itself,
+perhaps until it restarts). How a station gets it could not be
+reproduced: the 8782 did not join 5 GHz in the test.
 
-For users, the way to never get the record is to never appear on
-5 GHz, as the stock driver does (it lists no 5 GHz channel at all).
-
-The two driver changes are still right for a module without a 5 GHz
-antenna (no 5 GHz probes, no false capability claims) but are not in a
-kernel build: the test modules are the installed `mwifiex.ko`
+The two driver changes did not matter in any test (stock is dual-band
+as well) and are not in a kernel build: the test modules are the installed `mwifiex.ko`
 (md5 `93185bb0...`) with one instruction changed each, on the PC in
 `D:\DP200\kernel\out\wband\` (`mwifiex_24only.ko`,
 `mwifiex_noextcap.ko`, `mwifiex_24_noextcap.ko`) and on the printer in

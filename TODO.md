@@ -282,15 +282,16 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   radio and kicks it after the third request. It goes by the DP200's
   address: on a never-seen address the DP200 is not steered, with the
   installed driver or a 2.4 GHz-only one (2026-12-06); on its real
-  address no driver or wpa_supplicant change stops it. Open:
-  (a) owner: remove the DP200 from the UniFi client list (it rejoins by
-  itself, maybe on another IP), then re-measure;
-  (b) kernel session: next build makes `mwifiex` 2.4 GHz only on the
-  8782 and drops the copy of the access point's capabilities, so a
-  printer can never get such a record (source changes described in
-  docs/wifi.md; test modules in `/root/wband/` on the printer);
-  (c) untested: a "reject" answer to the request instead of
-  wpa_supplicant's "accept".
+  address no driver or wpa_supplicant change stops it. A fresh address
+  ran 30 minutes without one request. Removing the DP200 from the
+  UniFi client list (owner, 12-06) did not end it. Stock on the 1X/2X
+  is dual-band too, so a 2.4 GHz-only driver is not what protects them.
+  Open: (a) owner: restart the access point, or band steering off for
+  a test, then re-measure; (b) untested: a "reject" answer to the
+  request instead of wpa_supplicant's "accept" (needs a patched
+  wpa_supplicant); (c) what makes the access point single out a
+  station is not known, so a release cannot yet rule this out for
+  users.
 - 26b. **Watchdog never returns to the preferred network:**
   `dp200_wifi.watchdog` reads cached scan results, which soon hold only
   the current access point. A fresh scan makes wpa_supplicant switch

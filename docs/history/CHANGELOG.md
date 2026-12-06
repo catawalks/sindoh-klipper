@@ -21,6 +21,12 @@ files in this folder; `git log` has the rest.
   the 2.4 GHz-only module (twice) and with the installed one (twice);
   back on its real address it is steered again. Real address restored
   after each run.
+- **Corrections and follow-up, same evening:** Sindoh's driver on the
+  1X and 2X is dual-band (`bandcfg` 31, 5 GHz networks in its scans at
+  -72 to -83 dBm); the "2.4 GHz only" reading was wrong. A 30-minute
+  run on a fresh address with the installed module: no steering
+  request. The owner removed the DP200 from the UniFi client list: the
+  steering of its real address went on.
 
 ## 2026-12-05
 
