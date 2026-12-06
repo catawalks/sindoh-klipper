@@ -147,6 +147,17 @@ the DP200 to a radio it cannot use. Our `mwifiex` reports two bands
 saved networks are limited to the 2.4 GHz channels. This also explains
 the 2.4/5 GHz flapping seen before that limit (2026-11-14).
 
+Why the 1X and 2X are not steered (read on both, 2026-12-06): the same
+module (USB 1286:2040) under Sindoh's driver lists twelve channels, all
+2.4 GHz (`iwlist mlan0 freq`), and their wpa_supplicant is v2.5 on the
+`wext` interface, built without WNM (no such strings in the binary), so
+it cannot answer or announce BSS transition. Ours is v2.10 on
+`nl80211`, with a driver that lists both bands. Which of the two
+differences the access point acts on is not measured (it needs a frame
+capture); since `disable_btm=1` changed nothing, the band list is the
+likelier one. Not explained: the 2X was seen on the 5 GHz network on
+12-05 although its driver lists no 5 GHz channel today.
+
 - `disable_btm=1` (wpa_supplicant) does not help: the station then
   ignores the requests (no scans), the access point still sends them
   and still disconnects at 90 s.
