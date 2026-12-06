@@ -16,6 +16,11 @@ files in this folder; `git log` has the rest.
   network alone.
   The 2X's earlier -71 dBm was the 5 GHz network (owner): it is on
   2.4 GHz now.
+- **Cause of the DP200's 91 s Wi-Fi drops found:** the access point
+  sends a BSS transition request every 30 s for a target the DP200
+  cannot use and disconnects it after the third (docs/wifi.md, "The
+  91 s drops"). Power save and the 0x23f command error are not the
+  cause; `disable_btm=1` does not stop it. Not fixed yet (TODO 26).
 - **1X and 2X web side restarted** on the `x1_web.sh` of 12-04. On the
   2X it needs `X1_ROOT=/tmp/k2x/root` (a start without it refused).
 - **Documents trimmed:** `TODO.md` 944 -> about 320 lines (open items

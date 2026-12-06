@@ -125,3 +125,32 @@ dev printer, then running the stock kernel with the stick install. `/etc/dp200/w
 all night) with power save still on, and a steady ping does not stop
 them. Power save stays on (stock runs that way); the cause is open
 (TODO 26).
+
+## The 91 s drops on our kernel: access point steering (found 2026-12-05)
+
+The dev DP200 on our kernel was disconnected every 91-95 s by one
+(UniFi) access point, with power save off or on; the 1X and 2X on
+Sindoh's kernel and driver, on the same access point and channel, were
+not. What happens, read from wpa_supplicant's event stream (a monitor
+on its control socket at debug level) and the kernel log:
+
+| Time after association | Event |
+|---|---|
+| +30 s | The access point sends a WNM action frame: a BSS Transition Management request, "preferred list available", one candidate. wpa_supplicant scans (2.9 s, all 2.4 GHz channels), finds no such candidate and stays. |
+| +60 s | The same request, the same scan. Near its end the kernel logs `CMD_RESP: cmd 0x23f error, result=0x2` (a channel query the 8782 firmware does not know; harmless). |
+| +91 s | The access point disconnects: reason 34 (low ack) or a deauthentication the station sees as reason 6. "Have pending ack frames!" in the kernel log. Reconnect within 0.1 to 8 s. |
+
+The candidate is not in any 2.4 GHz scan: the access point is steering
+the DP200 to a radio it cannot use. Our `mwifiex` reports two bands
+(`iw phy` lists Band 1 and Band 2), so the access point takes it for a
+5 GHz-capable client; the module has no usable 5 GHz antenna, and our
+saved networks are limited to the 2.4 GHz channels. This also explains
+the 2.4/5 GHz flapping seen before that limit (2026-11-14).
+
+- `disable_btm=1` (wpa_supplicant) does not help: the station then
+  ignores the requests (no scans), the access point still sends them
+  and still disconnects at 90 s.
+- The 0x23f error and the periodic scans are consequences, not causes.
+- Ways out: band steering / BSS transition off for that network at the
+  access point, or our driver not reporting the 5 GHz band on this
+  module (TODO 26).

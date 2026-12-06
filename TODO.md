@@ -276,22 +276,20 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### Wi-Fi and network
 
-- 26. **Dev DP200 (our kernel) is dropped by the access point about
-  every 91 s; the 1X and 2X are not.** Measured 2026-12-05 after the
-  owner's network changes: all three on the same access point and
-  channel, all at -18 to -35 dBm; the 1X and 2X (Sindoh's kernel and
-  driver) lost 0 of 600 pings and logged no disconnect in 30 h; the
-  DP200 lost 1-2 pings every ~91 s and logs "disconnected, reason
-  code 6" (sometimes 34) each time. So it is not the network alone.
-  **Power save is ruled out both ways** (off: drops every 91-95 s; on
-  since 2026-11-17: held 2 h, then the same drops; docs/wifi.md).
-  Lead from the kernel log, the same on every cycle: associated and
-  keyed, about 60 s later `CMD_RESP: cmd 0x23f error, result=0x2`,
-  about 30 s after that "Have pending ack frames" and the disconnect.
-  Next: check the 11-14 to 11-18 trace for that command error, then
-  find what `mwifiex` command 0x23f is and what sends it 60 s after
-  each association. Facts: [docs/wifi.md](docs/wifi.md), sindoh-kernel
-  `docs/wifi_88w8782.md`.
+- 26. **Dev DP200 (our kernel): the access point steers it off every
+  91 s.** Cause found 2026-12-05 ([docs/wifi.md](docs/wifi.md), "The
+  91 s drops"): the access point sends a BSS transition request
+  (802.11v) every 30 s naming a target the DP200 cannot see (its 5 GHz
+  radio, most likely; our driver reports both bands, the module has no
+  5 GHz antenna) and disconnects it after the third. The 1X and 2X on
+  Sindoh's driver are not steered. Two ways out, either is enough:
+  (a) owner: band steering / BSS transition off for that network on
+  the UniFi side, then check the drops are gone; (b) ours, so that
+  users' networks cannot do this: stop reporting the 5 GHz band for
+  the 8782 in our kernel's `mwifiex` (a new kernel image: build,
+  RAM-boot, then mtd0 with the owner's OK). `disable_btm=1` in
+  wpa_supplicant does not help (tried: the scans stop, the access
+  point still disconnects).
 - 26b. **Watchdog never returns to the preferred network:**
   `dp200_wifi.watchdog` reads cached scan results, which soon hold only
   the current access point. A fresh scan makes wpa_supplicant switch
