@@ -175,12 +175,30 @@ time):
 | Both driver changes and `disable_btm=1` | Requests still sent, kick every 92 s; unchanged over a 23-minute run (15 kicks, 12 of 1080 pings lost) |
 
 So the access point does not decide this from what the DP200 announces
-now. The remaining explanation is that it remembers this station as a
-5 GHz one: it joined on 5 GHz before the 2.4 GHz limit (2026-11-14),
-and with the unchanged driver every steering request made it probe
-channel 40 again. That is not proven; it needs the access point to
-forget the station (or a station address it has never seen) with the
-2.4 GHz-only driver loaded.
+now. **It goes by the station's address** (tests of the same evening:
+`mlan0` on a temporary random address for 400 s, wpa_supplicant events
+counted, real address restored by the script, `/root/wband/mactest.sh`):
+
+| Address | Driver | Steering requests in 400 s |
+|---|---|---|
+| DP200's real one | any of the above | one every 30 s, kick every 92 s |
+| Never seen | 2.4 GHz only, no capability copy (two runs) | 0 |
+| Never seen | installed, unchanged (two bands) | 0 |
+| Never seen, after 90 s of trying 5 GHz channels only (it never joined there) | installed, unchanged | 0 |
+
+(Each temporary-address run had one disconnect 30-45 s after the join,
+reason 6 or 7, then stayed connected.) Only band steering is on at this
+access point; BSS transition is off (owner, 2026-12-06). The access
+point holds a record of the DP200's real address as a 5 GHz station,
+most likely from its joins on 5 GHz before the 2.4 GHz limit
+(2026-11-14), and has kept it for three weeks. How a station gets that
+record could not be reproduced: the 8782 did not join 5 GHz in the test.
+Nothing on the printer can clear the record: the access point has to
+forget that station (UniFi: remove the client), or the steering has to
+be off.
+
+For users, the way to never get the record is to never appear on
+5 GHz, as the stock driver does (it lists no 5 GHz channel at all).
 
 The two driver changes are still right for a module without a 5 GHz
 antenna (no 5 GHz probes, no false capability claims) but are not in a
@@ -195,5 +213,7 @@ As source: mask `BAND_A` out of `fw_bands` for the 8782 in
 `mwifiex_cmd_append_11n_tlv`.
 
 - The 0x23f error and the periodic scans are consequences, not causes.
-- Ways out: band steering / BSS transition off for that network at the
-  access point (TODO 26).
+- Open: wpa_supplicant answers the request with "accept" although it
+  stays; whether a "reject" would stop the kick is not tested.
+- Ways out for a station that has the record: the access point forgets
+  it, or band steering off for that network (TODO 26).

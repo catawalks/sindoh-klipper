@@ -278,17 +278,19 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 - 26. **Dev DP200 (our kernel): the access point steers it off every
   91 s.** ([docs/wifi.md](docs/wifi.md), "The 91 s drops".) The access
-  point asks it every 30 s to move to its 5 GHz radio (channel 40) and
-  kicks it after the third request. The 1X and 2X, on the same network
-  and radio, are not steered. Tried on our side 2026-12-06, none stops
-  it: driver reporting 2.4 GHz only, driver not copying the access
-  point's capabilities into its join request, `disable_btm=1`, and all
-  three together. Likely the access point remembers the DP200 as a
-  5 GHz station (not proven). Next, owner: band steering / BSS
-  transition off for that network on the UniFi side, or make UniFi
-  forget the DP200, then re-measure with the 2.4 GHz-only test module
-  loaded (`/root/wband/` on the printer). If that proves the driver
-  change, it goes into the next kernel build (kernel session).
+  point (band steering on) asks it every 30 s to move to its 5 GHz
+  radio and kicks it after the third request. It goes by the DP200's
+  address: on a never-seen address the DP200 is not steered, with the
+  installed driver or a 2.4 GHz-only one (2026-12-06); on its real
+  address no driver or wpa_supplicant change stops it. Open:
+  (a) owner: remove the DP200 from the UniFi client list (it rejoins by
+  itself, maybe on another IP), then re-measure;
+  (b) kernel session: next build makes `mwifiex` 2.4 GHz only on the
+  8782 and drops the copy of the access point's capabilities, so a
+  printer can never get such a record (source changes described in
+  docs/wifi.md; test modules in `/root/wband/` on the printer);
+  (c) untested: a "reject" answer to the request instead of
+  wpa_supplicant's "accept".
 - 26b. **Watchdog never returns to the preferred network:**
   `dp200_wifi.watchdog` reads cached scan results, which soon hold only
   the current access point. A fresh scan makes wpa_supplicant switch

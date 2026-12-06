@@ -16,6 +16,11 @@ files in this folder; `git log` has the rest.
   network name and radio and are left alone. Installed module
   unchanged; no kernel image built, nothing written to mtd0.
   `docs/wifi.md`, TODO 26.
+- **The steering goes by the station's address:** on a temporary,
+  never-seen address the DP200 got no steering request in 400 s, with
+  the 2.4 GHz-only module (twice) and with the installed one (twice);
+  back on its real address it is steered again. Real address restored
+  after each run.
 
 ## 2026-12-05
 
