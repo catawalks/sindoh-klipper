@@ -1,27 +1,30 @@
 #!/bin/sh
-# 3DWOX 1X, 7X and 5X: run our system from a USB stick ("portable",
-# PROJECTS #13; the 7X: docs/7x_port_plan.md).
-# NOTHING is written to the printer: no file on its eMMC is created or
-# changed. Our system lives on the stick's second partition (ext4); its
-# logs, settings and print files stay on the stick. Take the stick out and
-# switch the printer off and on: it is a stock printer again.
+# 3DWOX 1X, 2X, 7X and 5X: run our system from a USB stick ("portable",
+# PROJECTS #13; the stick: docs/usb_stick_all_models.md).
+# NOTHING is written to the printer: no file on its eMMC or NAND is created
+# or changed. Our system lives on the stick's second partition (ext4); what
+# belongs to a printer (settings, print files, logs) is on the stick's
+# fourth, in a folder named by the printer's wired MAC address. Take the
+# stick out and switch the printer off and on: it is a stock printer again.
 #
 # How it starts: Sindoh's own /app/auto_update.sh runs every
 # unmistakable*.she in the stick's model folder (1X: _update_rodin_1x,
-# 7X and 5X: _update_rodin_h, each packed with its model's key) when a
-# stick is found (at power-on with the stick in, or when it is put in). It calls
-# this script with the folder as $1 and then unmounts the stick's first
-# partition. This script only checks, starts a background job and returns.
+# 2X: _update_rodin_prime, 7X and 5X: _update_rodin_h, each packed with its
+# model's key) when a stick is found (at power-on with the stick in, or
+# when it is put in). It calls this script with the folder as $1 and then
+# unmounts the stick's first partition. This script only checks, starts a
+# background job and returns.
 #
-# The background job mounts the second partition at /tmp/x1_usb/root (a
-# RAM directory as mount point), reads this printer's own motor current
-# values from Sindoh's database (read only) into a config file ON THE
+# The background job mounts the second partition at /tmp/x1_usb/root and
+# the fourth at /tmp/x1_usb/data (RAM directories as mount points), binds
+# this printer's folder onto the system's printer_data, reads the printer's
+# own values from Sindoh's database (read only) into a config file ON THE
 # STICK, and hands over to our normal start script, x1_boot.sh, which
 # waits for Sindoh's program to finish starting and then takes over
-# (warm takeover, as on the owner's printer).
+# (warm takeover, as on the owner's printers).
 #
 # It does nothing, and says why in /tmp/x1_usb/log, when: the board is not
-# a 1X_r1 or H_r1 (7X, 5X), it already ran in this power cycle, a Sindoh update is
+# a 1X, 2X, 7X or 5X, it already ran in this power cycle, a Sindoh update is
 # unfinished, the stick has no second partition or it is not ours.
 # Packed by pack_usb.py (no key, no network setting goes into it).
 W=/tmp/x1_usb
@@ -29,13 +32,16 @@ LOG=$W/log
 mkdir -p $W
 say() { echo "[klipper_usb] $*"; echo "$(cut -d' ' -f1 /proc/uptime) $*" >> $LOG; }
 
-# the model folder and our partition's label, by board
+# the model folder, by board (2X: TOC is the NAND board, Prime_r2 the eMMC one)
 BOARD=$(cat /sys/kernel/board_name 2>/dev/null)
 case "$BOARD" in
-1X_r1) FOLDER=_update_rodin_1x; LABEL=klipper1x ;;
-H_r1)  FOLDER=_update_rodin_h; LABEL=klipper7x ;;
-*) say "not a 1X_r1 or H_r1 board ($BOARD): nothing done"; exit 0 ;;
+1X_r1) FOLDER=_update_rodin_1x ;;
+TOC|Prime_r1|Prime_r2) FOLDER=_update_rodin_prime ;;
+H_r1)  FOLDER=_update_rodin_h ;;
+*) say "not a 1X, 2X, 7X or 5X board ($BOARD): nothing done"; exit 0 ;;
 esac
+SYSLABEL=klip-6270      # partition 2, our system (ext4)
+DATALABEL=klip-data     # partition 4, the printers' folders (ext3)
 STICK=${1:-/mnt/sda1/$FOLDER}
 [ -e $W/started ] && { say "already started in this power cycle: nothing done"; exit 0; }
 for f in /updating_usb /updating_network; do
@@ -59,52 +65,58 @@ done
 FULL=
 [ "$BOARD" = H_r1 ] && [ -e "$MP/KLIPPER_FULL.txt" ] && FULL=1
 
-# First start on a stick larger than the image: partition 2 is stretched
-# to the end of the stick and its file system grown, once. Only on our own
-# partition (ext4, label klipper1x or klipper7x), with the printer's own fdisk (it has
-# the kernel read the table again), e2fsck and resize2fs, before partition
-# 2 is mounted. Anything that does not look right: the stick is left as it
-# is and runs at its size.
-# The kernel's re-read makes the printer's device manager drop the stick's
-# partition entries in /dev and not make them again (first test,
-# 2026-11-30), so this script uses its own device node for partition 2,
-# made from the numbers in /sys ($PD). A stick whose table was grown but
-# whose file system was not (that first test) is finished on the next start.
-D=${P1%1}; N=${D#/dev/}; PD=$W/part2
-node() {
-    rm -f $PD
-    mm=$(cat /sys/block/$N/${N}2/dev 2>/dev/null)
-    [ -n "$mm" ] && mknod $PD b ${mm%:*} ${mm#*:}
+# The kernel's re-read of a changed partition table makes the printer's
+# device manager drop the stick's partition entries in /dev and not make
+# them again (first test, 2026-11-30), so this script uses its own device
+# nodes, made from the numbers in /sys: $W/part2 and $W/part4.
+D=${P1%1}; N=${D#/dev/}
+node() {    # $1 = partition number
+    rm -f $W/part$1
+    mm=$(cat /sys/block/$N/${N}$1/dev 2>/dev/null)
+    [ -n "$mm" ] && mknod $W/part$1 b ${mm%:*} ${mm#*:}
 }
 le32() { dd if=$1 bs=1 skip=$2 count=4 2>/dev/null | hexdump -v -e '1/4 "%u"'; }
+# ext2/3/4 with this label? (superblock magic at 1080, volume name at 1144)
+ours() {    # $1 = device node, $2 = label (9 characters)
+    [ "$(dd if=$1 bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
+        [ "$(dd if=$1 bs=1 skip=1144 count=9 2>/dev/null)" = "$2" ]
+}
+
+# First start on a stick larger than the image: partition 4 (the last one)
+# is stretched to the end of the stick and its file system grown, once.
+# Only on our own partition (label klip-data), with the printer's own fdisk
+# (it has the kernel read the table again), e2fsck and resize2fs, before
+# the partition is mounted. Anything that does not look right: the stick is
+# left as it is and runs at its size. A stick whose table was grown but
+# whose file system was not is finished on the next start.
 grow() {
-    node || { say "grow: no partition 2 in /sys"; return; }
-    [ "$(dd if=$PD bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
-        [ "$(dd if=$PD bs=1 skip=1144 count=9 2>/dev/null)" = $LABEL ] ||
-        { say "grow: partition 2 is not our file system: not grown"; return; }
-    s=$(cat /sys/block/$N/${N}2/start 2>/dev/null); z=$(cat /sys/block/$N/${N}2/size 2>/dev/null)
+    PD=$W/part4
+    node 4 || { say "grow: no partition 4 in /sys"; return; }
+    ours $PD $DATALABEL || { say "grow: partition 4 is not our data partition: not grown"; return; }
+    s=$(cat /sys/block/$N/${N}4/start 2>/dev/null); z=$(cat /sys/block/$N/${N}4/size 2>/dev/null)
     t=$(cat /sys/block/$N/size 2>/dev/null)
     [ -n "$s" ] && [ -n "$z" ] && [ -n "$t" ] || { say "grow: sizes not readable"; return; }
     new=$(( (t - s) / 2048 * 2048 ))         # whole MB, to the end of the stick
     if [ $new -gt $((z + 204800)) ]; then    # 100 MB or more to gain: the table first
-        # the size field of partition entry 2 must hold the size the kernel shows
-        [ "$(le32 $D 474)" = "$z" ] ||
+        # the size field of partition entry 4 (446 + 3 * 16 + 12) must hold
+        # the size the kernel shows
+        [ "$(le32 $D 506)" = "$z" ] ||
             { say "grow: the partition table does not match the kernel: not grown"; return; }
         n=0                                  # Sindoh's update script unmounts partition 1 after us
         while grep -q "^${D}1 " /proc/mounts; do n=$((n+1)); [ $n -gt 30 ] && break; sleep 1; done
         grep -q "^$D" /proc/mounts && { say "grow: the stick is still mounted: not grown"; return; }
-        say "grow: partition 2 from $((z / 2048)) MB to $((new / 2048)) MB"
+        say "grow: partition 4 from $((z / 2048)) MB to $((new / 2048)) MB"
         o=$(printf '\%03o\%03o\%03o\%03o' $((new & 255)) $((new >> 8 & 255)) $((new >> 16 & 255)) $((new >> 24 & 255)))
-        printf "$o" | dd of=$D bs=1 seek=474 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
+        printf "$o" | dd of=$D bs=1 seek=506 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
         sync
         printf 'w\n' | fdisk $D >> $LOG 2>&1 # writes the same table back and has the kernel read it
         n=0
-        while [ "$(cat /sys/block/$N/${N}2/size 2>/dev/null)" != $new ]; do
+        while [ "$(cat /sys/block/$N/${N}4/size 2>/dev/null)" != $new ]; do
             n=$((n+1)); [ $n -gt 10 ] && { say "grow: the kernel did not take the new size: next start"; return; }
             sleep 1
         done
         z=$new
-        sleep 2; node || { say "grow: partition 2 gone after the re-read"; return; }
+        sleep 2; node 4 || { say "grow: partition 4 gone after the re-read"; return; }
     fi
     # the file system: blocks (superblock +4) of 1024 << log size (+24) bytes
     bc=$(le32 $PD 1028); lg=$(le32 $PD 1048)
@@ -117,19 +129,54 @@ grow() {
     resize2fs $PD >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
 }
 
+# This printer's own folder on partition 4, bound onto the system's
+# printer_data: settings, print files and logs of one printer stay
+# together, and a new system image does not touch them. Without a usable
+# partition 4 the system's own printer_data is used (nothing is lost, it
+# is only not kept apart).
+printer_folder() {
+    [ -e /sys/block/$N/${N}4 ] || { say "no partition 4: printer_data stays in the system partition"; return; }
+    [ -b $W/part4 ] || node 4
+    ours $W/part4 $DATALABEL || { say "partition 4 is not our data partition: printer_data stays in the system partition"; return; }
+    mkdir -p $W/data
+    grep -q " $W/data " /proc/mounts || mount -t ext4 -o noatime $W/part4 $W/data >> $LOG 2>&1 ||
+        mount -t ext3 -o noatime $W/part4 $W/data >> $LOG 2>&1 ||
+        { say "could not mount partition 4: printer_data stays in the system partition"; return; }
+    MAC=$(cat /sys/class/net/eth0/address 2>/dev/null | tr -d ':' | tr 'A-F' 'a-f')
+    case "$MAC" in
+    [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;;
+    *) say "no wired MAC address: printer_data stays in the system partition"; return ;;
+    esac
+    P=$W/data/printers/$MAC
+    K=$R/home/klipper/printer_data
+    if [ ! -d $P/printer_data ]; then
+        mkdir -p $P/printer_data
+        # the system's skeleton (folders, no settings of anyone)
+        cp -a $K/. $P/printer_data/ 2>> $LOG
+        chown 1000:1000 $P/printer_data
+        say "new printer folder on the stick: printers/$MAC"
+    fi
+    echo "$BOARD $(sed -n 's/.*\(ROD[A-Z0-9]*_[0-9]*_[0-9]*\|PRIME_[0-9]*_[0-9]*\).*/\1/p' /snapshot_version.sh 2>/dev/null | head -n 1)" > $P/MODEL
+    mount -o bind $P/printer_data $K >> $LOG 2>&1 ||
+        { say "could not bind the printer folder: printer_data stays in the system partition"; return; }
+    say "printer folder: printers/$MAC"
+}
+
 job() {
     R=$W/root
     mkdir -p $R
     grow
-    [ -b $PD ] || node
-    grep -q " $R ext4 " /proc/mounts || mount -t ext4 -o noatime $PD $R >> $LOG 2>&1 ||
+    node 2
+    ours $W/part2 $SYSLABEL || { say "$P2 is not our system (label): stock stays"; return; }
+    grep -q " $R ext4 " /proc/mounts || mount -t ext4 -o noatime $W/part2 $R >> $LOG 2>&1 ||
         { say "could not mount $P2: stock stays"; return; }
     [ -f $R/stage/x1_boot.sh ] && [ -f $R/KLIPPER_USB ] ||
         { say "$P2 is not our system (no stage/x1_boot.sh or KLIPPER_USB): stock stays"; umount $R; return; }
     say "our system: $P2 at $R, $(cat $R/KLIPPER_USB | head -n 1)"
+    printer_folder
     # this printer's own values, from Sindoh's database (read only), onto the stick
     C=$R/home/klipper/printer_data/config
-    # (the 7X and 5X: x1_stage4.sh runs their x7_machine_cfg.sh)
+    # (the 2X, 7X and 5X: x1_stage4.sh runs their x2_/x7_machine_cfg.sh)
     if [ "$BOARD" = 1X_r1 ] && [ -f $R/stage/x1_machine_cfg.sh ] && [ -d $C ]; then
         sh $R/stage/x1_machine_cfg.sh $C/x1_machine.cfg >> $LOG 2>&1 &&
             chown 1000:1000 $C/x1_machine.cfg 2>/dev/null

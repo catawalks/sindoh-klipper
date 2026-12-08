@@ -75,7 +75,7 @@ fi
 # Ethernet, if a cable is plugged in
 if [ "$(cat /sys/class/net/eth0/carrier 2>/dev/null)" = 1 ]; then
     # (unless a client is already there: the 1X's stock boot starts one)
-    { [ -f /var/run/udhcpc.eth0.pid ] && kill -0 $(cat /var/run/udhcpc.eth0.pid) 2>/dev/null; } ||
-        udhcpc -b -i eth0 -p /var/run/udhcpc.eth0.pid >/dev/null 2>&1
+    { [ -f ${DP200_RUN:-/var/run}/udhcpc.eth0.pid ] && kill -0 $(cat ${DP200_RUN:-/var/run}/udhcpc.eth0.pid) 2>/dev/null; } ||
+        udhcpc -b -i eth0 -p ${DP200_RUN:-/var/run}/udhcpc.eth0.pid >/dev/null 2>&1
 fi
 log "started on $IF"

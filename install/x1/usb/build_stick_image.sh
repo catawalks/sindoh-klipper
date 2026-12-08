@@ -1,46 +1,52 @@
 #!/bin/sh
-# 3DWOX 1X (or 7X/5X) run-from-USB stick: build the disk image the tester
-# writes to a stick. Runs on a Linux PC or in WSL; no loop device and no
-# mount needed.
+# The all-models run-from-USB stick (docs/usb_stick_all_models.md): build
+# the disk image that is written to a stick. Runs on a Linux PC or in WSL;
+# no loop device and no mount needed.
 #
-#   sh build_stick_image.sh ROOT.tar.gz HOOK.she OUT.img [SIZE_MB]
-#   STICK_MODEL=7x FW_DIR=DIR sh build_stick_image.sh ROOT.tar.gz HOOK.she OUT.img [SIZE_MB]
+#   sh build_stick_image.sh HF_ROOT.tar.gz EL_ROOT.tar.gz SHE_DIR OUT.img
 #
-# 7x: the same root (made from a 1X's), with the 7X's configs
-# (klipper/config/x7, its look-only bringup/x7_stage4.cfg) put into
-# stage/, and the firmware from FW_DIR: klipper_x7_fm.bin (fork
-# config/x7_fm.config) and klipper_x1_io.bin (fork config/x1_io.config, from
-# 2026-11-30 on: the chamber's ADC input 10). HOOK.she is then the one
-# pack_usb.py --model 7x made. Labels KLIPPER7X / klipper7x, folder
-# _update_rodin_h, README_stick_7x.txt.
+#   HF_ROOT.tar.gz  the clean armhf root (1X, 2X, 7X, 5X) made by
+#                   make_stick_root.sh on a 1X and passed by
+#                   check_stick_root.py
+#   EL_ROOT.tar.gz  the armel root (DP200 family, 3DWOX 1): the stick
+#                   installer's payload, dp200_klipper_payload.tar.gz
+#                   (install/usb/make_payload.sh), or "-" to leave
+#                   partition 3 empty (a stick for the 6270 machines only)
+#   SHE_DIR         the folder pack_usb.py --model all wrote
+#   OUT.img         the image
+# Environment:
+#   FW_DIR   folder with klipper_x1_fm.bin, klipper_x1_io.bin and/or
+#            klipper_x7_fm.bin to put into the armhf root's stage/fw (a file
+#            not given is taken from the root archive; all three must be
+#            there in the end)
+#   P2MB P3MB P4MB   partition sizes in MB (defaults 1700, 600, 1000)
 #
-#   ROOT.tar.gz  the clean root made by make_stick_root.sh and passed by
-#                check_stick_root.py
-#   HOOK.she     _update_rodin_1x/unmistakable_klipper_usb.she from pack_usb.py
-#   SIZE_MB      size of the image (default 1800: fits a "2 GB" stick; the first
-#                start grows partition 2 to the end of a bigger stick)
-#
-# Layout: MBR; partition 1 FAT32, 64 MB, label KLIPPER1X, with
-# _update_rodin_1x/unmistakable_klipper_usb.she and README.txt; partition 2
-# ext4, the rest, label klipper1x, our root with the marker file
-# KLIPPER_USB (one line: build date and the Klipper fork's commit).
+# Layout: MBR, four primary partitions:
+#   1  FAT32, 64 MB, label KLIPPER: the model folders with the start
+#      files, README.txt
+#   2  ext4, label klip-6270: the armhf root, marker file KLIPPER_USB
+#   3  ext3, label klip-6170: the armel root, marker file KLIPPER_USB
+#   4  ext3, label klip-data: printers/ (a folder per printer is made at
+#      its first start); grown to the end of the stick at the first start
+# Both roots get this checkout's start scripts, configs and screen app
+# over whatever the archives hold: a file in the root that has a namesake
+# in the checkout is replaced.
 #
 # Needs: sfdisk, mkfs.vfat, mtools (mmd, mcopy), mke2fs with -d, tar, and
-# either root or fakeroot (file owners and device nodes in the root must
+# either root or fakeroot (file owners and device nodes in the roots must
 # survive). It never uses sudo: run it as root in WSL, or install fakeroot.
 set -e
-ROOTTAR=${1:?usage: build_stick_image.sh ROOT.tar.gz HOOK.she OUT.img [SIZE_MB]}
-HOOK=${2:?}; OUT=${3:?}; SIZE=${4:-1800}
+HF=${1:?usage: build_stick_image.sh HF_ROOT.tar.gz EL_ROOT.tar.gz|- SHE_DIR OUT.img}
+EL=${2:?}; SHE=${3:?}; OUT=${4:?}
 HERE=$(cd "$(dirname "$0")" && pwd)
-CFGS=$HERE/../../../klipper/config
-case "${STICK_MODEL:-1x}" in
-1x) L1=KLIPPER1X; L2=klipper1x; FOLDER=_update_rodin_1x; README=README_stick.txt ;;
-7x) L1=KLIPPER7X; L2=klipper7x; FOLDER=_update_rodin_h; README=README_stick_7x.txt
-    for f in klipper_x7_fm.bin klipper_x1_io.bin; do
-        [ -f "$FW_DIR/$f" ] || { echo "7x: FW_DIR must hold $f"; exit 1; }
-    done ;;
-*) echo "STICK_MODEL: 1x or 7x"; exit 1 ;;
-esac
+PORT=$HERE/../../..
+CFGS=$PORT/klipper/config
+P1MB=64; P2MB=${P2MB:-1700}; P3MB=${P3MB:-600}; P4MB=${P4MB:-1000}
+FOLDERS="_update_rodin_1x _update_rodin_prime _update_rodin_h"
+[ "$EL" = - ] || FOLDERS="$FOLDERS _update_rodin _update_rodin_up"
+for f in $FOLDERS; do
+    [ -f "$SHE/$f/unmistakable_klipper_usb.she" ] || { echo "no $SHE/$f/unmistakable_klipper_usb.she (pack_usb.py --model all)"; exit 1; }
+done
 for t in sfdisk mkfs.vfat mmd mcopy mke2fs tar dd; do
     command -v $t >/dev/null || { echo "missing tool: $t"; exit 1; }
 done
@@ -53,57 +59,121 @@ if [ "$(id -u)" = 0 ]; then FR=""; else
 fi
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
-P1MB=64
-P2MB=$((SIZE - P1MB - 1))
+FORK=$(sed -n 's/^COMMIT=//p' $PORT/klipper/FORK 2>/dev/null | cut -c1-9)
+STAMP="built $(date -u +%Y-%m-%d), port $(git -C $PORT rev-parse --short HEAD 2>/dev/null), fork $FORK"
+
 echo "== partition 1 (FAT32, $P1MB MB)"
 dd if=/dev/zero of=$W/p1.img bs=1M count=$P1MB status=none
-mkfs.vfat -F 32 -n $L1 $W/p1.img >/dev/null
-mmd -i $W/p1.img ::$FOLDER
-mcopy -i $W/p1.img "$HOOK" ::$FOLDER/unmistakable_klipper_usb.she
-[ -f $HERE/$README ] && mcopy -i $W/p1.img $HERE/$README ::README.txt
-echo "== partition 2 (ext4, $P2MB MB)"
-STAMP="built $(date -u +%Y-%m-%d) from $(basename "$ROOTTAR")"
+mkfs.vfat -F 32 -n KLIPPER $W/p1.img >/dev/null
+for f in $FOLDERS; do
+    mmd -i $W/p1.img ::$f
+    mcopy -i $W/p1.img "$SHE/$f/unmistakable_klipper_usb.she" ::$f/unmistakable_klipper_usb.she
+done
+[ -f $HERE/README_stick_all.txt ] && mcopy -i $W/p1.img $HERE/README_stick_all.txt ::README.txt
+
+# replace every file under $1 (a folder in a root) that has a namesake in
+# one of the checkout folders that follow
+cat > $W/refresh.sh <<'EOF'
+dst=$1; shift
+for f in "$dst"/*; do
+    [ -f "$f" ] || continue
+    b=$(basename "$f")
+    for src in "$@"; do
+        if [ -f "$src/$b" ]; then cp "$src/$b" "$f"; echo "  refreshed ${f#$ROOTDIR/}"; break; fi
+    done
+done
+EOF
+
+echo "== partition 2 (ext4, $P2MB MB): the armhf root"
 $FR sh -c "
     set -e
-    mkdir $W/root
-    tar -xzf '$ROOTTAR' -C $W/root
-    for d in proc sys dev run tmp var/log var/tmp root; do mkdir -p $W/root/\$d; done
-    chmod 1777 $W/root/tmp $W/root/var/tmp
-    echo '$STAMP' > $W/root/KLIPPER_USB
+    mkdir $W/hf
+    tar -xzf '$HF' -C $W/hf
+    for d in proc sys dev run tmp var/log var/tmp root; do mkdir -p $W/hf/\$d; done
+    chmod 1777 $W/hf/tmp $W/hf/var/tmp
+    echo '$STAMP' > $W/hf/KLIPPER_USB
     # owner-specific leftovers a root in use can still hold: recordings, build
     # files, staged configs, saved variables, Moonraker's identity, DNS setting
-    rm -f $W/root/stage/*.log $W/root/stage/rootfs.tar.gz $W/root/stage/movewatch* $W/root/stage/regwatch*
-    rm -f $W/root/home/klipper/printer_data/config/printer.cfg.* $W/root/home/klipper/printer_data/config/*variables.cfg
-    rm -rf $W/root/home/klipper/printer_data/.moonraker.uuid $W/root/home/klipper/printer_data/certs $W/root/home/klipper/printer_data/misc
-    : > $W/root/etc/resolv.conf
-    # the user config a first start gets: this checkout's template, never a copy in use
-    cp $CFGS/x1/printer.cfg $W/root/stage/printer.cfg
-    if [ '${STICK_MODEL:-1x}' = 7x ]; then
-        for f in x7_printer.cfg x7_macros.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg; do cp $CFGS/x7/\$f $W/root/stage/; done
-        cp $CFGS/x7/printer.cfg $W/root/stage/x7_user_printer.cfg
-        cp $CFGS/x7/bringup/x7_stage4.cfg $W/root/stage/
-        mkdir -p $W/root/stage/fw
-        cp '$FW_DIR/klipper_x7_fm.bin' '$FW_DIR/klipper_x1_io.bin' $W/root/stage/fw/
-    fi
+    rm -f $W/hf/stage/*.log $W/hf/stage/rootfs.tar.gz $W/hf/stage/movewatch* $W/hf/stage/regwatch* $W/hf/stage/*.before_*
+    rm -f $W/hf/home/klipper/printer_data/config/printer.cfg.* $W/hf/home/klipper/printer_data/config/*variables.cfg
+    rm -f $W/hf/home/klipper/printer_data/config/x1_machine.cfg $W/hf/home/klipper/printer_data/config/x2_machine*.cfg $W/hf/home/klipper/printer_data/config/x7_machine*.cfg
+    rm -rf $W/hf/home/klipper/printer_data/.moonraker.uuid $W/hf/home/klipper/printer_data/certs $W/hf/home/klipper/printer_data/misc
+    : > $W/hf/etc/resolv.conf
+    # every model's configs as they are in this checkout; the user config a
+    # first start gets is the checkout's template, never a copy in use
+    cp $CFGS/x1/printer.cfg $CFGS/x1/x1_printer.cfg $CFGS/x1/x1_macros.cfg $W/hf/stage/
+    cp $CFGS/x2/x2_printer.cfg $CFGS/x2/x2_thermistors.cfg $CFGS/x2/x2_board_r2.cfg $W/hf/stage/
+    cp $CFGS/x2/printer.cfg $W/hf/stage/x2_user_printer.cfg
+    for f in x7_printer.cfg x7_macros.cfg x7_thermistors.cfg x7_model_7x.cfg x7_model_5x.cfg; do cp $CFGS/x7/\$f $W/hf/stage/; done
+    cp $CFGS/x7/printer.cfg $W/hf/stage/x7_user_printer.cfg
+    cp $CFGS/x7/bringup/x7_stage4.cfg $W/hf/stage/
+    # the start scripts and helpers as they are in this checkout
+    for f in x1_boot.sh x1_machine_cfg.sh x1_web.sh x1_stage4.sh x1_stop.sh x7_machine_cfg.sh x2_machine_cfg.sh; do cp $HERE/../\$f $W/hf/stage/\$f; chmod 755 $W/hf/stage/\$f; done
+    ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/stage $HERE/.. $CFGS/x1 $CFGS $PORT/tools $PORT/install/rootfs/usr/local/bin $PORT/install/printer
+    ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/usr/local/bin $PORT/install/display $HERE/..
+    ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/dp200 $PORT/install/printer
+    mkdir -p $W/hf/stage/fw
+    for f in klipper_x1_fm.bin klipper_x1_io.bin klipper_x7_fm.bin; do
+        if [ -n '$FW_DIR' ] && [ -f '$FW_DIR'/\$f ]; then cp '$FW_DIR'/\$f $W/hf/stage/fw/; fi
+        [ -s $W/hf/stage/fw/\$f ] || { echo \"no firmware \$f (FW_DIR or the root archive's stage/fw)\"; exit 1; }
+    done
     # git checkouts on the stick: files keep their times but get new inode
     # numbers and change times, and git would then read every file again at
     # each git describe --dirty (Klipper does that at start: 4.5 minutes on
     # a slow stick, first test 2026-11-29). Compare time and size only.
-    for g in $W/root/home/klipper/*/.git; do
+    for g in $W/hf/home/klipper/*/.git; do
         if [ -f \$g/config ]; then printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config; fi
     done
-    # the start scripts as they are in this checkout (the root in use can hold older ones)
-    for f in x1_boot.sh x1_machine_cfg.sh x1_web.sh x1_stage4.sh x1_stop.sh x7_machine_cfg.sh x2_machine_cfg.sh; do cp $HERE/../\$f $W/root/stage/\$f; chmod 755 $W/root/stage/\$f; done
-    cp $HERE/../../display/dp200_screen.py $W/root/usr/local/bin/dp200_screen.py
-    cp $HERE/../../display/printer_name.py $W/root/usr/local/bin/printer_name.py; chmod 755 $W/root/usr/local/bin/printer_name.py
-    [ -f $W/root/stage/x1_boot.sh ] || { echo 'no stage/x1_boot.sh in the root archive'; exit 1; }
-    mke2fs -q -t ext4 -L $L2 -O ^metadata_csum,^64bit,^orphan_file -d $W/root $W/p2.img ${P2MB}M
+    [ -f $W/hf/stage/x1_boot.sh ] || { echo 'no stage/x1_boot.sh in the root archive'; exit 1; }
+    mke2fs -q -t ext4 -L klip-6270 -O ^metadata_csum,^64bit,^orphan_file -d $W/hf $W/p2.img ${P2MB}M
+    rm -rf $W/hf
 "
 [ -s $W/p2.img ] || { echo "partition 2 was not made (see the lines above)"; exit 1; }
+
+echo "== partition 3 (ext3, $P3MB MB): the armel root"
+if [ "$EL" = - ]; then
+    $FR sh -c "mkdir $W/el && mke2fs -q -t ext3 -L klip-6170 -d $W/el $W/p3.img ${P3MB}M"
+else
+    $FR sh -c "
+    set -e
+    mkdir $W/el
+    tar -xzf '$EL' -C $W/el
+    for d in proc sys dev run tmp var/log var/tmp root mnt; do mkdir -p $W/el/\$d; done
+    chmod 1777 $W/el/tmp $W/el/var/tmp
+    echo '$STAMP' > $W/el/KLIPPER_USB
+    [ -f $W/el/dp200/dp200-start.sh ] && [ -f $W/el/etc/dp200/rc.dp200 ] || { echo 'the armel archive is not a payload root (dp200/dp200-start.sh, etc/dp200/rc.dp200)'; exit 1; }
+    rm -f $W/el/etc/dp200/on_nand $W/el/etc/dp200/model
+    ROOTDIR=$W/el sh $W/refresh.sh $W/el/dp200 $PORT/install/printer
+    ROOTDIR=$W/el sh $W/refresh.sh $W/el/etc/dp200 $PORT/install/rootfs/etc/dp200
+    ROOTDIR=$W/el sh $W/refresh.sh $W/el/usr/local/bin $PORT/install/display
+    ROOTDIR=$W/el sh $W/refresh.sh $W/el/home/klipper/printer_data/config $CFGS
+    for g in $W/el/home/klipper/*/.git; do
+        if [ -f \$g/config ]; then printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config; fi
+    done
+    mke2fs -q -t ext3 -L klip-6170 -d $W/el $W/p3.img ${P3MB}M
+    rm -rf $W/el
+    "
+fi
+[ -s $W/p3.img ] || { echo "partition 3 was not made (see the lines above)"; exit 1; }
+
+echo "== partition 4 (ext3, $P4MB MB): the printers' folders"
+$FR sh -c "
+    set -e
+    mkdir -p $W/data/printers
+    echo 'One folder per printer, named by its wired MAC address: its settings, print files and logs.' > $W/data/README.txt
+    mke2fs -q -t ext3 -L klip-data -d $W/data $W/p4.img ${P4MB}M
+"
+[ -s $W/p4.img ] || { echo "partition 4 was not made (see the lines above)"; exit 1; }
+
 echo "== disk image"
+SIZE=$((1 + P1MB + P2MB + P3MB + P4MB))
+S1=2048; S2=$((S1 + P1MB * 2048)); S3=$((S2 + P2MB * 2048)); S4=$((S3 + P3MB * 2048))
 dd if=/dev/zero of="$OUT" bs=1M count=$SIZE status=none
-printf 'label: dos\n2048,%s,c\n%s,,83\n' $((P1MB * 2048)) $((2048 + P1MB * 2048)) | sfdisk -q "$OUT"
+printf 'label: dos\n%s,%s,c\n%s,%s,83\n%s,%s,83\n%s,%s,83\n' \
+    $S1 $((P1MB * 2048)) $S2 $((P2MB * 2048)) $S3 $((P3MB * 2048)) $S4 $((P4MB * 2048)) | sfdisk -q "$OUT"
 dd if=$W/p1.img of="$OUT" bs=1M seek=1 conv=notrunc status=none
 dd if=$W/p2.img of="$OUT" bs=1M seek=$((1 + P1MB)) conv=notrunc status=none
-sfdisk -l "$OUT" | tail -n 3
+dd if=$W/p3.img of="$OUT" bs=1M seek=$((1 + P1MB + P2MB)) conv=notrunc status=none
+dd if=$W/p4.img of="$OUT" bs=1M seek=$((1 + P1MB + P2MB + P3MB)) conv=notrunc status=none
+sfdisk -l "$OUT" | tail -n 5
 echo "done: $OUT ($STAMP)"

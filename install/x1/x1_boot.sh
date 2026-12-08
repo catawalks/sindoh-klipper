@@ -10,7 +10,8 @@
 #   - $BASE/BOOT_STOCK exists (the way back to stock),
 #   - a Sindoh update is unfinished (/updating_usb, /updating_network),
 #   - a USB stick with the model's update folder is in (Sindoh is
-#     updating; 1X: _update_rodin_1x, 7X and 5X: _update_rodin_h),
+#     updating; 1X: _update_rodin_1x, 2X: _update_rodin_prime, 7X and 5X:
+#     _update_rodin_h),
 #   - our root or scripts are missing,
 #   - the motion program does not come up within 3 minutes.
 #   sh x1_boot.sh [dry]      dry: only say what it would do
@@ -25,12 +26,14 @@ skip() { say "not starting: $*"; exit 0; }
 
 : > $LOG
 say "$(date) uptime $(cut -d' ' -f1 /proc/uptime)"
-# 1X; 7X and 5X (board H_r1): from the run-from-USB stick only
+# 1X; the 2X (boards TOC and Prime_r2) and the 7X and 5X (board H_r1):
+# from the run-from-USB stick only
 BOARD=$(cat /sys/kernel/board_name 2>/dev/null)
 case "$BOARD" in
 1X_r1) UPD=_update_rodin_1x ;;
+TOC|Prime_r1|Prime_r2) UPD=_update_rodin_prime; [ -n "$X1_USB" ] || skip "a 2X starts from the USB stick only" ;;
 H_r1) UPD=_update_rodin_h; [ -n "$X1_USB" ] || skip "a 7X starts from the USB stick only" ;;
-*) skip "not a 1X_r1 or H_r1 board" ;;
+*) skip "not a 1X, 2X, 7X or 5X board" ;;
 esac
 [ -e $BASE/BOOT_STOCK ] && skip "$BASE/BOOT_STOCK is set (stock boot chosen)"
 for f in /updating_usb /updating_network; do [ -e $f ] && skip "Sindoh update unfinished ($f)"; done
@@ -66,11 +69,15 @@ done
 
 export X1_ROOT=$ROOT
 say "starting Klipper"
-# the config: the 1X's printer.cfg; on a 7X/5X the look-only x7_stage4.cfg,
-# or its full config when the stick asked for it (X1_FULL: KLIPPER_FULL.txt
-# on the stick's first partition, unmistakable_klipper_usb.sh)
+# the config: the 1X's printer.cfg; the 2X's x2_user_printer.cfg; on a
+# 7X/5X the look-only x7_stage4.cfg, or its full config when the stick
+# asked for it (X1_FULL: KLIPPER_FULL.txt on the stick's first partition,
+# unmistakable_klipper_usb.sh)
 CFG=printer.cfg
-[ "$BOARD" = H_r1 ] && { CFG=x7_stage4.cfg; [ -n "$X1_FULL" ] && CFG=x7_user_printer.cfg; }
+case "$BOARD" in
+TOC|Prime_r1|Prime_r2) CFG=x2_user_printer.cfg ;;
+H_r1) CFG=x7_stage4.cfg; [ -n "$X1_FULL" ] && CFG=x7_user_printer.cfg ;;
+esac
 say "config: $CFG"
 if ! sh $ST/x1_stage4.sh start $CFG >> $LOG 2>&1; then
     # a cold start that fails is not tried again at the next boot

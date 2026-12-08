@@ -7,8 +7,8 @@
 #  - a different network: new DHCP client (the old lease belongs elsewhere)
 IF=$1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-PID=/var/run/udhcpc.$IF.pid
-LAST=/var/run/dp200-wifi.$IF.ssid
+PID=${DP200_RUN:-/var/run}/udhcpc.$IF.pid
+LAST=${DP200_RUN:-/var/run}/dp200-wifi.$IF.ssid
 case "$2" in
 CONNECTED)
     # power saving ON after each (re)connection, on every printer and kernel

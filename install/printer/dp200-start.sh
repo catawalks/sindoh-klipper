@@ -13,6 +13,9 @@
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$ROOT/var/log/dp200-start.log
 LOCK=/tmp/dp200-started
+# our run files: /var/run as stock, or a RAM folder when started from a USB
+# stick (stock's /var is on its NAND; unmistakable_klipper_portable.sh)
+RUN=${DP200_RUN:-/var/run}
 
 in_root() {
     chroot $ROOT /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
@@ -147,9 +150,9 @@ if [ -n "$TZ_OWN" ] && [ -f $ROOT/usr/share/zoneinfo/$TZ_OWN ]; then
 elif [ -e /etc/localtime ]; then
     rm -f $ROOT/etc/localtime; cp -L /etc/localtime $ROOT/etc/localtime
 fi
-if ! { [ -f /var/run/dp200-netd.pid ] && kill -0 $(cat /var/run/dp200-netd.pid) 2>/dev/null; }; then
+if ! { [ -f $RUN/dp200-netd.pid ] && kill -0 $(cat $RUN/dp200-netd.pid) 2>/dev/null; }; then
     sh $ROOT/dp200/dp200-netd.sh $ROOT </dev/null >> $ROOT/var/log/dp200-netd.log 2>&1 &
-    echo $! > /var/run/dp200-netd.pid
+    echo $! > $RUN/dp200-netd.pid
 fi
 # Clock: the stock app set it (hwclock); without it the printer thinks it's
 # 2013 (wrong log names, file dates, Moonraker history). One-shot NTP once
@@ -157,9 +160,9 @@ fi
 ( sleep 20; ntpd -n -q -p pool.ntp.org && hwclock -w -u ) </dev/null >/dev/null 2>&1 &
 # front power button (hold 5 s = forced shutdown) and the screen's
 # reboot/power-off requests
-if ! { [ -f /var/run/dp200-powerkey.pid ] && kill -0 $(cat /var/run/dp200-powerkey.pid) 2>/dev/null; }; then
+if ! { [ -f $RUN/dp200-powerkey.pid ] && kill -0 $(cat $RUN/dp200-powerkey.pid) 2>/dev/null; }; then
     sh $ROOT/dp200/dp200-powerkey.sh $ROOT </dev/null >> $ROOT/var/log/dp200-powerkey.log 2>&1 &
-    echo $! > /var/run/dp200-powerkey.pid
+    echo $! > $RUN/dp200-powerkey.pid
 fi
 # the touch screen (in the chroot) talks to wpa_supplicant's control socket
 mkdir -p $ROOT/run/wpa_supplicant

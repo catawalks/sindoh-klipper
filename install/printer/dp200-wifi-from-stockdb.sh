@@ -21,5 +21,5 @@ for i in $(seq 1 20); do
 done
 $W status | grep -E '^(wpa_state|ssid)='
 killall udhcpc 2>/dev/null
-udhcpc -n -q -i $IF -p /var/run/udhcpc.$IF.pid >/dev/null 2>&1
+udhcpc -n -q -i $IF -p ${DP200_RUN:-/var/run}/udhcpc.$IF.pid >/dev/null 2>&1
 ifconfig $IF | grep 'inet '

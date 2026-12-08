@@ -24,8 +24,11 @@ get() {
         sed -n "s/^\"$2\":\"\(.*\)\"$/\1/p"
 }
 
-dhcp_running() { [ -f /var/run/udhcpc.$1.pid ] && kill -0 $(cat /var/run/udhcpc.$1.pid) 2>/dev/null; }
-dhcp_stop() { dhcp_running $1 && kill $(cat /var/run/udhcpc.$1.pid); rm -f /var/run/udhcpc.$1.pid; }
+# our run files: /var/run as stock, or a RAM folder when started from a
+# USB stick (stock's /var is on its NAND; unmistakable_klipper_portable.sh)
+RUN=${DP200_RUN:-/var/run}
+dhcp_running() { [ -f $RUN/udhcpc.$1.pid ] && kill -0 $(cat $RUN/udhcpc.$1.pid) 2>/dev/null; }
+dhcp_stop() { dhcp_running $1 && kill $(cat $RUN/udhcpc.$1.pid); rm -f $RUN/udhcpc.$1.pid; }
 
 write_dns() {        # $1 = nameserver; stock side and the Klipper chroot
     echo "nameserver $1" > /etc/resolv.conf
@@ -50,7 +53,7 @@ apply() {
             dhcp_stop $IF
             return 0
         fi
-        dhcp_running $IF || udhcpc -b -i $IF -p /var/run/udhcpc.$IF.pid >/dev/null 2>&1
+        dhcp_running $IF || udhcpc -b -i $IF -p $RUN/udhcpc.$IF.pid >/dev/null 2>&1
         # udhcpc's default script writes /etc/resolv.conf; keep the chroot in sync
         cp /etc/resolv.conf $ROOT/etc/resolv.conf 2>/dev/null
     fi

@@ -1,0 +1,180 @@
+# One run-from-USB stick for every model
+
+**Status (2026-12-08): design, and the build side in progress. Nothing
+of this layout has run on a printer; the owner has no stick at hand
+yet.** The 1X-only stick that did run is in
+[1x_usb_stick.md](1x_usb_stick.md); this page is its successor
+(PROJECTS #13). Progress and what is tested: the table at the end.
+
+One image, written to one stick, starts our system on whichever of
+these printers it is put in, and writes nothing to the printer: DP200
+family (DP200, DP201, DP203, DP102), 1X, 2X, 7X / 5X. Take it out,
+power off and on: stock again. The 3DWOX 1 has its folder and start
+file on the stick, but the file does nothing there yet (below).
+
+## The stick
+
+An MBR disk image (the DP200's 3.2 kernel reads no GPT) with four
+partitions:
+
+| # | Format, label | Size in the image | Holds |
+|---|---|---|---|
+| 1 | FAT32, `KLIPPER` | 64 MB | One folder per model line, each with the start file packed with that line's key, and the README. This is all stock ever looks at |
+| 2 | ext4, `klip-6270` | about 1.7 GB | The system for the 88PA6270 machines (1X, 2X, 7X, 5X): Debian trixie armhf, as on the 1X stick |
+| 3 | ext3, `klip-6170` | about 0.6 GB | The system for the 88PA6170 machines (DP200 family, 3DWOX 1): Debian trixie armel, the stick installer's payload |
+| 4 | ext3, `klip-data` | 1000 MB; grown to the end of the stick at the first start on a 1X, 2X, 7X or 5X | Everything that belongs to a printer or its owner: one folder per printer, named by its wired MAC address |
+
+Why it is cut this way:
+
+- **Two systems, not one.** The 3.2 kernel has no Thumb support, so
+  the DP200 family needs armel; the 1X family's root, firmware build
+  and Python environment are armhf and proven. armel would run on the
+  newer machines too, and one root for all is the better end state, but
+  it means rebuilding and re-testing the 1X/2X side: later, not for the
+  first stick.
+- **ext3 for partitions 3 and 4.** ext3 is built into the 3.2 kernel;
+  ext4 there is a module that stock loads at boot, one more thing to
+  depend on. The 4.2 kernel mounts ext3 through its ext4 driver.
+  Partition 2 stays ext4 without `metadata_csum`, `64bit` and
+  `orphan_file`, as on the 1X stick.
+- **Data apart from the systems** (PROJECTS #13, point 4). A new image
+  or an update replaces partitions 2 and 3 and never touches a
+  printer's calibration, print files or history. A stick moved to
+  another printer finds or makes that printer's own folder.
+- **The data partition is the one that grows**, being last: print
+  files are what needs the room. It is grown with the printer's own
+  `fdisk`, `e2fsck` and `resize2fs`, which the 88PA6270 machines have.
+  Whether the DP200's BusyBox has them is not known, so the DP200 start
+  does not grow it: the image carries 1000 MB there (empty space packs
+  to almost nothing in the download), and a stick that was once in a
+  1X or 2X is grown anyway.
+
+### Partition 1
+
+| Folder | Printers | Cipher of the start file |
+|---|---|---|
+| `_update_rodin` | DP200, DP201, DP203, DP102 | des3 |
+| `_update_rodin_up` | 3DWOX 1 | AES |
+| `_update_rodin_1x` | 1X | AES |
+| `_update_rodin_prime` | 2X | des3 |
+| `_update_rodin_h` | 7X, 5X | AES |
+
+Each folder holds `unmistakable_klipper_usb.she`. Stock's own
+`auto_update.sh` decrypts and runs every `unmistakable*` in its model's
+folder when a stick is found, at power-on or when it is put in. Two
+start scripts exist, one per SoC family, because the stock systems
+differ too much to share one:
+`install/x1/usb/unmistakable_klipper_usb.sh` (6270) and
+`install/usb/unmistakable_klipper_portable.sh` (6170). Keys come from
+the survey stick's table (`sindoh_model_survey/pack.py`), never from
+this repository.
+
+### Partition 4: a printer's own folder
+
+```
+printers/<wired MAC, lower case, no colons>/
+    printer_data/        config, saved variables, database, gcodes, logs
+    MODEL                what the start script found (board, model ID, firmware)
+```
+
+At start the folder is made if missing (seeded from the system's
+`printer_data` skeleton) and bind-mounted onto the system's
+`home/klipper/printer_data`. Network settings are not in it yet: they
+stay in the system partition (`etc/dp200/`), so a new image asks for
+the Wi-Fi again. Open point below.
+
+## The start, both families
+
+1. Stock's hook runs the start file. It checks the board or firmware
+   line, refuses a second run in the same power cycle and an unfinished
+   Sindoh update, starts a background job and returns at once (stock's
+   boot waits for it).
+2. The job finds the stick's device from the mount point it was called
+   with, and partitions 2 to 4 by number, checked by label.
+3. First start on a larger stick (6270 machines): partition 4 is
+   stretched and its file system grown, before anything is mounted.
+4. It mounts the family's system partition and partition 4 under `/tmp`
+   (RAM mount points), binds the printer's folder in, and hands over to
+   the family's normal start script with the root set to that mount
+   point.
+5. That script waits for stock to finish starting, stops stock's
+   programs (on the 2X: freezes its watcher first), loads our firmware
+   and starts Klipper, Moonraker, the web page and the screen.
+6. A watch loop running from RAM stops everything safely when the
+   stick is pulled.
+
+### 88PA6270 family (1X, 2X, 7X, 5X)
+
+The 1X stick's script, with:
+
+- the 2X's boards (`TOC` = NAND board, `Prime_r2` = eMMC board) and its
+  folder `_update_rodin_prime`;
+- on the 2X, no `x1_boot.sh` (it is 1X-shaped): the job waits for
+  stock's motion program itself, then runs `x1_stage4.sh start` and
+  `x1_web.sh start` with `X1_ROOT` set, the sequence that is run by
+  hand today; `x1_stop.sh` freezes stock's watcher before anything is
+  stopped;
+- the 2X's machine file from `x2_machine_cfg.sh`, the 7X's from
+  `x7_machine_cfg.sh`, as today;
+- the 7X / 5X still starts with the look-only config unless
+  `KLIPPER_FULL.txt` is on partition 1.
+
+### 88PA6170 family (DP200 family, 3DWOX 1)
+
+New. The pieces exist from the SD-card root the DP200 first ran from:
+`dp200-start.sh` takes its root from where it lies and already stops
+stock's programs. What the portable start adds:
+
+- **Runs after stock is up.** The hook is called before stock starts
+  Wi-Fi and its app, so the job waits until `UIManager` runs and the
+  radio has an address (up to 60 s; killing the app earlier left the
+  3DWOX 1's radio without scans, Fredrik Gustafsson's finding), then
+  stops `reset_monitor` first (it would write `/resetlog.txt` to the
+  NAND), then the rest.
+- **No file on the NAND.** Stock's `/var` is on its NAND root, so our
+  scripts' pid files go to a RAM folder (`DP200_RUN`) instead of
+  `/var/run`. `/etc/resolv.conf` is rewritten by DHCP, as stock itself
+  does.
+- **The model** (`etc/dp200/model`) and the machine file are read from
+  the printer's database at every start, since the stick may have been
+  in another printer.
+- A printer that has our system installed (`/etc/dp200-boot.sh` or
+  `/DEBUG_MACHINE`) is left alone: its own system starts.
+- **The 3DWOX 1 is not started yet.** Its start file says so in the
+  log and ends. Before it may start: a look-only config (inputs and
+  temperatures, no heater, motor or fan, as the 7X has), the driver
+  board read from the board-select pin instead of picked by hand, and
+  the TMC2224 set-up ([3dwox1_install_plan.md](3dwox1_install_plan.md)).
+  Nobody here has a unit.
+
+## Not in the first stick
+
+- The 3DWOX 1 (above).
+- Growing partition 4 on a DP200.
+- "Install to this printer" from the running stick (PROJECTS #13,
+  point 5).
+- One armel system for every model.
+- Network settings in the printer's folder.
+- A/B system partitions for updates.
+
+## Where each model can be tested
+
+| Model | Can run here | State |
+|---|---|---|
+| 1X | yes (owner's unit; set its hook to a stock boot first) | the old one-model stick ran; the new layout has not |
+| 2X | yes (owner's unit) | not run from a stick |
+| DP200 family | **not on the dev DP200**: it boots our kernel from mtd0 and has no stock root left. The work printer has our system installed (stock's app removed). Needs a stock DP200, or the dev unit reverted to stock | not run |
+| 7X / 5X, 3DWOX 1 | no unit | written from the firmware, not run |
+
+## Progress
+
+| Piece | State |
+|---|---|
+| This design | written 2026-12-08 |
+| Pack tool: all five folders | done (`install/x1/usb/pack_usb.py --model all`) |
+| 6270 start script: 2X, four-partition layout, printer folders | written (`install/x1/usb/unmistakable_klipper_usb.sh`, `x1_boot.sh` takes the 2X from a stick) |
+| Image builder: four partitions, two systems | written (`install/x1/usb/build_stick_image.sh`) |
+| 6170 start script | written for the DP200 family (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
+| README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
+| Offline checks of the image | |
+| First run on the 1X and 2X | waits for a stick |

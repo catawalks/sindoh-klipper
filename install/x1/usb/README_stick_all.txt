@@ -1,0 +1,99 @@
+Klipper for Sindoh 3DWOX printers: run-from-USB test stick
+==========================================================
+
+This stick runs Klipper, Moonraker and Mainsail on a Sindoh printer WITHOUT
+installing anything. Nothing is written to the printer. Take the stick out
+and switch the printer off and on, and it is the stock Sindoh printer
+again.
+
+This is test software. Stay with the printer while it runs.
+
+Which printers
+--------------
+  3DWOX 1X                 ran on our printer
+  3DWOX 2X                 our system prints on our printer; not yet
+                           started from this stick
+  DP200, DP102, DP201,     our installed system runs on a DP200; the start
+  DP203 and the same       from this stick has NOT run on a printer yet.
+  printers under other     Needs Sindoh's 2020 firmware (RODIN_200730_2).
+  brand names
+  3DWOX 7X and 5X          written from the firmware alone; nobody has run
+                           it. It starts LOOK ONLY: it reads sensors and
+                           temperatures and switches nothing. See
+                           "7X and 5X" below.
+  3DWOX 1                  the stick does nothing there yet.
+On any other printer, and on a printer that has our system installed, the
+stick does nothing.
+
+Start
+-----
+1. Printer off. Empty the bed: on the DP200, 1X and 2X the bed moves UP to
+   home, and anything on it is pushed into the nozzle.
+2. Put the stick in the front USB port. Switch the printer on.
+3. Sindoh's own program starts first, as always (it may heat the nozzle
+   for a moment: that is its normal start). After one to two minutes our
+   screen takes over. The printer is ready a little later. The very first
+   start on a 1X, 2X, 7X or 5X also stretches the stick's storage to fill
+   the whole stick and can take several minutes, more on a slow stick. Use
+   a good, fast stick of 4 GB or more.
+4. In a browser on the same network: http://<the printer's address>/
+   (Mainsail). The printer keeps the network it had under Sindoh's
+   software; WiFi can also be set up on our screen.
+
+Before the first print
+----------------------
+- Homing asks whether the bed is empty. Answer on the screen or in
+  Mainsail.
+- Set the Z offset (paper test) before printing. The printer's own
+  calibration from Sindoh's software is NOT taken over.
+- Start with a small print and low temperatures you know your filament
+  takes.
+
+Stop
+----
+- Emergency: the printer's power switch.
+- Normal: let a print finish or cancel it, wait until the nozzle has
+  cooled, switch the printer off, take the stick out.
+- Do not pull the stick while it prints: our system lives on it. If it is
+  pulled anyway, the printer stops (heaters and motors off) and the screen
+  says so. Putting it back does not restart it: switch off and on.
+
+Going back to stock
+-------------------
+Take the stick out, switch the printer off and on. That is all.
+
+One stick, several printers
+---------------------------
+Each printer gets its own folder on the stick (partition 4, printers/,
+named by the printer's wired network address) with its settings,
+calibration, print files and history. The stick can go from one printer to
+another; each finds its own folder again.
+
+7X and 5X
+---------
+The first start is LOOK ONLY. To start with the full config (heaters,
+motors, fans), put an empty file named KLIPPER_FULL.txt next to this text
+on partition 1. Do that only after the look-only start showed sensible
+temperatures and sensor states, and stay at the power switch.
+
+If our screen does not appear
+-----------------------------
+Switch off, put the stick into a PC. The logs are on the Linux partitions
+(Windows cannot read them; a Linux PC or live system can):
+  1X, 2X, 7X, 5X: partition 2, var/log/x1_usb_last.log and
+                  var/log/x1_boot_last.log
+  DP200 family:   partition 3, var/log/k_usb_last.log and
+                  var/log/dp200-start.log
+Send them to the person who gave you this stick.
+
+What is on the stick
+--------------------
+Partition 1 (FAT32): one folder per printer line (_update_rodin,
+  _update_rodin_up, _update_rodin_1x, _update_rodin_prime,
+  _update_rodin_h), each with unmistakable_klipper_usb.she, the start file
+  Sindoh's own software runs when it sees a stick, and this text.
+Partition 2 (ext4): our system for the 1X, 2X, 7X and 5X.
+Partition 3 (ext3): our system for the DP200 family.
+Partition 4 (ext3): the printers' folders.
+
+Do not put a Sindoh firmware update (update.she) on this stick.
