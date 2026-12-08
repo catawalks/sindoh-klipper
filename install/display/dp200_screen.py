@@ -1690,8 +1690,9 @@ class UI:
                 w = None
                 try:
                     w = wifi.WpaCtrl()
-                    if wifi.watchdog(w, self.wf.setdefault('wd', {})):
-                        self.flash('WiFi: no address - reconnecting')
+                    r = wifi.watchdog(w, self.wf.setdefault('wd', {}))
+                    if r:
+                        self.flash('WiFi: ' + ('no address - reconnecting' if r == 'reassociated' else r))
                 except Exception:
                     pass
                 finally:

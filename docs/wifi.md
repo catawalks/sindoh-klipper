@@ -79,8 +79,10 @@ fake backend (25 checks).
 ## 2.4 GHz only (2026-11-14)
 
 The WiFi module is an LG Innotek TWFM-M311D (88W8782, USB). The chip is
-dual-band and says so to access points, but the module has no antenna
-connector and no usable 5 GHz antenna: 8 ft from an access point it measured
+dual-band and says so to access points, but nothing is attached to the
+card's micro antenna connectors, on the DP200, the 1X and the 2X alike
+(owner, 2026-12-08): Sindoh never meant the 5 GHz side to be used, and
+5 GHz is weak on all three. 8 ft from an access point it measured
 -29 dBm on 2.4 GHz and -78 dBm on 5 GHz, associated on 5 GHz and never got an
 address. `dp200_wifi.py` therefore gives every saved network
 `freq_list` and `scan_freq` for channels 1-14 (in the saved file and in the
@@ -161,7 +163,8 @@ by hash on all three, 2026-12-06) and are not steered. Sindoh's driver
 is **dual-band too**: `iwpriv mlan0 bandcfg` reads 31 (B, G, A and both
 11n bands) on both, and their scans list 5 GHz networks, weakly
 (-72 to -83 dBm, against -18 and -35 dBm on 2.4 GHz), which is how the
-2X could be on the 5 GHz network on 12-05. (An earlier reading here,
+2X could be on the 5 GHz network on 12-05 (no antenna is attached to
+the card on any of the three: see "The WiFi module" above). (An earlier reading here,
 "2.4 GHz only" from `iwlist mlan0 freq`, was wrong: that list is cut
 short.) Their wpa_supplicant is v2.5 on `wext`, built without WNM.
 

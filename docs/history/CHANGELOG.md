@@ -5,6 +5,14 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-08
+
+- **Wi-Fi watchdog returns to the preferred network** (TODO 26b): it
+  now scans before looking for a higher saved network, and makes no
+  scan while the top one is current. Code and test only; not deployed.
+- **No antenna on the Wi-Fi card** of the DP200, 1X and 2X (owner):
+  written into `docs/wifi.md`.
+
 ## 2026-12-07
 
 - **Logs in RAM on the mainline NAND root, with saved sets:** how

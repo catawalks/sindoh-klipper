@@ -307,15 +307,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   notes (restart the access point or turn band steering off), and,
   untested, a "reject" answer to the steering request instead of
   wpa_supplicant's "accept" (needs a patched wpa_supplicant).
-- 26b. **Watchdog never returns to the preferred network:**
-  `dp200_wifi.watchdog` reads cached scan results, which soon hold only
-  the current access point. A fresh scan makes wpa_supplicant switch
-  back. Fix after 26 (else it re-enters the drop loop).
+- 26b. **Watchdog's return to the preferred network:** fixed in the
+  code 2026-12-08 (it scans before looking, only while a higher saved
+  network exists; `test_dp200_wifi_watchdog.py`). Not yet on a printer:
+  deploy `dp200_wifi.py` and `dp200_screen.py` to the dev DP200 and see
+  it come back from the back-up network.
 - 27. Upstream submission of the 8782 fix: tabled by the owner
   (2026-11-12); patch and cover letter are on the build box.
 - **2X can join 5 GHz** (owner 2026-12-05: it was on the 5 GHz network,
-  hence -71 dBm; on 2.4 GHz it reads -18). The module has no usable
-  5 GHz antenna. Its Wi-Fi is joined by Sindoh's program before our
+  hence -71 dBm; on 2.4 GHz it reads -18). No antenna is attached to
+  the Wi-Fi card on the DP200, 1X or 2X (owner, 12-08), so 5 GHz is
+  weak on all of them. Its Wi-Fi is joined by Sindoh's program before our
   takeover, so our 2.4 GHz limit (`dp200_wifi.py`) does not apply:
   apply it there too, or with the 2X's own start at power-on.
 - The 2X's Ethernet port shows no link (seen 2026-12-03): cable or
