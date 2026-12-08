@@ -269,7 +269,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   `/var/lib/dp200/saved_logs` at every stop and when Klipper goes to
   shutdown or error, newest 5 kept, copied back into the logs folder at
   start so the web UI lists them; tested on the dev DP200.) Open:
-  (a) a power cut or a freeze loses the logs since the last saved set;
+  (a) a power cut or a freeze loses the logs since the last saved set:
+  accepted by the owner (2026-12-08) while no mainline crash is being
+  chased; to get logs on the flash again for a crash hunt, take the
+  tmpfs block out of `init.mainline` (or restore
+  `/etc/dp200/init.mainline.before_ramlog` on the dev DP200) and reboot;
   (b) nothing prunes the 16 MB when Klipper's five daily logs fill it;
   (c) the work printer gets the saving with the next payload;
   (d) the old log files on the dev DP200's flash under the two mounts
