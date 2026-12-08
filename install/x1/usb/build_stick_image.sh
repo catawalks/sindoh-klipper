@@ -15,12 +15,11 @@
 #   SHE_DIR         the folder pack_usb.py --model all wrote
 #   OUT.img         the image
 # Environment:
-#   FW_DIR   folder with the firmware of the boards the root archive was
-#            not made on: klipper_x2_fm.bin and klipper_x2_io.bin (2X),
-#            klipper_x7_fm.bin and klipper_x7_io.bin (7X, 5X). The 1X's
-#            pair, klipper_x1_*.bin, is the root archive's own unless
-#            FW_DIR holds one. All six must be there in the end
-#            (x1_stage4.sh picks the pair by board).
+#   FW_DIR   the folder build_fw_6270.sh wrote (required): the firmware
+#            set of one fork commit, klipper_x1_io.bin (every 6270
+#            model), klipper_x1_fm.bin (1X, 2X), klipper_x7_fm.bin (7X,
+#            5X) and SOURCE. It replaces whatever firmware the root
+#            archive came with.
 #   P2MB P3MB P4MB   partition sizes in MB (defaults 1700, 600, 1000)
 #
 # Layout: MBR, four primary partitions:
@@ -116,11 +115,12 @@ $FR sh -c "
     ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/stage $HERE/.. $CFGS/x1 $CFGS $PORT/tools $PORT/install/rootfs/usr/local/bin $PORT/install/printer
     ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/usr/local/bin $PORT/install/display $HERE/..
     ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/dp200 $PORT/install/printer
-    mkdir -p $W/hf/stage/fw
-    for f in klipper_x1_fm.bin klipper_x1_io.bin klipper_x2_fm.bin klipper_x2_io.bin klipper_x7_fm.bin klipper_x7_io.bin; do
-        if [ -n '$FW_DIR' ] && [ -f '$FW_DIR'/\$f ]; then cp '$FW_DIR'/\$f $W/hf/stage/fw/; fi
-        [ -s $W/hf/stage/fw/\$f ] || { echo \"no firmware \$f (FW_DIR or the root archive's stage/fw)\"; exit 1; }
+    rm -rf $W/hf/stage/fw; mkdir -p $W/hf/stage/fw
+    for f in klipper_x1_io.bin klipper_x1_fm.bin klipper_x7_fm.bin SOURCE; do
+        [ -s '$FW_DIR'/\$f ] || { echo \"no \$f in FW_DIR (build_fw_6270.sh makes the set)\"; exit 1; }
+        cp '$FW_DIR'/\$f $W/hf/stage/fw/
     done
+    (cd $W/hf/stage/fw && sed 1d SOURCE | md5sum -c --quiet -) || { echo 'firmware does not match its SOURCE'; exit 1; }
     # git checkouts on the stick: files keep their times but get new inode
     # numbers and change times, and git would then read every file again at
     # each git describe --dirty (Klipper does that at start: 4.5 minutes on

@@ -27,6 +27,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   card stays in): the same, with both heads; this is the first start
   of the 2X at power-on without typing. On both: pull the stick while
   idle and see the stop message; afterward nothing new on the printer.
+  The stick's firmware is the fork pin build (one set for all 6270
+  models), which neither printer has run: the 1X is three fork commits
+  behind it, the 2X two (same commands, pin names added). It can be
+  tried on each over SSH before the stick comes (a Klipper restart on
+  an idle printer, nothing written but two files in our own folder).
 - A stock DP200 is needed for the DP200 side: the dev DP200 boots our
   kernel and has no stock root, the work printer has our system
   installed. Decide: revert the dev DP200 to stock for the test, or
@@ -244,12 +249,16 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   open: make it model-aware (1X: DP200-only checks fail; 2X: stops at
   NOZZLE). `check_text_fit.py` runs clean again (40 pages each for the
   DP200, DP201 and 1X sets, no overflow, 12-08).
-- 65. **Print time on the screen:** the two numbers agreed all along
-  ("29:00" was minutes and seconds, "2:49" hours and minutes: 3:18 in
-  all against Mainsail's 3:17 to 3:22). The print page now writes the
-  units ("29m", "2h 49m"; 2026-12-08, in the code, on no printer yet).
-  Open, optional: use the slicer's estimate from the file's metadata
-  for "left", as Mainsail does; ours is elapsed time over file position.
+- 65. **Print time on the screen:** fixed in the code 2026-12-08, on
+  no printer yet. The screen's "left" was time printed over a raw
+  progress (the slicer's whole-percent M73, or the file position with
+  the header and thumbnails counted in), so it jumped and stood half
+  an hour under Mainsail's 3:17 to 3:22. It is now Mainsail's own
+  arithmetic (position within the G-code body and filament used, from
+  Moonraker's file metadata; `job_times`, `test_dp200_job_times.py`),
+  and the line names both numbers: "12%  29m printed  3h 17m left".
+  **Open: the owner compares the screen with Mainsail's "Estimate"
+  during a print** once it is on a printer.
 - Still coded in the app instead of config macros: filament presets
   and temperatures, the 1X sensor names, the cool-down list, which
   pages are off on the 1X. Move them when those pages are next touched.

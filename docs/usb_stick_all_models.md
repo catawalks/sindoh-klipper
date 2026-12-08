@@ -161,11 +161,18 @@ stock's programs. What the portable start adds:
   same, checked 2026-12-08: `9b174ab` plus local changes, not the fork
   pin). Over it the builder puts this checkout's start scripts, every
   model's configs and the screen app.
-- **Firmware, one pair per board** (`x1_stage4.sh` picks by board):
-  `klipper_x1_*.bin` from the 1X archive, `klipper_x2_*.bin` read from
-  the owner's 2X (the six-engine build), `klipper_x7_*.bin` built from
-  the fork tip for the 7X (never run). The 1X and the 2X do not run
-  the same pair.
+- **Firmware, one set from the fork pin** (`install/x1/build_fw_6270.sh`,
+  three files): `klipper_x1_io.bin` for every 6270 model,
+  `klipper_x1_fm.bin` for the 1X and 2X, `klipper_x7_fm.bin` for the 7X
+  and 5X (the same code with one build option: their extruder and feed
+  engines are the other way round). The first image of 2026-12-08
+  carried three pairs instead (the 1X's and the 2X's own files and the
+  7X build); they were the same firmware at three ages, three fork
+  commits apart: the commands are identical and only pin names were
+  added (the sixth engine, ADC inputs 8 to 15), read from the files'
+  own dictionaries. **The pin build itself has not run on the 1X or
+  the 2X yet**: the 1X runs `c98875651` (three commits older), the 2X
+  `ad46d90cc` (two older).
 - **armel system (partition 3):** the stick installer's payload as it
   was built (`35db222` of 2026-11-30, the v0.1.2 test payload), with
   only its stock-side start scripts (`dp200/`) replaced by this
@@ -175,7 +182,8 @@ stock's programs. What the portable start adds:
 
 ```
 python -I install/x1/usb/pack_usb.py --survey <sindoh-model-survey> --out SHE --model all
-FW_DIR=<folder with klipper_x2_*.bin and klipper_x7_*.bin> \
+sh install/x1/build_fw_6270.sh FW          # the firmware set, from klipper/FORK
+FW_DIR=FW \
   sh install/x1/usb/build_stick_image.sh HF_ROOT.tar.gz dp200_klipper_payload.tar.gz SHE OUT.img
 sh install/x1/usb/verify_stick_image.sh OUT.img
 ```

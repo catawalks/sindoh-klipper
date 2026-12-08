@@ -869,9 +869,70 @@ def fmt_mins(m):
 def fmt_time(s):
     """A duration with its units: "2h 49m", "29m". (It was "2:49" for hours
     and minutes and "29:00" for minutes and seconds, side by side on the
-    print page: read as a 29-hour print against Mainsail's 3:17, TODO 65.)"""
+    print page.)"""
     s = int(max(s, 0))
     return '%dh %02dm' % (s // 3600, s // 60 % 60) if s >= 3600 else '%dm' % (s // 60)
+
+_META = {}                            # file name -> (metadata, time to ask again)
+
+def job_meta(name):
+    """Moonraker's metadata of the file being printed (the slicer's time,
+    the filament length, where the G-code body starts and ends); {} when
+    it has none. One request per file; a failure is retried after 30 s."""
+    if not name:
+        return {}
+    md, again = _META.get(name, (None, 0))
+    if md is None and time.time() >= again:
+        _META.clear()
+        try:
+            md = get('/server/files/metadata?filename=' + urllib.parse.quote(name))
+        except Exception:
+            md = None
+        _META[name] = (md, time.time() + 30)
+    return md or {}
+
+def job_times(st, md=None):
+    """(progress 0..1, seconds printed, seconds left or 0 when unknown).
+
+    The same arithmetic as Mainsail's default settings, so the screen and
+    Mainsail's "Estimate" agree (TODO 65). Progress is the file position
+    within the G-code body (the header with its thumbnails and the footer
+    do not count). Time left is the mean of two estimates: time printed
+    over that progress, and time printed over the share of the filament
+    used. Without metadata it falls back to the slicer's M73 percent or
+    the plain file position, as before."""
+    ps, vs = st['print_stats'], st.get('virtual_sdcard') or {}
+    el = ps.get('print_duration') or 0.0
+    if md is None:
+        md = job_meta(ps.get('filename'))
+    pos, a, b = vs.get('file_position') or 0, md.get('gcode_start_byte'), md.get('gcode_end_byte')
+    if a and b and b > a:
+        prog = min(max((pos - a) / float(b - a), 0.0), 1.0)
+    else:
+        prog = (st.get('display_status') or {}).get('progress') or vs.get('progress') or 0.0
+    est = []
+    if el > 0 and prog > 0:
+        est.append(el / prog - el)
+    used, total = ps.get('filament_used') or 0.0, md.get('filament_total') or 0.0
+    if el > 0 and used > 0 and total > used:
+        est.append(el / (used / total) - el)
+    if not est and el > 0 and (md.get('estimated_time') or 0) > el:
+        est.append(md['estimated_time'] - el)        # the slicer's own time
+    return prog, el, (sum(est) / len(est) if est else 0)
+
+def job_line(st):
+    """The print pages' line under the progress bar."""
+    prog, el, left = job_times(st)
+    return '%d%%  %s printed  %s left' % (prog * 100, fmt_time(el), fmt_time(left) if left else '--')
+
+def draw_job_line(d, xy, st, maxw):
+    """job_line() at xy, in the largest of three sizes that fits maxw (two
+    times above ten hours are too wide for the portrait page at size 22)."""
+    t = job_line(st)
+    for size in (22, 20, 18):
+        if d.textlength(t, font=font(size)) <= maxw:
+            break
+    d.text(xy, t, font=font(size), fill=C_TXT)
 
 class UI:
     def __init__(self):
@@ -2326,17 +2387,12 @@ class UI:
             while len(name) > 4 and d.textlength(name, font=font(22)) > W - 40:
                 name = name[:-2] + '…'
             d.text((20, y + 36), name, font=font(22), fill=C_TXT)
-            prog = (st.get('display_status', {}).get('progress')
-                    or st.get('virtual_sdcard', {}).get('progress', 0.0))
+            prog = job_times(st)[0]
             d.rounded_rectangle((20, y + 72, W - 20, y + 104), radius=8, outline=(90, 90, 100), width=2)
             if prog > 0:
                 d.rounded_rectangle((22, y + 74, 22 + int((W - 44) * prog), y + 102), radius=7,
                                     fill=(80, 200, 120))
-            el = ps.get('print_duration', 0.0)
-            left = el / prog - el if prog > 0.01 else 0
-            d.text((20, y + 112), '%d%%  %s  left %s' % (prog * 100, fmt_time(el),
-                                                         fmt_time(left) if left else '--'),
-                   font=font(22), fill=C_TXT)
+            draw_job_line(d, (20, y + 112), st, W - 40)
         th = st.get('toolhead') or {}
         pos = st['gcode_move'].get('gcode_position') or th.get('position') or [0, 0, 0]
         homed = th.get('homed_axes') or ''
@@ -2654,16 +2710,13 @@ class UI:
     def page_print(self, d, st):
         if job_state(st) == 'starting':
             return self.page_starting(d, st)
-        ps, vs = st['print_stats'], st.get('virtual_sdcard', {})
-        prog = st.get('display_status', {}).get('progress') or vs.get('progress', 0.0)
+        ps = st['print_stats']
+        prog = job_times(st)[0]
         name = ps.get('filename') or '?'
         d.text((20, 160), name[:30], font=font(22), fill=C_TXT)
         d.rounded_rectangle((20, 196, PW - 20, 236), radius=8, outline=(90, 90, 100), width=2)
         d.rounded_rectangle((22, 198, 22 + int((PW - 44) * prog), 234), radius=7, fill=(80, 200, 120))
-        el = ps.get('print_duration', 0.0)
-        left = el / prog - el if prog > 0.01 else 0
-        d.text((20, 246), '%d%%  %s  left %s' % (prog * 100, fmt_time(el), fmt_time(left) if left else '--'),
-               font=font(22), fill=C_TXT)
+        draw_job_line(d, (20, 246), st, PW - 40)
         zoff = st['gcode_move']['homing_origin'][2]
         d.text((20, 280), '%s    Z offset %+.3f' % (ps['state'].upper(), zoff), font=font(20),
                fill=C_WARN if ps['state'] == 'paused' else C_DIM)
@@ -4016,7 +4069,7 @@ def view_key(ui):
     if st is None:
         return None
     ps, e, b = st['print_stats'], st['extruder'], st['heater_bed']
-    prog = st.get('display_status', {}).get('progress') or st.get('virtual_sdcard', {}).get('progress', 0)
+    prog = job_times(st)[0] if ps.get('filename') else 0
     return (st['webhooks']['state'], st['webhooks'].get('state_message'), ps['state'], ps.get('filename'),
             round(e['temperature']), e['target'], round(b['temperature']), b['target'],
             round((st.get('extruder1') or {}).get('temperature') or 0),

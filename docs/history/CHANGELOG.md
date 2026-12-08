@@ -7,6 +7,21 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-08
 
+- **Screen print time made to agree with Mainsail (TODO 65):** the
+  first change of the day only added units to two numbers that were
+  computed differently from Mainsail's. "Left" now comes from the file
+  position within the G-code body and the filament used, as Mainsail's
+  "Estimate" does (`job_times`; Moonraker's file metadata, asked once
+  per file), and the line reads "12%  29m printed  3h 17m left".
+  `test_dp200_job_times.py`; the suite passes on the dev DP200. On no
+  printer yet.
+- **Stick: one firmware set instead of three pairs:**
+  `install/x1/build_fw_6270.sh` builds the IO core (all 6270 models),
+  the FM core (1X, 2X) and the 7X/5X FM core from the fork pin, byte
+  for byte the builds of 2026-11-30; the image builder takes only that
+  set and the checker compares it with its `SOURCE`. The three pairs
+  were one firmware at three ages (identical commands, pin names
+  added). The pin build has not run on the 1X or 2X.
 - **All-models run-from-USB stick, first image** (PROJECTS #13;
   `docs/usb_stick_all_models.md`): one image with four partitions
   (start files for five model folders, the armhf system for the 1X, 2X,
