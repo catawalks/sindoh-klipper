@@ -17,6 +17,21 @@ far, is in the list as it stood before the last cleanup:
 
 Motion and heat need the owner at the printer and a fresh "bed empty".
 
+### The all-models stick (needs a stick of 4 GB or more)
+
+- Write `klipper_usb_all_<date>.img` to the stick. **1X:** set its hook
+  to a stock boot first (POWER -> SINDOH on our screen), power on with
+  the stick in: our screen within two minutes, Mainsail, the printer's
+  folder on partition 4, the first-start growth; then homing with an
+  empty bed and a small print. **2X:** power on with the stick in (the
+  card stays in): the same, with both heads; this is the first start
+  of the 2X at power-on without typing. On both: pull the stick while
+  idle and see the stop message; afterward nothing new on the printer.
+- A stock DP200 is needed for the DP200 side: the dev DP200 boots our
+  kernel and has no stock root, the work printer has our system
+  installed. Decide: revert the dev DP200 to stock for the test, or
+  wait for another unit.
+
 ### 2X
 
 - **Print tests.** A one-head print on each head, then two colors.
@@ -141,11 +156,21 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ## Agent (no owner needed)
 
-### Next project
+### Current project: the all-models stick
 
-- **One run-from-USB stick for all models** (PROJECTS #13). Starts only
-  after the weekly usage reset, on a Fable model (owner 2026-12-02).
-  DP200, 3DWOX 1, 1X, 2X, 7X/5X.
+- **One run-from-USB stick for all models** (PROJECTS #13, started
+  2026-12-08; [docs/usb_stick_all_models.md](docs/usb_stick_all_models.md)).
+  The image is built and passes its offline checks. Agent, open:
+  (a) run the two start scripts' logic on a PC against stubs of the
+  printer's files (board names, `/proc/mounts`, `/sys/block`);
+  (b) the 3DWOX 1: a look-only config, the driver board read from the
+  board-select pin, then let its start file start;
+  (c) grow partition 4 on a DP200 (which tools its BusyBox has is not
+  known);
+  (d) network settings into the printer's folder;
+  (e) "install to this printer" from the running stick;
+  (f) one armel system for every model instead of two.
+  With the owner and a stick (4 GB or more): see "Owner at a printer".
 
 ### Models and intake (PROJECTS #6 and #14)
 

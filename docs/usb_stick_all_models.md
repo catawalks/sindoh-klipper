@@ -1,8 +1,8 @@
 # One run-from-USB stick for every model
 
-**Status (2026-12-08): design, and the build side in progress. Nothing
-of this layout has run on a printer; the owner has no stick at hand
-yet.** The 1X-only stick that did run is in
+**Status (2026-12-08): the image is built and passes its offline
+checks; nothing of this layout has run on a printer (the owner has no
+stick at hand yet).** The 1X-only stick that did run is in
 [1x_usb_stick.md](1x_usb_stick.md); this page is its successor
 (PROJECTS #13). Progress and what is tested: the table at the end.
 
@@ -147,6 +147,43 @@ stock's programs. What the portable start adds:
   the TMC2224 set-up ([3dwox1_install_plan.md](3dwox1_install_plan.md)).
   Nobody here has a unit.
 
+## What the systems are made of
+
+- **armhf system (partition 2):** a clean archive of the owner's 1X
+  root (`make_stick_root.sh`, read on the idle printer, passed by
+  `check_stick_root.py`), so it is the Klipper host code the 1X and 2X
+  run today (the two printers' `klippy` trees are file for file the
+  same, checked 2026-12-08: `9b174ab` plus local changes, not the fork
+  pin). Over it the builder puts this checkout's start scripts, every
+  model's configs and the screen app.
+- **Firmware, one pair per board** (`x1_stage4.sh` picks by board):
+  `klipper_x1_*.bin` from the 1X archive, `klipper_x2_*.bin` read from
+  the owner's 2X (the six-engine build), `klipper_x7_*.bin` built from
+  the fork tip for the 7X (never run). The 1X and the 2X do not run
+  the same pair.
+- **armel system (partition 3):** the stick installer's payload as it
+  was built (`35db222` of 2026-11-30, the v0.1.2 test payload), with
+  only its stock-side start scripts (`dp200/`) replaced by this
+  checkout's, which know `DP200_RUN`.
+
+## Build and check
+
+```
+python -I install/x1/usb/pack_usb.py --survey <sindoh-model-survey> --out SHE --model all
+FW_DIR=<folder with klipper_x2_*.bin and klipper_x7_*.bin> \
+  sh install/x1/usb/build_stick_image.sh HF_ROOT.tar.gz dp200_klipper_payload.tar.gz SHE OUT.img
+sh install/x1/usb/verify_stick_image.sh OUT.img
+```
+
+In WSL as a normal user (fakeroot); about two minutes. The checker
+reads the image without mounting it: partition table, clean file
+systems, the labels by the same bytes the start scripts read, no ext4
+feature the old kernels lack, the start file in every model folder,
+every file a start script asks for, and nothing of an owner in either
+system. Inputs, firmware and the built image are on the dev PC in
+`D:\DP200\backup\all_models_stick_build\` (local, never published
+from there).
+
 ## Not in the first stick
 
 - The 3DWOX 1 (above).
@@ -176,5 +213,8 @@ stock's programs. What the portable start adds:
 | Image builder: four partitions, two systems | written (`install/x1/usb/build_stick_image.sh`) |
 | 6170 start script | written for the DP200 family (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
-| Offline checks of the image | |
+| Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |
+| Image built | 2026-12-08: 3.4 GB, from the 1X archive of that day and the v0.1.2 test payload |
+| Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
+| The start scripts' logic on a PC (stubs for the printer's files) | not done |
 | First run on the 1X and 2X | waits for a stick |

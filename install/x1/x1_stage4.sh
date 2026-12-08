@@ -125,11 +125,22 @@ start)
     fi
     cp $ST/x1_query.py $ST/x1_gcode.py $ST/x1_estopd.py $ROOT$K/
     inroot chown -R klipper:klipper $K/printer_data $K/x1_query.py $K/x1_gcode.py $K/x1_estopd.py
-    # the 7X's FM core: extruder engine 4, feed engine 3 (fork config/x7_fm.config)
-    FM=$ST/fw/klipper_x1_fm.bin
-    [ "$BOARD" = H_r1 ] && FM=$ST/fw/klipper_x7_fm.bin
-    [ -f $FM ] || { echo "x1_stage4: no $FM"; exit 1; }
-    $U --force --dtcm 0xf9880000 load $ST/fw/klipper_x1_io.bin $FM || exit 1
+    # Each board its own firmware pair. The 7X's FM core: extruder engine
+    # 4, feed engine 3 (fork config/x7_fm.config); its IO core reads the
+    # chamber's ADC input. The 2X's pair is the six-engine build. A root
+    # made for one model carries its pair under the x1 names; the
+    # all-models stick carries klipper_x2_* and klipper_x7_io.bin as well.
+    FM=$ST/fw/klipper_x1_fm.bin; IO=$ST/fw/klipper_x1_io.bin
+    case "$BOARD" in
+    1X_r1) ;;
+    H_r1) FM=$ST/fw/klipper_x7_fm.bin
+          [ -f $ST/fw/klipper_x7_io.bin ] && IO=$ST/fw/klipper_x7_io.bin ;;
+    *) [ -f $ST/fw/klipper_x2_fm.bin ] && FM=$ST/fw/klipper_x2_fm.bin
+       [ -f $ST/fw/klipper_x2_io.bin ] && IO=$ST/fw/klipper_x2_io.bin ;;
+    esac
+    [ -f $FM ] && [ -f $IO ] || { echo "x1_stage4: no $FM or $IO"; exit 1; }
+    echo "x1_stage4: firmware $(basename $IO) $(basename $FM)"
+    $U --force --dtcm 0xf9880000 load $IO $FM || exit 1
     rm -f $ROOT/tmp/klipper_upc_fm $ROOT/tmp/klipper_upc_io
     inroot /usr/local/bin/upctool --force --dtcm 0xf9880000 bridge \
         -f /tmp/klipper_upc_fm -i /tmp/klipper_upc_io > $ROOT/tmp/bridge.log 2>&1 &

@@ -72,5 +72,6 @@ Rules that keep it tidy:
 | The 2X port | [2x_port_plan.md](2x_port_plan.md) (plan and record; it prints, see STATUS); facts in [sindoh: 2x.md](https://github.com/catawalks/sindoh/blob/main/docs/2x.md) |
 | The 1X port | [1x_port_plan.md](1x_port_plan.md); [1x_install_plan.md](1x_install_plan.md) (install, boot, uninstall, update); [1x_usb_stick.md](1x_usb_stick.md) (run-from-USB stick for testers); [1x_slicer_profiles.md](1x_slicer_profiles.md) (Sindoh's slicer settings against ours); facts in [sindoh: 1x.md](https://github.com/catawalks/sindoh/blob/main/docs/1x.md) |
 | The 7X / 5X (no unit) | [7x_port_plan.md](7x_port_plan.md); what picks each model's config: [model_variants.md](model_variants.md) |
+| The all-models run-from-USB stick | [usb_stick_all_models.md](usb_stick_all_models.md) (the 1X-only stick before it: [1x_usb_stick.md](1x_usb_stick.md)) |
 | Files on the dev PC that are in no repository | `D:\DP200\backup\README.md` (the folder index and the naming rule for backups) |
 | History | [history/CHANGELOG.md](history/CHANGELOG.md), everything else in `history/` |

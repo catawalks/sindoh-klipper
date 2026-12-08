@@ -1,4 +1,4 @@
-# Status (overwrite in place; last updated 2026-12-07)
+# Status (overwrite in place; last updated 2026-12-08)
 
 The project: Klipper on Sindoh 3DWOX printers, on the printer's own
 SoC. One page, current state only. What was done and when:
@@ -8,9 +8,10 @@ before 2026-12-05, with the dated notes per printer:
 
 ## Start here
 
-- **Next project:** one run-from-USB stick for all models (PROJECTS
-  #13). It starts only after the weekly usage reset, on a Fable model
-  (owner 2026-12-02).
+- **Current project:** one run-from-USB stick for all models (PROJECTS
+  #13, started 2026-12-08): the image is built and checked on the PC;
+  it waits for a stick and the owner at the 1X and 2X
+  ([usb_stick_all_models.md](usb_stick_all_models.md)).
 - **Until then:** the owner's print tests on the 2X and the 1X (TODO,
   "Owner at a printer").
 - **Wi-Fi drops on the dev DP200:** gone since the access point was
@@ -29,7 +30,7 @@ off (ping, Moonraker, the SSH port).
 | Kernel | **Our mainline 6.18.59** in mtd0, two CPUs | Stock 3.2 | Stock 4.2.8 | Stock 4.2.8 |
 | Our system | Debian root, UBIFS in mtd6 | `/klipper` on the stock root (USB stick install) | `/userdata/klipper/root` on its internal storage; **cold start at every power-on** (no Sindoh program runs) | ext4 `klipper2x` on partition 4 of Sindoh's SD card, mounted at `/tmp/k2x`; **started by hand after a stock boot**, gone at the next power cycle |
 | Reach | SSH :2222 and Moonraker :7125, Wi-Fi 10.10.0.22 | None from the dev PC; the owner carries the stick and logs | SSH :2222 (starts at boot), Moonraker :7125, Mainsail :80, stop port :7126; Wi-Fi 10.10.0.249 | The same ports; Wi-Fi 10.10.0.47; SSH host key changes per restart |
-| Runs | Fork pin `5fcaf77e3` firmware (fm `88257ce7`, io `7532ca0d`), macros with the encoder watch | Test payload `0be1aace` (2026-11-25); `ea217a89` waits on the stick | `klipper/config/x1/`, firmware of the fork pin | `klipper/config/x2/`, six-engine firmware of the fork pin |
+| Runs | Fork pin `5fcaf77e3` firmware (fm `88257ce7`, io `7532ca0d`), macros with the encoder watch | Test payload `0be1aace` (2026-11-25); `ea217a89` waits on the stick | `klipper/config/x1/`; host code `9b174ab` plus local changes, firmware `c98875651` (read 2026-12-08: not the fork pin) | `klipper/config/x2/`; the same host code as the 1X, six-engine firmware `ad46d90cc` |
 | Prints | Yes (full prints with pause, load, resume) | Yes | Yes (Benchy 2026-11-23; cold-start print 11-27) | Yes, both heads (first two-color print 2026-12-03) |
 
 **Fork pin:** `klipper/FORK` = `5fcaf77e3` (upstream Klipper v0.14.0

@@ -15,10 +15,12 @@
 #   SHE_DIR         the folder pack_usb.py --model all wrote
 #   OUT.img         the image
 # Environment:
-#   FW_DIR   folder with klipper_x1_fm.bin, klipper_x1_io.bin and/or
-#            klipper_x7_fm.bin to put into the armhf root's stage/fw (a file
-#            not given is taken from the root archive; all three must be
-#            there in the end)
+#   FW_DIR   folder with the firmware of the boards the root archive was
+#            not made on: klipper_x2_fm.bin and klipper_x2_io.bin (2X),
+#            klipper_x7_fm.bin and klipper_x7_io.bin (7X, 5X). The 1X's
+#            pair, klipper_x1_*.bin, is the root archive's own unless
+#            FW_DIR holds one. All six must be there in the end
+#            (x1_stage4.sh picks the pair by board).
 #   P2MB P3MB P4MB   partition sizes in MB (defaults 1700, 600, 1000)
 #
 # Layout: MBR, four primary partitions:
@@ -28,9 +30,12 @@
 #   3  ext3, label klip-6170: the armel root, marker file KLIPPER_USB
 #   4  ext3, label klip-data: printers/ (a folder per printer is made at
 #      its first start); grown to the end of the stick at the first start
-# Both roots get this checkout's start scripts, configs and screen app
-# over whatever the archives hold: a file in the root that has a namesake
-# in the checkout is replaced.
+# The armhf root gets this checkout's start scripts, configs and screen
+# app over whatever the archive holds: a file in stage/ or usr/local/bin
+# that has a namesake in the checkout is replaced (make the archive from a
+# printer that runs this checkout's state). The armel root keeps what its
+# payload was built with; only its stock-side start scripts (dp200/) are
+# replaced.
 #
 # Needs: sfdisk, mkfs.vfat, mtools (mmd, mcopy), mke2fs with -d, tar, and
 # either root or fakeroot (file owners and device nodes in the roots must
@@ -59,8 +64,7 @@ if [ "$(id -u)" = 0 ]; then FR=""; else
 fi
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
-FORK=$(sed -n 's/^COMMIT=//p' $PORT/klipper/FORK 2>/dev/null | cut -c1-9)
-STAMP="built $(date -u +%Y-%m-%d), port $(git -C $PORT rev-parse --short HEAD 2>/dev/null), fork $FORK"
+STAMP="built $(date -u +%Y-%m-%d), port $(git -C $PORT rev-parse --short HEAD 2>/dev/null), from $(basename "$HF") and $(basename "$EL")"
 
 echo "== partition 1 (FAT32, $P1MB MB)"
 dd if=/dev/zero of=$W/p1.img bs=1M count=$P1MB status=none
@@ -113,7 +117,7 @@ $FR sh -c "
     ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/usr/local/bin $PORT/install/display $HERE/..
     ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/dp200 $PORT/install/printer
     mkdir -p $W/hf/stage/fw
-    for f in klipper_x1_fm.bin klipper_x1_io.bin klipper_x7_fm.bin; do
+    for f in klipper_x1_fm.bin klipper_x1_io.bin klipper_x2_fm.bin klipper_x2_io.bin klipper_x7_fm.bin klipper_x7_io.bin; do
         if [ -n '$FW_DIR' ] && [ -f '$FW_DIR'/\$f ]; then cp '$FW_DIR'/\$f $W/hf/stage/fw/; fi
         [ -s $W/hf/stage/fw/\$f ] || { echo \"no firmware \$f (FW_DIR or the root archive's stage/fw)\"; exit 1; }
     done
@@ -143,10 +147,11 @@ else
     echo '$STAMP' > $W/el/KLIPPER_USB
     [ -f $W/el/dp200/dp200-start.sh ] && [ -f $W/el/etc/dp200/rc.dp200 ] || { echo 'the armel archive is not a payload root (dp200/dp200-start.sh, etc/dp200/rc.dp200)'; exit 1; }
     rm -f $W/el/etc/dp200/on_nand $W/el/etc/dp200/model
+    # only the stock-side start scripts are taken from this checkout (they
+    # must know DP200_RUN); Klipper, its configs, the screen app and
+    # rc.dp200 stay as the payload was built, so that they fit each other
     ROOTDIR=$W/el sh $W/refresh.sh $W/el/dp200 $PORT/install/printer
-    ROOTDIR=$W/el sh $W/refresh.sh $W/el/etc/dp200 $PORT/install/rootfs/etc/dp200
-    ROOTDIR=$W/el sh $W/refresh.sh $W/el/usr/local/bin $PORT/install/display
-    ROOTDIR=$W/el sh $W/refresh.sh $W/el/home/klipper/printer_data/config $CFGS
+    echo \"  payload build: \$(tr '\n' ' ' < $W/el/etc/dp200/build 2>/dev/null)\"
     for g in $W/el/home/klipper/*/.git; do
         if [ -f \$g/config ]; then printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config; fi
     done

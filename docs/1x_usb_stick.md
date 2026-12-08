@@ -1,5 +1,12 @@
 # 1X: a run-from-USB stick for testers
 
+**Superseded 2026-12-08 by the all-models stick
+([usb_stick_all_models.md](usb_stick_all_models.md)): the start script
+and the builder in `install/x1/usb/` now make the four-partition image,
+and the two-partition 1X image described here can no longer be built
+from this checkout (the released `1x-usb-test-1` is unchanged). Kept
+as the record of the first stick and its tests on the owner's 1X.**
+
 **Status (2026-11-30): tested on the owner's 1X from a written stick;
 release image `1x_usb_build/1x_usb_stick.img` (1.8 GB, local) built
 with every fix found in the tests, booted end to end on the owner's 1X.

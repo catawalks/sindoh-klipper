@@ -1,0 +1,114 @@
+#!/bin/sh
+# The all-models stick image (build_stick_image.sh): check it on the PC,
+# without mounting anything.
+#
+#   sh verify_stick_image.sh OUT.img [6270]
+#
+# "6270": the image was built without the armel root (EL_ROOT "-").
+# Checks: the partition table (four primary partitions, MBR, the last one
+# ending at the end of the image), each file system clean (fsck), the
+# labels as the start scripts read them (the same bytes), the start file in
+# every model folder, the files each start script asks for before it stops
+# stock, and that nothing of an owner is in the systems (keys, network
+# settings, user configs, databases, print files). Exit 1 on any failure.
+# Needs: sfdisk, dd, od, e2fsck, dumpe2fs, debugfs, mdir.
+IMG=${1:?usage: verify_stick_image.sh OUT.img [6270]}
+ONLY=$2
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+bad=0
+ok() { echo "ok    $*"; }
+no() { echo "FAIL  $*"; bad=1; }
+
+sfdisk -d "$IMG" > $W/table || { no "no partition table"; exit 1; }
+grep -q '^label: dos' $W/table && ok "MBR partition table" || no "not an MBR table"
+n=$(grep -c 'start=' $W/table)
+[ "$n" = 4 ] && ok "four partitions" || no "$n partitions, not four"
+total=$(( $(stat -c %s "$IMG") / 512 ))
+i=0
+grep 'start=' $W/table | sed 's/.*start= *\([0-9]*\), *size= *\([0-9]*\), *type= *\([0-9a-f]*\).*/\1 \2 \3/' > $W/parts
+while read s z t; do
+    i=$((i+1))
+    eval "S$i=$s Z$i=$z T$i=$t"
+    dd if="$IMG" of=$W/p$i bs=1M skip=$((s / 2048)) count=$((z / 2048)) status=none
+done < $W/parts
+[ "$T1" = c ] && ok "partition 1 is FAT32 (type c)" || no "partition 1 type $T1"
+[ "$((S4 + Z4))" = "$total" ] && ok "partition 4 ends at the end of the image" || no "partition 4 ends at $((S4 + Z4)), image has $total sectors"
+# the size field the grow step rewrites (entry 4: byte 506) must hold partition 4's size
+f=$(od -An -tu4 -j506 -N4 "$IMG" | tr -d ' ')
+[ "$f" = "$Z4" ] && ok "table entry 4 size field at byte 506" || no "byte 506 holds $f, partition 4 has $Z4 sectors"
+
+label() { dd if=$1 bs=1 skip=1144 count=9 2>/dev/null; }
+magic() { od -An -tx1 -j1080 -N2 $1 | tr -d ' '; }
+for x in "2 klip-6270" "3 klip-6170" "4 klip-data"; do
+    set -- $x
+    [ "$(magic $W/p$1)" = 53ef ] && [ "$(label $W/p$1)" = "$2" ] && ok "partition $1 label $2" || no "partition $1: label '$(label $W/p$1)', wanted $2"
+    e2fsck -fn $W/p$1 > $W/fsck 2>&1 && ok "partition $1 file system clean" || { no "partition $1 fsck"; tail -n 3 $W/fsck; }
+done
+feat=$(dumpe2fs -h $W/p2 2>/dev/null | sed -n 's/^Filesystem features: *//p')
+for b in metadata_csum 64bit orphan_file; do
+    case " $feat " in *" $b "*) no "partition 2 has $b (the 4.2 kernel cannot mount it)" ;; esac
+done
+for p in 3 4; do
+    feat=$(dumpe2fs -h $W/p$p 2>/dev/null | sed -n 's/^Filesystem features: *//p')
+    for b in extent metadata_csum 64bit huge_file flex_bg dir_nlink extra_isize; do
+        case " $feat " in *" $b "*) no "partition $p has $b (not ext3: the 3.2 kernel's ext3 cannot mount it)" ;; esac
+    done
+done
+ok "file system features looked at"
+
+has() { debugfs -R "stat $2" $W/p$1 2>/dev/null | grep -q 'Type:'; }
+FOLDERS="_update_rodin_1x _update_rodin_prime _update_rodin_h"
+[ "$ONLY" = 6270 ] || FOLDERS="$FOLDERS _update_rodin _update_rodin_up"
+for f in $FOLDERS; do
+    mdir -i $W/p1 ::$f/unmistakable_klipper_usb.she > /dev/null 2>&1 && ok "start file in $f" || no "no start file in $f"
+done
+mdir -i $W/p1 ::README.txt > /dev/null 2>&1 && ok "README.txt" || no "no README.txt on partition 1"
+
+for f in KLIPPER_USB stage/x1_boot.sh stage/x1_stage4.sh stage/x1_web.sh stage/x1_stop.sh stage/bin/upctool \
+         stage/x1_machine_cfg.sh stage/x2_machine_cfg.sh stage/x7_machine_cfg.sh usr/bin/python3 \
+         stage/printer.cfg stage/x1_printer.cfg stage/x1_macros.cfg \
+         stage/x2_user_printer.cfg stage/x2_printer.cfg stage/x2_thermistors.cfg stage/x2_board_r2.cfg \
+         stage/x7_stage4.cfg stage/x7_user_printer.cfg stage/x7_printer.cfg stage/x7_macros.cfg \
+         stage/fw/klipper_x1_fm.bin stage/fw/klipper_x1_io.bin stage/fw/klipper_x2_fm.bin stage/fw/klipper_x2_io.bin \
+         stage/fw/klipper_x7_fm.bin stage/fw/klipper_x7_io.bin \
+         home/klipper/klipper/klippy/klippy.py home/klipper/moonraker/moonraker/moonraker.py \
+         usr/local/bin/dp200_screen.py home/klipper/printer_data/config; do
+    has 2 /$f || no "partition 2: no /$f"
+done
+ok "partition 2 files looked at"
+if [ "$ONLY" != 6270 ]; then
+    for f in KLIPPER_USB dp200/dp200-start.sh dp200/dp200-mounts.sh dp200/dp200-netd.sh dp200/dp200-wifi.sh dp200/dp200-powerkey.sh dp200/upctool \
+             etc/dp200/rc.dp200 usr/bin/python3 opt/dp200/fm.bin opt/dp200/io.bin usr/local/bin/upctool \
+             home/klipper/klipper/klippy/klippy.py home/klipper/moonraker/moonraker/moonraker.py \
+             home/klipper/printer_data/config/printer.cfg home/klipper/printer_data/config/dp200_printer.cfg \
+             home/klipper/printer_data/config/dp200_macros.cfg home/klipper/printer_data/config/dp200_model_dp200.cfg \
+             home/klipper/printer_data/config/dp200_model_dp201.cfg home/klipper/printer_data/config/printer_dp201.cfg; do
+        has 3 /$f || no "partition 3: no /$f"
+    done
+    debugfs -R "cat /dp200/dp200-start.sh" $W/p3 2>/dev/null | grep -q 'DP200_RUN' && ok "partition 3 start script knows DP200_RUN" || no "partition 3: dp200-start.sh without DP200_RUN"
+    for f in etc/dp200/on_nand etc/dp200/model; do has 3 /$f && no "partition 3: /$f must not be there"; done
+    ok "partition 3 files looked at"
+fi
+has 4 /printers && ok "partition 4 has printers/" || no "partition 4: no printers/"
+[ -z "$(debugfs -R 'ls -p /printers' $W/p4 2>/dev/null | awk -F/ '$6 != "." && $6 != ".." && $6 != ""')" ] && ok "no printer folder in the image" || no "partition 4 holds a printer folder"
+
+# nothing of an owner in the systems
+for p in 2 3; do
+    [ "$p" = 3 ] && [ "$ONLY" = 6270 ] && continue
+    mkdir $W/x$p
+    debugfs -R "rdump / $W/x$p" $W/p$p > /dev/null 2>&1 || true
+    c=$(find $W/x$p -type f | wc -l)
+    [ "$c" -gt 5000 ] || no "partition $p: only $c files could be read out for the owner-file check"
+    find $W/x$p \( -name authorized_keys -o -name 'id_*' -o -name known_hosts -o -name '*_history' \
+        -o -name 'wpa_supplicant*.conf' -o -name 'ssh_host_*' -o -name '*variables.cfg' \
+        -o -name 'x1_machine.cfg' -o -name 'x2_machine*.cfg' -o -name 'x7_machine*.cfg' -o -name 'dp200_machine.cfg' \
+        -o -name '.moonraker.uuid' \) ! -path '*/usr/share/*' > $W/found 2>/dev/null
+    find $W/x$p/home/klipper/printer_data/database $W/x$p/home/klipper/printer_data/gcodes $W/x$p/home/klipper/printer_data/logs \
+        $W/x$p/root -type f >> $W/found 2>/dev/null
+    grep -rlE 'BEGIN [A-Z ]*PRIVATE KEY|^[[:space:]]*(psk|ssid)[[:space:]]*=' $W/x$p/etc $W/x$p/home/klipper/printer_data $W/x$p/stage $W/x$p/dp200 2>/dev/null >> $W/found
+    if [ -s $W/found ]; then no "partition $p holds owner files:"; sed "s|$W/x$p|   |" $W/found; else ok "partition $p: no keys, network settings, user configs, databases or print files"; fi
+    rm -rf $W/x$p
+done
+[ $bad = 0 ] && echo "PASS" || echo "FAILED"
+exit $bad

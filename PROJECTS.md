@@ -32,7 +32,7 @@ The numbers are stable; other documents refer to them.
 | 10 | Before a release | v0.1.0 beta pre-release out 11-20; v0.1.2 test payloads on the work printer; open: the checklist's hardware tests (docs/release_checklist.md) |
 | 11 | G-code and log storage | Decided; to build with the end-goal install |
 | 12 | Wi-Fi chip firmware study | Low priority; a side session has started |
-| 13 | Run-from-USB stick (portable version) | **Next project** (owner 12-02): one stick for the DP200, 3DWOX 1, 1X, 2X and 7X/5X; starts after the weekly usage reset, on a Fable model |
+| 13 | Run-from-USB stick (portable version): **current project** | **Next project** (owner 12-02): one stick for the DP200, 3DWOX 1, 1X, 2X and 7X/5X; starts after the weekly usage reset, on a Fable model |
 | 14 | Taking in a model without the hardware | Works: blind runs passed on the 1X and 2X; 7X/5X and 3DWOX 1 taken in (docs/model_intake.md, model_intake_results.md) |
 
 ---
@@ -265,7 +265,15 @@ stick for every model with readable firmware** (DP200, 3DWOX 1, 1X, 2X,
 7X/5X). The owner wants it worked out and run by a Fable model, after
 the weekly usage reset: do not start it before then.
 
-**Status:** the 1X stick exists, ran on the owner's 1X and is out as
+**Status (2026-12-08): the all-models stick is designed, its image
+built and checked on the PC, not yet run on a printer**
+([docs/usb_stick_all_models.md](docs/usb_stick_all_models.md)): four
+partitions (start files, armhf system, armel system, printers'
+folders), the 2X in the start script, a portable start for the DP200
+family, each printer's settings in a folder named by its MAC address.
+Not in it yet: the 3DWOX 1 (its start file does nothing), "install to
+this printer", one system for all. Before that: the 1X stick exists,
+ran on the owner's 1X and is out as
 pre-release `1x-usb-test-1` ([docs/1x_usb_stick.md](docs/1x_usb_stick.md),
 `install/x1/usb/`). The 7X/5X start is written, not run, no image
 built (TODO 64). The DP200 stick is an installer, not a portable

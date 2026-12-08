@@ -7,6 +7,21 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-08
 
+- **All-models run-from-USB stick, first image** (PROJECTS #13;
+  `docs/usb_stick_all_models.md`): one image with four partitions
+  (start files for five model folders, the armhf system for the 1X, 2X,
+  7X and 5X, the armel system for the DP200 family, a data partition
+  with one folder per printer). New: the 2X in the 6270 start script
+  and in `x1_boot.sh`, a portable start for the DP200 family
+  (`install/usb/unmistakable_klipper_portable.sh`; our DP200 scripts
+  keep their run files in RAM under `DP200_RUN`), `pack_usb.py --model
+  all`, the four-partition builder, an offline checker
+  (`verify_stick_image.sh`), a firmware pair per board in
+  `x1_stage4.sh`. Built from a fresh archive of the 1X's root and the
+  v0.1.2 test payload; passes the checker. Not run on any printer.
+- **Read on the printers:** the 1X and 2X run the same host code
+  (`9b174ab` plus local changes) and different firmware (`c98875651`,
+  `ad46d90cc`), not the fork pin; STATUS corrected.
 - **Wi-Fi watchdog returns to the preferred network** (TODO 26b): it
   now scans before looking for a higher saved network, and makes no
   scan while the top one is current. Code and test only; not deployed.
