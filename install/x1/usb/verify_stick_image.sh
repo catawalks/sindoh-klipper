@@ -70,17 +70,17 @@ for f in KLIPPER_USB stage/x1_boot.sh stage/x1_stage4.sh stage/x1_web.sh stage/x
          stage/printer.cfg stage/x1_printer.cfg stage/x1_macros.cfg \
          stage/x2_user_printer.cfg stage/x2_printer.cfg stage/x2_thermistors.cfg stage/x2_board_r2.cfg \
          stage/x7_stage4.cfg stage/x7_user_printer.cfg stage/x7_printer.cfg stage/x7_macros.cfg \
-         stage/fw/klipper_x1_io.bin stage/fw/klipper_x1_fm.bin stage/fw/klipper_x7_fm.bin stage/fw/SOURCE \
+         stage/fw/klipper_x1_io.bin stage/fw/klipper_x1_fm.bin stage/fw/SOURCE \
          home/klipper/klipper/klippy/klippy.py home/klipper/moonraker/moonraker/moonraker.py \
          usr/local/bin/dp200_screen.py home/klipper/printer_data/config; do
     has 2 /$f || no "partition 2: no /$f"
 done
 ok "partition 2 files looked at"
-# one firmware set: exactly the three files, each as its SOURCE says
+# one firmware pair: exactly the two files, each as its SOURCE says
 fwl=$(debugfs -R 'ls -p /stage/fw' $W/p2 2>/dev/null | awk -F/ '$6 ~ /\.bin$/ {print $6}' | sort | tr '\n' ' ')
-[ "$fwl" = "klipper_x1_fm.bin klipper_x1_io.bin klipper_x7_fm.bin " ] && ok "one firmware set (three files)" || no "partition 2 firmware files: $fwl"
+[ "$fwl" = "klipper_x1_fm.bin klipper_x1_io.bin " ] && ok "one firmware pair for every 6270 model" || no "partition 2 firmware files: $fwl"
 mkdir $W/fw
-for f in klipper_x1_io.bin klipper_x1_fm.bin klipper_x7_fm.bin SOURCE; do debugfs -R "cat /stage/fw/$f" $W/p2 > $W/fw/$f 2>/dev/null; done
+for f in klipper_x1_io.bin klipper_x1_fm.bin SOURCE; do debugfs -R "cat /stage/fw/$f" $W/p2 > $W/fw/$f 2>/dev/null; done
 (cd $W/fw && sed 1d SOURCE | md5sum -c --quiet - > /dev/null 2>&1) && ok "firmware matches its SOURCE ($(head -1 $W/fw/SOURCE | cut -c1-14))" || no "firmware does not match stage/fw/SOURCE"
 if [ "$ONLY" != 6270 ]; then
     for f in KLIPPER_USB dp200/dp200-start.sh dp200/dp200-mounts.sh dp200/dp200-netd.sh dp200/dp200-wifi.sh dp200/dp200-powerkey.sh dp200/upctool \

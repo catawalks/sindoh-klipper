@@ -16,10 +16,9 @@
 #   OUT.img         the image
 # Environment:
 #   FW_DIR   the folder build_fw_6270.sh wrote (required): the firmware
-#            set of one fork commit, klipper_x1_io.bin (every 6270
-#            model), klipper_x1_fm.bin (1X, 2X), klipper_x7_fm.bin (7X,
-#            5X) and SOURCE. It replaces whatever firmware the root
-#            archive came with.
+#            pair of one fork commit for every 6270 model,
+#            klipper_x1_io.bin and klipper_x1_fm.bin, and SOURCE. It
+#            replaces whatever firmware the root archive came with.
 #   P2MB P3MB P4MB   partition sizes in MB (defaults 1700, 600, 1000)
 #
 # Layout: MBR, four primary partitions:
@@ -116,7 +115,7 @@ $FR sh -c "
     ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/usr/local/bin $PORT/install/display $HERE/..
     ROOTDIR=$W/hf sh $W/refresh.sh $W/hf/dp200 $PORT/install/printer
     rm -rf $W/hf/stage/fw; mkdir -p $W/hf/stage/fw
-    for f in klipper_x1_io.bin klipper_x1_fm.bin klipper_x7_fm.bin SOURCE; do
+    for f in klipper_x1_io.bin klipper_x1_fm.bin SOURCE; do
         [ -s '$FW_DIR'/\$f ] || { echo \"no \$f in FW_DIR (build_fw_6270.sh makes the set)\"; exit 1; }
         cp '$FW_DIR'/\$f $W/hf/stage/fw/
     done

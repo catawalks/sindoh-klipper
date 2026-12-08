@@ -184,7 +184,8 @@ H key), as the 1X's does in `_update_rodin_1x`.
   the tester puts `KLIPPER_FULL.txt` on the stick's first partition;
   then the full config (`x7_user_printer.cfg`, the template
   `klipper/config/x7/printer.cfg`). `x1_stage4.sh` starts only `x7_*`
-  configs on `H_r1`, and loads `fw/klipper_x7_fm.bin` there.
+  configs on `H_r1`; the firmware is the 1X/2X's (one set for the
+  6270 line since 2026-12-08).
 - **Stock's guards** (`x1_stop.sh`): on `H_r1` every
   `recovery.check.sh` and `recovery_watchdog.sh` is frozen before the
   motion program is stopped; nothing goes on unless they are. (The
@@ -199,10 +200,11 @@ H key), as the 1X's does in `_update_rodin_1x`.
   its own power key reader off; the Z height paper test at X 195,
   Y 195.
 - **Image:** `STICK_MODEL=7x FW_DIR=... build_stick_image.sh` adds the
-  7X configs and firmware (FM from `config/x7_fm.config`, IO from
-  `config/x1_io.config`, fork 5fcaf77e3) to the root made from a 1X's
-  (`make_stick_root.sh`). Batch mode passes the look-only and the full
-  configs (7X and 5X) with those two builds' dictionaries.
+  7X configs to the root made from a 1X's (`make_stick_root.sh`); the
+  firmware is the one 6270 set (`install/x1/build_fw_6270.sh`). Batch
+  mode passed the look-only and the full configs (7X and 5X) with the
+  dictionaries of the 2026-11-30 builds; since 2026-12-08 the stick is
+  the all-models image ([usb_stick_all_models.md](usb_stick_all_models.md)).
 
 Open before a tester gets one: build the image; check the chamber relay
 (GPIO 192) is off when stock's program stops (the look-only config does
@@ -229,18 +231,20 @@ not drive it); how `auto_update.sh` is started at power-on on the 7X
    `5fcaf77e3`): (a) the engines' control values go by engine number
    (extruder 0x33024/0x33034, feed 0x30224/0x30334, bit 4 = direction
    on both models); the 1X/2X have the extruder on engine 3 and the
-   feed on 4, the 7X the other way round: build option
-   `CONFIG_UPC_X7_ENGINES`, build config `config/x7_fm.config` (the IO
-   core builds from `x1_io.config`); (b) the probes' servo lines need
+   feed on 4, the 7X the other way round. First a build option
+   (`CONFIG_UPC_X7_ENGINES`, its own FM file); since 2026-12-08 (fork
+   `e3034b25d`) the config says it: direction pin `smot_dir_e4` makes
+   engine 4 the extruder, `smot_dir_f3` engine 3 the feed, and one FM
+   file serves the whole 6270 line. In the emulator the new file
+   writes the same engine registers for the 7X layout as the 7X build
+   did; (b) the probes' servo lines need
    no firmware change: Klipper's `[bltouch]` drives its control pin
    as software PWM (20 ms, timer-timed pulses), and PWM block 1's
    configuration bits (0x28) are stock's 0x29 without the run bit;
    (c) ADC inputs 8 to 15 as pins `adc8`..`adc15` (160..167), for the
    chamber on input 10. The six engines came earlier (`ad46d90cc`, for
    the 2X). The 1X/2X/DP200 builds only gain the new pin names in
-   their dictionaries (commands and code unchanged). `klipper/FORK`
-   is not moved yet: it pins the DP200 build, which has not run the
-   newer fork commits.
+   their dictionaries (commands and code unchanged).
 2. Config draft `klipper/config/x7/` from the two intakes' sheets
    (pins renamed to our firmware's names), with the 5X's print area as
    a model file (as the DP200's DP201/DP203 files). **Done

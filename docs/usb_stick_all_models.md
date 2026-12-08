@@ -163,18 +163,15 @@ stock's programs. What the portable start adds:
   `sindoh_sound.py`, each the same file as in the fork pin): the pin's
   host code except for one comment line in `upc_stats.py`). Over it the builder puts this checkout's start scripts, every
   model's configs and the screen app.
-- **Firmware, one set from the fork pin** (`install/x1/build_fw_6270.sh`,
-  three files): `klipper_x1_io.bin` for every 6270 model,
-  `klipper_x1_fm.bin` for the 1X and 2X, `klipper_x7_fm.bin` for the 7X
-  and 5X (the same code with one build option: their extruder and feed
-  engines are the other way round). The first image of 2026-12-08
-  carried three pairs instead (the 1X's and the 2X's own files and the
-  7X build); they were the same firmware at three ages, three fork
-  commits apart: the commands are identical and only pin names were
-  added (the sixth engine, ADC inputs 8 to 15), read from the files'
-  own dictionaries. **The pin build itself has not run on the 1X or
-  the 2X yet**: the 1X runs `c98875651` (three commits older), the 2X
-  `ad46d90cc` (two older).
+- **Firmware, one pair from the fork pin for every 6270 model**
+  (`install/x1/build_fw_6270.sh`): `klipper_x1_io.bin` and
+  `klipper_x1_fm.bin`. The 7X and 5X have their extruder and feed
+  engines the other way round from the 1X and 2X; their config says so
+  with its direction pin names (`smot_dir_e4`, `smot_dir_f3`, fork
+  `e3034b25d`), so they need no build of their own. The first image
+  of 2026-12-08 carried three pairs (the 1X's and the 2X's own files
+  and a 7X build): one firmware at three ages, with identical commands
+  and only pin names added between them.
 - **armel system (partition 3):** the stick installer's payload as it
   was built (`35db222` of 2026-11-30, the v0.1.2 test payload), with
   only its stock-side start scripts (`dp200/`) replaced by this

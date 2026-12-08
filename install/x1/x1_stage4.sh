@@ -125,13 +125,9 @@ start)
     fi
     cp $ST/x1_query.py $ST/x1_gcode.py $ST/x1_estopd.py $ROOT$K/
     inroot chown -R klipper:klipper $K/printer_data $K/x1_query.py $K/x1_gcode.py $K/x1_estopd.py
-    # One firmware set for every 6270 board, built from one fork commit
-    # (build_fw_6270.sh): the IO core is the same file on all of them, the
-    # FM core the same on the 1X and 2X. Only the 7X and 5X have their
-    # own FM build: extruder on engine 4, feed on engine 3, a build
-    # option in the fork (config/x7_fm.config).
+    # One firmware pair for every 6270 board (build_fw_6270.sh). What
+    # differs between the models is in their configs.
     FM=$ST/fw/klipper_x1_fm.bin; IO=$ST/fw/klipper_x1_io.bin
-    [ "$BOARD" = H_r1 ] && FM=$ST/fw/klipper_x7_fm.bin
     [ -f $FM ] && [ -f $IO ] || { echo "x1_stage4: no $FM or $IO"; exit 1; }
     echo "x1_stage4: firmware $(basename $IO) $(basename $FM)"
     $U --force --dtcm 0xf9880000 load $IO $FM || exit 1
