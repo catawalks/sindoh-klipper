@@ -168,7 +168,6 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   board-select pin, then let its start file start;
   (c) grow partition 4 on a DP200 (which tools its BusyBox has is not
   known);
-  (d) network settings into the printer's folder;
   (e) "install to this printer" from the running stick;
   (f) one armel system for every model instead of two.
   With the owner and a stick (4 GB or more): see "Owner at a printer".

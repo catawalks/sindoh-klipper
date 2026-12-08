@@ -161,6 +161,20 @@ job() {
         else
             say "could not bind the printer folder: printer_data stays in the system partition"
         fi
+        # etc/dp200 holds the system's start files AND the printer's
+        # settings (WiFi networks, static addresses, time zone, camera):
+        # the printer's copy gets the system's files anew at every start,
+        # keeps everything else, and is bound over the system's
+        mkdir -p $P/etc_dp200
+        for f in $R/etc/dp200/*; do
+            [ -f "$f" ] || continue
+            case "$(basename $f)" in
+            rc.dp200|init.mainline|build) cp -a $f $P/etc_dp200/ ;;
+            *) [ -e $P/etc_dp200/$(basename $f) ] || cp -a $f $P/etc_dp200/ ;;
+            esac
+        done
+        [ -x $P/etc_dp200/rc.dp200 ] && mount -o bind $P/etc_dp200 $R/etc/dp200 >> $LOG 2>&1 ||
+            say "could not bind the settings folder: network settings stay in the system partition"
     else
         say "no usable partition 4 or no wired MAC address: printer_data stays in the system partition"
         [ -f $C/dp200_model.cfg ] || NEW=1

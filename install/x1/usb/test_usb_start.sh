@@ -125,6 +125,7 @@ check "1X: printer folder named by the MAC, lower case" "[ -d $F/tmp/x1_usb/data
 check "1X: skeleton copied into the folder" "[ -f $F/tmp/x1_usb/data/printers/001122aabbcc/printer_data/config/moonraker.conf ]"
 check "1X: MODEL written" "grep -q '^1X_r1 ROD1X_200916_2' $F/tmp/x1_usb/data/printers/001122aabbcc/MODEL"
 check "1X: folder bound onto printer_data" "grep -q 'mount -o bind .*printers/001122aabbcc/printer_data .*root/home/klipper/printer_data' $F/calls"
+check "1X: settings folder bound onto etc/dp200" "[ -d $F/tmp/x1_usb/data/printers/001122aabbcc/etc_dp200 ] && grep -q 'mount -o bind .*printers/001122aabbcc/etc_dp200 .*root/etc/dp200' $F/calls"
 check "1X: machine file written" "[ -f $F/tmp/x1_usb/root/home/klipper/printer_data/config/x1_machine.cfg ]"
 check "1X: x1_boot.sh run with the stick's root" "grep -q 'x1_boot stub: USB=1 FULL= ROOT=$F/tmp/x1_usb/root BASE=$F/tmp/x1_usb/base' $F/calls"
 check "1X: stick pulled: stop sent" "grep -q 'the stick is gone' $L && grep -q '^nc ' $F/calls"

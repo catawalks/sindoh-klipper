@@ -100,6 +100,7 @@ check "DP200: new printer folder, by MAC" "[ -f $P/printer_data/config/printer.c
 check "DP200: MODEL written" "grep -q '^3DP200Q RODIN_200730_2' $P/MODEL"
 check "DP200: folder bound onto printer_data" "grep -q 'mount -o bind .*printers/001122aabbcc/printer_data .*root/home/klipper/printer_data' $F/calls"
 check "DP200: model file and model ID" "grep -q 'dp200_model_dp200.cfg' $C/dp200_model.cfg && grep -q '^model=3DP200Q' $F/tmp/k_usb/root/etc/dp200/model"
+check "DP200: settings folder has the start files and is bound over etc/dp200" "[ -x $P/etc_dp200/rc.dp200 ] && grep -q 'mount -o bind .*printers/001122aabbcc/etc_dp200 .*root/etc/dp200' $F/calls"
 check "DP200: on_nand removed" "[ ! -e $F/tmp/k_usb/root/etc/dp200/on_nand ]"
 # X -15: (100 - 15) * 255 / 200 = 108.375 -> 109 -> 109.25 / 255 = 0.4284; E 50: 191.25 -> 192 -> 0.7539
 check "DP200: motor currents from the database" "grep -A2 'motor_current_x' $C/dp200_machine.cfg | grep -q 'value: 0.4284' && grep -A2 'motor_current_e' $C/dp200_machine.cfg | grep -q 'value: 0.7539'"
@@ -108,7 +109,10 @@ check "DP200: stick pulled: cores held from the RAM copy" "grep -q 'the stick is
 # ---- the same printer again, with a newer system and an owner's change
 echo "owner edit" > $F/tmp/k_usb/data/printers/001122aabbcc/printer_data/config/printer.cfg
 echo "system dp200_macros.cfg v1" > $F/tmp/k_usb/data/printers/001122aabbcc/printer_data/config/dp200_macros.cfg
+echo "owner network" > $F/tmp/k_usb/data/printers/001122aabbcc/etc_dp200/wpa_supplicant.conf
+echo "old start file" > $F/tmp/k_usb/data/printers/001122aabbcc/etc_dp200/rc.dp200
 run dp200 3DP200Q RODIN_200730_2 $K keep
+check "again: the owner's network settings kept, the start file renewed" "grep -q 'owner network' $P/etc_dp200/wpa_supplicant.conf && ! grep -q 'old start file' $P/etc_dp200/rc.dp200"
 check "again: no new folder" "! grep -q 'new printer folder' $F/out && grep -q 'printer folder: printers/001122aabbcc' $L"
 check "again: the owner's printer.cfg kept" "grep -q 'owner edit' $P/printer_data/config/printer.cfg"
 check "again: the system's files brought along" "grep -q 'v2' $P/printer_data/config/dp200_macros.cfg"

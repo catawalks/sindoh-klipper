@@ -4,7 +4,8 @@
 # NOTHING is written to the printer: no file on its eMMC or NAND is created
 # or changed. Our system lives on the stick's second partition (ext4); what
 # belongs to a printer (settings, print files, logs) is on the stick's
-# fourth, in a folder named by the printer's wired MAC address. Take the
+# fourth, in a folder named by the printer's wired MAC address (print
+# files, calibration, and the network settings made on our screen). Take the
 # stick out and switch the printer off and on: it is a stock printer again.
 #
 # How it starts: Sindoh's own /app/auto_update.sh runs every
@@ -159,6 +160,11 @@ printer_folder() {
     echo "$BOARD $(sed -n 's/.*\(ROD[A-Z0-9]*_[0-9]*_[0-9]*\|PRIME_[0-9]*_[0-9]*\).*/\1/p' /snapshot_version.sh 2>/dev/null | head -n 1)" > $P/MODEL
     mount -o bind $P/printer_data $K >> $LOG 2>&1 ||
         { say "could not bind the printer folder: printer_data stays in the system partition"; return; }
+    # the network settings made on our screen (etc/dp200: the WiFi
+    # networks, static addresses, time zone) belong to the printer too
+    mkdir -p $P/etc_dp200 $R/etc/dp200
+    mount -o bind $P/etc_dp200 $R/etc/dp200 >> $LOG 2>&1 ||
+        say "could not bind the settings folder: network settings stay in the system partition"
     say "printer folder: printers/$MAC"
 }
 

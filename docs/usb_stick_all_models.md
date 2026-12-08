@@ -74,14 +74,18 @@ this repository.
 ```
 printers/<wired MAC, lower case, no colons>/
     printer_data/        config, saved variables, database, gcodes, logs
+    etc_dp200/           the settings made on our screen: WiFi networks,
+                         static addresses, time zone, camera
     MODEL                what the start script found (board, model ID, firmware)
 ```
 
 At start the folder is made if missing (seeded from the system's
 `printer_data` skeleton) and bind-mounted onto the system's
-`home/klipper/printer_data`. Network settings are not in it yet: they
-stay in the system partition (`etc/dp200/`), so a new image asks for
-the Wi-Fi again. Open point below.
+`home/klipper/printer_data`; `etc_dp200` is bound onto the system's
+`etc/dp200`. On the DP200 family that folder also holds the system's
+own start files (`rc.dp200`, `init.mainline`, `build`): those are
+copied into the printer's folder anew at every start, everything else
+in it is the printer's and is kept.
 
 ## The start, both families
 
@@ -191,7 +195,6 @@ from there).
 - "Install to this printer" from the running stick (PROJECTS #13,
   point 5).
 - One armel system for every model.
-- Network settings in the printer's folder.
 - A/B system partitions for updates.
 
 ## Where each model can be tested
