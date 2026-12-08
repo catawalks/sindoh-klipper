@@ -240,7 +240,8 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   There is no Pillow on the PC or in WSL, so it runs on a printer
   (copy `install/display/` to `/tmp`, `python3 test_...py`). Still
   open: make it model-aware (1X: DP200-only checks fail; 2X: stops at
-  NOZZLE); `check_text_fit.py` cannot render `preheat2`.
+  NOZZLE). `check_text_fit.py` runs clean again (40 pages each for the
+  DP200, DP201 and 1X sets, no overflow, 12-08).
 - 65. **Print time on the screen:** the two numbers agreed all along
   ("29:00" was minutes and seconds, "2:49" hours and minutes: 3:18 in
   all against Mainsail's 3:17 to 3:22). The print page now writes the

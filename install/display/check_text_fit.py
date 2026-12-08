@@ -45,7 +45,8 @@ except Exception:
     ui.cmds = None
 ui.info = S.system_info(ui.ip)
 pages = sorted(n[5:] for n in dir(S.UI) if n.startswith('page_'))
-skip = {'console', 'key_held', 'powering'}
+# (preheat2 is no screen of its own: page_preheat draws it on a two-head printer)
+skip = {'console', 'key_held', 'powering', 'preheat2'}
 CUR = ''
 for name in pages:
     if name in skip:
