@@ -40,6 +40,15 @@ mnt devpts /dev/pts gid=5,mode=620,ptmxmode=666
 mnt tmpfs /run mode=755,size=16m
 mnt tmpfs /tmp mode=1777,size=64m
 mount -o remount,rw /
+# On the NAND, the logs in RAM, as dp200-start.sh does on the stock side
+# (rc.dp200 packs a set onto the flash at every stop and on a Klipper
+# error). A card or stick root keeps them on the card.
+if grep -q ' / ubifs ' /proc/mounts; then
+    mkdir -p /var/log /home/klipper/printer_data/logs
+    mnt tmpfs /var/log mode=755,size=16m
+    mnt tmpfs /home/klipper/printer_data/logs mode=755,size=16m
+    chown "$(grep '^klipper:' /etc/passwd | cut -d: -f3,4)" /home/klipper/printer_data/logs
+fi
 mkdir -p /run/dp200 /run/wpa_supplicant /var/log
 exec >> $LOG 2>&1 </dev/null
 echo "==== dp200 init $(date) kernel $(uname -r)"

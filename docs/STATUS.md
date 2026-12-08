@@ -1,4 +1,4 @@
-# Status (overwrite in place; last updated 2026-12-06)
+# Status (overwrite in place; last updated 2026-12-07)
 
 The project: Klipper on Sindoh 3DWOX printers, on the printer's own
 SoC. One page, current state only. What was done and when:
@@ -45,6 +45,8 @@ end-goal install ([end_goal_install_plan.md](end_goal_install_plan.md)).
   (the debug hang watchdog also resets it 30 s after a Shutdown: TODO 48).
 - **Wi-Fi:** `mwifiex_usb.ko` 0028, power save on, saved networks
   limited to 2.4 GHz (the module has no usable 5 GHz antenna).
+- **Logs:** in RAM since 2026-12-07 (two 16 MB tmpfs); saved sets in
+  `/var/lib/dp200/saved_logs` (TODO 72).
 - **Its own printer.cfg:** `[axis_twist_compensation]`, probe
   `z_offset` 2.618, `[input_shaper]` (X `2hump_ei` 87.4, Y `2hump_ei`
   39.0), `max_accel` 2500. numpy copied in by hand.

@@ -262,17 +262,20 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 39. Optional: move the kernel/NAND/U-Boot test scripts from `tools/`
   to sindoh-kernel ([tools/README.md](tools/README.md) lists them).
 
-- 72. **Where our logs go (owner asked 2026-12-07; no decision yet).**
-  Stock, read 12-07: the DP200 (3.2) runs BusyBox syslogd and klogd
-  into `/var/log/messages` on the NAND root, every level, capped by
-  BusyBox's rotation (200 KB plus one old file); the 1X and 2X link
-  `/var/log` to `/tmp` (RAM). On all three the app's output goes
-  through `/app/stdin2log`: a buffer in RAM, written out
-  (`/tmp/log.txt`, then a zip under `/app`) only when an error log is
-  made. Ours on the DP200's NAND root: Moonraker and Klipper logs, our
-  init and screen logs, about 1.3 MB a day, wear negligible (max/mean
-  erase count 131/18). Options if wanted: logs in RAM with a copy at
-  shutdown or on error, or size caps.
+- 72. **Logs in RAM, leftovers** (done 2026-12-07 for the mainline
+  root: `init.mainline` mounts a 16 MB tmpfs on `/var/log` and on
+  `printer_data/logs` when the root is the NAND; the stock-kernel stick
+  install already did that. `rc.dp200` now packs a set to
+  `/var/lib/dp200/saved_logs` at every stop and when Klipper goes to
+  shutdown or error, newest 5 kept, copied back into the logs folder at
+  start so the web UI lists them; tested on the dev DP200.) Open:
+  (a) a power cut or a freeze loses the logs since the last saved set;
+  (b) nothing prunes the 16 MB when Klipper's five daily logs fill it;
+  (c) the work printer gets the saving with the next payload;
+  (d) the old log files on the dev DP200's flash under the two mounts
+  (about 5 MB) are still there;
+  (e) the 1X and 2X (internal storage, SD card) log to their storage:
+  not changed.
 
 ### End-goal install ([docs/end_goal_install_plan.md](docs/end_goal_install_plan.md); stages 1-5 done)
 

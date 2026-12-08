@@ -10,6 +10,9 @@
 #                                       after editing /etc/dp200/webcam.conf:
 #                                       WEBCAM_RES=640x480 WEBCAM_FPS=15 WEBCAM_ENABLED=1
 #                                       WEBCAM_CTRLS="power_line_frequency=2 sharpness=3")
+#   rc.dp200 save-logs [reason]        (logs in RAM only: packs them into /var/lib/dp200/saved_logs
+#                                       on the flash, newest 5 kept; done at every stop and when
+#                                       Klipper goes to shutdown or error)
 
 USER=klipper
 HOME_DIR=/home/$USER
@@ -20,6 +23,31 @@ SSD=/sbin/start-stop-daemon
 
 mkdir -p $RUN $DATA/logs $DATA/comms
 chown $USER:$USER $DATA/logs $DATA/comms
+
+# Logs in RAM (a NAND install: dp200-start.sh or init.mainline mounts a
+# tmpfs on /var/log and on $DATA/logs, as Sindoh does on its later models).
+# They are gone at power-off, so a set is packed onto the flash at every
+# stop and when Klipper reports shutdown or error (logwatch-loop), and the
+# saved sets are copied back into $DATA/logs at start, where the web UI
+# lists them. Only files changed in the last two days are packed.
+SAVED=/var/lib/dp200/saved_logs
+logs_in_ram() { [ "$(stat -f -c %T /var/log 2>/dev/null)" = tmpfs ]; }
+save_logs() {
+    logs_in_ram || return 0
+    mkdir -p $SAVED || return 0
+    f=$SAVED/logs_$(date +%Y%m%d_%H%M%S)_${1:-manual}.tgz
+    (cd / && find var/log ${DATA#/}/logs -type f -mtime -2 ! -name 'logs_*.tgz') \
+        | tar -czf $f.tmp -C / -T - 2>/dev/null
+    [ -s $f.tmp ] && mv $f.tmp $f || { rm -f $f.tmp; return 0; }
+    ls -1t $SAVED/logs_*.tgz 2>/dev/null | tail -n +6 | while read -r o; do rm -f "$o"; done
+    echo "logs saved: $f"
+}
+start_logwatch() {
+    logs_in_ram && command -v curl >/dev/null || return 0
+    cp -p $SAVED/logs_*.tgz $DATA/logs/ 2>/dev/null && chown $USER:$USER $DATA/logs/logs_*.tgz
+    $SSD --start --background --make-pidfile --pidfile $RUN/logwatch.pid \
+        --exec /bin/sh -- /etc/dp200/rc.dp200 logwatch-loop
+}
 
 start_upc() {
     if [ ! -f $FW/fm.bin ] || [ ! -f $FW/io.bin ]; then
@@ -120,6 +148,7 @@ start)
     start_upc || exit 1
     start_klipper
     start_moonraker
+    start_logwatch
     # Mainsail's printer name from the model, if never set (printer_name.py)
     [ -x /usr/local/bin/printer_name.py ] && /usr/bin/python3 /usr/local/bin/printer_name.py > /tmp/printer_name.log 2>&1 &
     start_webcam
@@ -148,6 +177,23 @@ stop)
     # SSH last (the listener only: a running session keeps going, so a
     # "restart" typed over SSH finishes); "restart" starts it again
     stop_pid ssh
+    stop_pid logwatch
+    save_logs stop
+    ;;
+save-logs)
+    save_logs "$2"
+    ;;
+logwatch-loop)
+    # One saved set per change to shutdown or error (see save_logs)
+    last=
+    while :; do
+        sleep 60
+        s=$(curl -s -m 5 http://127.0.0.1:7125/printer/info | sed -n 's/.*"state": *"\([a-z]*\)".*/\1/p')
+        case "$s" in
+        shutdown|error) [ "$last" != "$s" ] && "$0" save-logs $s ;;
+        esac
+        [ -n "$s" ] && last=$s
+    done
     ;;
 restart)
     "$0" stop

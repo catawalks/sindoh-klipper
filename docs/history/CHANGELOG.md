@@ -7,6 +7,16 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-07
 
+- **Logs in RAM on the mainline NAND root, with saved sets:** how
+  stock does it was read first (DP200 3.2: syslog to
+  `/var/log/messages` on the NAND, capped at 200 KB plus one old file;
+  1X/2X: `/var/log` linked to `/tmp`; the app's output in RAM through
+  `stdin2log`, written out only for an error log). `init.mainline` now
+  mounts tmpfs on `/var/log` and `printer_data/logs` on a NAND root, as
+  `dp200-start.sh` already did on the stock side; `rc.dp200` saves a
+  packed set at every stop and on Klipper shutdown or error
+  (`save-logs`, `logwatch-loop`). Dev DP200: installed, rebooted,
+  saved by hand, by a restart and by an emergency stop while idle.
 - **Dev DP200 NAND health read** (root on mtd6, UBIFS): UBI erase
   counters max 131, mean 18 over 2350 blocks (counters kept from the
   stock life of the chip); 5 bad blocks, the same 5 as at the first
