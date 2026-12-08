@@ -276,22 +276,18 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### Wi-Fi and network
 
-- 26. **Dev DP200 (our kernel): the access point steers it off every
-  91 s.** ([docs/wifi.md](docs/wifi.md), "The 91 s drops".) The access
-  point (band steering on) asks it every 30 s to move to its 5 GHz
-  radio and kicks it after the third request. It goes by the DP200's
-  address: on a never-seen address the DP200 is not steered, with the
-  installed driver or a 2.4 GHz-only one (2026-12-06); on its real
-  address no driver or wpa_supplicant change stops it. A fresh address
-  ran 30 minutes without one request. Removing the DP200 from the
-  UniFi client list (owner, 12-06) did not end it. Stock on the 1X/2X
-  is dual-band too, so a 2.4 GHz-only driver is not what protects them.
-  Open: (a) owner: restart the access point, or band steering off for
-  a test, then re-measure; (b) untested: a "reject" answer to the
-  request instead of wpa_supplicant's "accept" (needs a patched
-  wpa_supplicant); (c) what makes the access point single out a
-  station is not known, so a release cannot yet rule this out for
-  users.
+- 26. **Band steering can lock onto a printer** (dev DP200, drops every
+  91 s; gone since the access point's restart on 2026-12-06:
+  [docs/wifi.md](docs/wifi.md), "The 91 s drops"). The access point
+  kept a record of the DP200's address as a 5 GHz station and kicked
+  it for not moving; no driver or wpa_supplicant setting changed that,
+  a never-seen address was left alone, and stock on the 1X/2X is
+  dual-band too. Open: (a) watch whether it comes back on the dev
+  DP200 (disconnects in `dmesg`); (b) what creates the record is not
+  known, so users can hit it: a troubleshooting line for the release
+  notes (restart the access point or turn band steering off), and,
+  untested, a "reject" answer to the steering request instead of
+  wpa_supplicant's "accept" (needs a patched wpa_supplicant).
 - 26b. **Watchdog never returns to the preferred network:**
   `dp200_wifi.watchdog` reads cached scan results, which soon hold only
   the current access point. A fresh scan makes wpa_supplicant switch

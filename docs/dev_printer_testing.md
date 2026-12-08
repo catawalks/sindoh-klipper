@@ -58,7 +58,7 @@ and never shipped: `runtime.exclude` drops it and `/root`, and
   checked against the SHA256 on packages.debian.org, then run the setup
   script with `wget` defined as `busybox wget` (the root has no wget).
   `kernel/out/deploy/usb/t/dbsetup.sh` and `dblibs.sh` on the PC did it.
-- Connect: `ssh -i D:/DP200/backup/keys/sindoh_dp200_ecdsa -p 2222 -o UserKnownHostsFile=D:/DP200/backup/keys/known_hosts_dp200 root@10.10.0.21`
+- Connect: `ssh -i D:/DP200/backup/keys/sindoh_dp200_ecdsa -p 2222 -o UserKnownHostsFile=D:/DP200/backup/keys/known_hosts_dp200 root@10.10.0.22`
   (the key pair stays outside the repositories). `rc.dp200 restart`
   typed over SSH runs to the end: the stop leaves the running session.
 - With SSH, `tools/*.sh` jobs and file copies go over `ssh ... 'cat > FILE'`

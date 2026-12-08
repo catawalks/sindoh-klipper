@@ -27,6 +27,11 @@ files in this folder; `git log` has the rest.
   run on a fresh address with the installed module: no steering
   request. The owner removed the DP200 from the UniFi client list: the
   steering of its real address went on.
+- **DP200 Wi-Fi drops gone after an access point restart** (owner):
+  real address, installed driver, no steering request, 0 of 1800 pings
+  lost, no disconnect after the first 131 s of uptime. The DP200's
+  address is now 10.10.0.22. It had moved to its second network during
+  the restart and needed a reboot (TODO 26b).
 
 ## 2026-12-05
 

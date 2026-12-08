@@ -1,4 +1,4 @@
-# Status (overwrite in place; last updated 2026-12-05)
+# Status (overwrite in place; last updated 2026-12-06)
 
 The project: Klipper on Sindoh 3DWOX printers, on the printer's own
 SoC. One page, current state only. What was done and when:
@@ -13,9 +13,8 @@ before 2026-12-05, with the dated notes per printer:
   (owner 2026-12-02).
 - **Until then:** the owner's print tests on the 2X and the 1X (TODO,
   "Owner at a printer").
-- **Open problem:** the dev DP200 is dropped by the access point about
-  every 91 s on our kernel; the 1X and 2X on the same access point are
-  not (TODO 26).
+- **Wi-Fi drops on the dev DP200:** gone since the access point was
+  restarted (2026-12-06); what set them off is not known (TODO 26).
 - **Released:** stick install v0.1.0 (beta pre-release, DP200); the 1X
   run-from-USB test stick `1x-usb-test-1`. v0.1.2 is in test (TODO 49).
 
@@ -29,7 +28,7 @@ off (ping, Moonraker, the SSH port).
 | What it is | Stanley Model 1 converted to DP200Q | End-user stand-in, real prints, **another site** | Owner's, stock `ROD1X_200916_2` | Owner's, stock `PRIME_210419_2`, NAND board (`TOC`) |
 | Kernel | **Our mainline 6.18.59** in mtd0, two CPUs | Stock 3.2 | Stock 4.2.8 | Stock 4.2.8 |
 | Our system | Debian root, UBIFS in mtd6 | `/klipper` on the stock root (USB stick install) | `/userdata/klipper/root` on its internal storage; **cold start at every power-on** (no Sindoh program runs) | ext4 `klipper2x` on partition 4 of Sindoh's SD card, mounted at `/tmp/k2x`; **started by hand after a stock boot**, gone at the next power cycle |
-| Reach | SSH :2222 and Moonraker :7125, Wi-Fi 10.10.0.21 | None from the dev PC; the owner carries the stick and logs | SSH :2222 (starts at boot), Moonraker :7125, Mainsail :80, stop port :7126; Wi-Fi 10.10.0.249 | The same ports; Wi-Fi 10.10.0.47; SSH host key changes per restart |
+| Reach | SSH :2222 and Moonraker :7125, Wi-Fi 10.10.0.22 | None from the dev PC; the owner carries the stick and logs | SSH :2222 (starts at boot), Moonraker :7125, Mainsail :80, stop port :7126; Wi-Fi 10.10.0.249 | The same ports; Wi-Fi 10.10.0.47; SSH host key changes per restart |
 | Runs | Fork pin `5fcaf77e3` firmware (fm `88257ce7`, io `7532ca0d`), macros with the encoder watch | Test payload `0be1aace` (2026-11-25); `ea217a89` waits on the stick | `klipper/config/x1/`, firmware of the fork pin | `klipper/config/x2/`, six-engine firmware of the fork pin |
 | Prints | Yes (full prints with pause, load, resume) | Yes | Yes (Benchy 2026-11-23; cold-start print 11-27) | Yes, both heads (first two-color print 2026-12-03) |
 

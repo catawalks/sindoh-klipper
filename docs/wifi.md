@@ -126,7 +126,7 @@ all night) with power save still on, and a steady ping does not stop
 them. Power save stays on (stock runs that way); the cause is open
 (TODO 26).
 
-## The 91 s drops on our kernel: access point steering (found 2026-12-05)
+## The 91 s drops on our kernel: access point steering (found 2026-12-05, gone after an access point restart 12-06)
 
 The dev DP200 on our kernel was disconnected every 91-95 s by one
 (UniFi) access point, with power save off or on; the 1X and 2X on
@@ -194,12 +194,21 @@ reason 6 or 7, then stayed connected.) Only band steering is on at this
 access point; BSS transition is off (owner, 2026-12-06). The access
 point treats the DP200's real address differently, most likely from
 its joins on 5 GHz before the 2.4 GHz limit (2026-11-14). Removing the
-DP200 from the UniFi client list (owner, 2026-12-06) did not end it:
-steering requests and kicks went on, and within minutes of every return
-from a temporary address. So the record is not (only) the controller's
-client entry; where it is kept is not known (the access point itself,
-perhaps until it restarts). How a station gets it could not be
-reproduced: the 8782 did not join 5 GHz in the test.
+DP200 from the UniFi client list (owner, 2026-12-06) did not end it.
+**Restarting the access point did:** after the restart, on its real
+address with the installed, unchanged driver, the DP200 got no steering
+request in an 8-minute watch, lost 0 of 1800 pings and was not
+disconnected in the 52 minutes after the first 131 s of uptime (two
+disconnects at 91 and 131 s after boot, like the one early disconnect
+of every temporary-address run; not explained). So the record lived in
+the access point's memory. How a station gets it could not be
+reproduced (the 8782 did not join 5 GHz in the test), so it can come
+back, here or on a user's network.
+
+Side effects of that evening: with the client entry removed the DP200's
+lease changed (10.10.0.21 -> .22), and during the access point's
+restart the DP200 joined its second saved network and stayed there
+until it was rebooted (TODO 26b).
 
 The two driver changes did not matter in any test (stock is dual-band
 as well) and are not in a kernel build: the test modules are the installed `mwifiex.ko`
@@ -215,5 +224,5 @@ As source: mask `BAND_A` out of `fw_bands` for the 8782 in
 - The 0x23f error and the periodic scans are consequences, not causes.
 - Open: wpa_supplicant answers the request with "accept" although it
   stays; whether a "reject" would stop the kick is not tested.
-- Ways out for a station that has the record: the access point forgets
-  it, or band steering off for that network (TODO 26).
+- Way out for a station that has the record: restart the access point
+  (or turn band steering off for that network).
