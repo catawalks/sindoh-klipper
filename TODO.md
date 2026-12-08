@@ -173,7 +173,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   `e2fsck` or `resize2fs`; those would have to run from our armel
   system through `chroot` once partition 3 is mounted;
   (e) "install to this printer" from the running stick;
-  (f) one armel system for every model instead of two.
+  (f) one armel system for every model instead of two: the armel root
+  runs under the 1X's kernel (probe of 12-08, docs page); it needs one
+  Klipper host version for all models first (see 28).
   With the owner and a stick (4 GB or more): see "Owner at a printer".
 
 ### Models and intake (PROJECTS #6 and #14)

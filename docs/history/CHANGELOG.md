@@ -29,6 +29,10 @@ files in this folder; `git log` has the rest.
   `nc`, so the stop when the stick is pulled now falls back to `wget`
   for the connection to Klipper's stop port. Each printer's network
   settings are kept in its folder too (`etc_dp200`).
+- **One system for all models is possible:** the DP200's armel root
+  runs under the 1X's stock kernel (Python, Klipper's compiled helper,
+  both environments, `upctool`, nginx; a `chroot` probe in a test
+  folder on the idle 1X, removed afterward).
 - **Stick start scripts tested on the PC** against stand-ins for the
   printer: `test_usb_start.sh` (6270, with the built image; the growth
   of partition 4 on a larger stick is done for real on a copy) and

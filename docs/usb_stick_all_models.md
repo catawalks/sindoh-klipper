@@ -195,7 +195,15 @@ from there).
 - Growing partition 4 on a DP200.
 - "Install to this printer" from the running stick (PROJECTS #13,
   point 5).
-- One armel system for every model.
+- One armel system for every model. **It would run:** the DP200
+  payload's armel root, unpacked into a test folder on the owner's 1X
+  (stock kernel 4.2.8) and entered with `chroot`, ran its Python
+  (3.13, `arm-linux-gnueabi`), loaded Klipper's compiled helper, both
+  Python environments, Pillow, `upctool` and nginx (2026-12-08; the
+  folder was removed again, nothing was started). What it takes: the
+  1X/2X/7X start scripts, configs and firmware in that root, one
+  Klipper host version for all models (the 1X and 2X run an older one
+  with local changes), and a full test on the 1X and 2X.
 - A/B system partitions for updates.
 
 ## Where each model can be tested
