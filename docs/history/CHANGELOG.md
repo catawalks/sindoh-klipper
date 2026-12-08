@@ -5,6 +5,16 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-07
+
+- **Dev DP200 NAND health read** (root on mtd6, UBIFS): UBI erase
+  counters max 131, mean 18 over 2350 blocks (counters kept from the
+  stock life of the chip); 5 bad blocks, the same 5 as at the first
+  read in November; 75 blocks in reserve; no UBI, UBIFS or ECC error in
+  the kernel log. Files written to the root in a day: about 1.3 MB
+  (Moonraker and Klipper logs, Moonraker's database, our init and
+  screen logs). The chip is a Macronix 512 MiB SLC part.
+
 ## 2026-12-06
 
 - **DP200 Wi-Fi drops, driver side tested:** the steering request
