@@ -211,7 +211,12 @@ lost() {
     # (its socket's path is on the dead stick), Klipper is killed below, and
     # our firmware shuts the heaters off by itself within 3 s: every heater
     # output is sent with a maximum duration that only Klipper renews.
-    echo stop | /usr/bin/nc -w 2 127.0.0.1 7126 >/dev/null 2>&1
+    # (the 2X's stock system has no nc: wget makes the connection there)
+    if [ -x /usr/bin/nc ]; then
+        echo stop | /usr/bin/nc -w 2 127.0.0.1 7126 >/dev/null 2>&1
+    else
+        wget -q -T 2 -O /dev/null http://127.0.0.1:7126/ >/dev/null 2>&1
+    fi
     sleep 3
     for p in $(ps | grep "[d]p200_screen.py\|[k]lippy.py\|[m]oonraker.py\|[u]streamer\|[n]ginx" | awk '{print $1}'); do
         kill -9 $p 2>/dev/null

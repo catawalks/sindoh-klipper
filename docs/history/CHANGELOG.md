@@ -23,6 +23,12 @@ files in this folder; `git log` has the rest.
   1X/2X scripts never change the CPU count; the 1X's cold start runs
   stock's `run.sh` only up to line 35, the fuse block starts at line
   50. Written into sindoh `docs/1x.md`.
+- **Stick, checked on the live 1X and 2X (read only):** both have every
+  tool the start script uses, and its byte reads and the table
+  write-back give the right numbers there; the 2X's stock system has no
+  `nc`, so the stop when the stick is pulled now falls back to `wget`
+  for the connection to Klipper's stop port. Each printer's network
+  settings are kept in its folder too (`etc_dp200`).
 - **Stick start scripts tested on the PC** against stand-ins for the
   printer: `test_usb_start.sh` (6270, with the built image; the growth
   of partition 4 on a larger stick is done for real on a copy) and

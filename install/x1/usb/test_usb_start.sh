@@ -76,6 +76,7 @@ fi
 exit 0
 EOF
 printf '#!/bin/sh\necho "nc $*" >> $F/calls\n' > $T/bin/nc
+printf '#!/bin/sh\necho "wget $*" >> $F/calls\n' > $T/bin/wget
 printf '#!/bin/sh\nexit 0\n' > $T/bin/ps
 chmod 755 $T/bin/*
 
@@ -101,7 +102,7 @@ run() {     # $1 = case name, $2 = board, $3 = 1: KLIPPER_FULL.txt on partition 
     # the script with the printer's paths pointed into the work folder; the
     # block-device test becomes an exists test, the job runs in the foreground
     sed -e "s#/sys/#$F/sys/#g" -e "s#/proc/mounts#$F/proc/mounts#g" -e "s#/proc/uptime#/proc/uptime#" \
-        -e "s#^W=/tmp/x1_usb#W=$F/tmp/x1_usb#" -e "s#/dev/sd#$F/dev/sd#g" -e "s#/usr/bin/nc#nc#" \
+        -e "s#^W=/tmp/x1_usb#W=$F/tmp/x1_usb#" -e "s#/dev/sd#$F/dev/sd#g" -e 's#\[ -x /usr/bin/nc \]#[ -z "$NO_NC" ]#' -e "s#/usr/bin/nc#nc#" \
         -e "s#/updating_#$F/updating_#g" -e "s#/snapshot_version.sh#$F/snapshot_version.sh#" \
         -e "s#/tmp/x1_boot.log#$F/tmp/x1_boot.log#g" -e 's#\[ ! -b \$P2 \]#[ ! -e $P2 ]#' -e 's#\[ -b \$W/part4 \]#[ -e $W/part4 ]#' \
         -e 's#^job < /dev/null > /dev/null 2>&1 &#job < /dev/null#' -e 's#^D=${P1%1}; N=.*#D=${P1%1}; N=sda#' \
@@ -109,7 +110,7 @@ run() {     # $1 = case name, $2 = board, $3 = 1: KLIPPER_FULL.txt on partition 
         $HERE/unmistakable_klipper_usb.sh > $F/script.sh
     echo "ROD1X_200916_2" > $F/snapshot_version.sh
     : > $F/calls
-    PATH=$T/bin:$PATH sh $F/script.sh $F/mnt/sda1/$4 > $F/out 2>&1
+    PATH=$T/bin:$PATH NO_NC=$NO_NC sh $F/script.sh $F/mnt/sda1/$4 > $F/out 2>&1
     L=$F/tmp/x1_usb/log
 }
 
@@ -131,8 +132,9 @@ check "1X: x1_boot.sh run with the stick's root" "grep -q 'x1_boot stub: USB=1 F
 check "1X: stick pulled: stop sent" "grep -q 'the stick is gone' $L && grep -q '^nc ' $F/calls"
 rm -f $F/dev/sda $F/tmp/x1_usb/part*
 # ---- a 2X
-run 2x TOC "" _update_rodin_prime
+NO_NC=1 run 2x TOC "" _update_rodin_prime
 check "2X: started" "grep -q 'x1_boot stub: USB=1 FULL= ' $F/calls"
+check "2X: stick pulled without nc: wget makes the stop connection" "grep -q '^wget .*127.0.0.1:7126' $F/calls && ! grep -q '^nc ' $F/calls"
 check "2X: no 1X machine file" "[ ! -f $F/tmp/x1_usb/root/home/klipper/printer_data/config/x1_machine.cfg ]"
 check "2X: MODEL says TOC" "grep -q '^TOC ' $F/tmp/x1_usb/data/printers/001122aabbcc/MODEL"
 rm -f $F/dev/sda $F/tmp/x1_usb/part*

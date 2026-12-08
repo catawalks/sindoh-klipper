@@ -43,9 +43,10 @@ Why it is cut this way:
   another printer finds or makes that printer's own folder.
 - **The data partition is the one that grows**, being last: print
   files are what needs the room. It is grown with the printer's own
-  `fdisk`, `e2fsck` and `resize2fs`, which the 88PA6270 machines have.
-  Whether the DP200's BusyBox has them is not known, so the DP200 start
-  does not grow it: the image carries 1000 MB there (empty space packs
+  `fdisk`, `e2fsck` and `resize2fs`, which the 88PA6270 machines have
+  (checked on the owner's 1X and 2X). The DP200's BusyBox has `fdisk`
+  but no `e2fsck` or `resize2fs`, so the DP200 start does not grow it
+  yet: the image carries 1000 MB there (empty space packs
   to almost nothing in the download), and a stick that was once in a
   1X or 2X is grown anyway.
 

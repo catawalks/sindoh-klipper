@@ -165,9 +165,13 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   printer (`install/x1/usb/test_usb_start.sh` with the image, growth
   of partition 4 included; `install/usb/test_portable_start.sh`).
   (b) the 3DWOX 1: a look-only config, the driver board read from the
-  board-select pin, then let its start file start;
-  (c) grow partition 4 on a DP200 (which tools its BusyBox has is not
-  known);
+  board-select pin, then let its start file start. Do it after the
+  DP200 start has run once on a stock DP200: the two share the script,
+  and our screen app expects heaters that a look-only config lacks;
+  (c) grow partition 4 on a DP200: its BusyBox (read in the 2017
+  dump) has `fdisk`, `hexdump` and `mknod` for the table step but no
+  `e2fsck` or `resize2fs`; those would have to run from our armel
+  system through `chroot` once partition 3 is mounted;
   (e) "install to this printer" from the running stick;
   (f) one armel system for every model instead of two.
   With the owner and a stick (4 GB or more): see "Owner at a printer".
@@ -178,9 +182,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   the **30X** (encrypted; needs a unit's `/app/crypto_key.dat`), the
   **"Myron" boards** (`M_P_r1`, `M_H_r1`; device trees only), the
   **F1 ECO** (`3DF1ECOKQ`; nothing of its own in any package).
-- 64. **7X/5X:** build the stick image (a root from the 1X,
-  `pack_usb.py --model 7x`, `STICK_MODEL=7x build_stick_image.sh`),
-  then find a tester. Intake tool feedback left: an effort note for
+- 64. **7X/5X:** its stick is the all-models image now (built
+  2026-12-08; look-only start unless `KLIPPER_FULL.txt`): find a
+  tester. Intake tool feedback left: an effort note for
   step 14, the parser code list for step 15, `--heads` in the probe,
   `--help` in `x1_ucode_probe.py`, `--strings` in `kodis.py`.
 - 59. **Command probe:** the bit-to-pad rule of the UPC input register;
