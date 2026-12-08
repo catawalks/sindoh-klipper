@@ -44,6 +44,7 @@ S.UI.button = button
 
 def render():
     labels.clear()
+    ui.kb_cache.clear()      # the keyboard is pasted from a cached image: draw it again, so its keys are seen
     return ui.render()
 
 def wait_idle():

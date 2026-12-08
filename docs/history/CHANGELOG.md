@@ -23,6 +23,16 @@ files in this folder; `git log` has the rest.
   1X/2X scripts never change the CPU count; the 1X's cold start runs
   stock's `run.sh` only up to line 35, the fuse block starts at line
   50. Written into sindoh `docs/1x.md`.
+- **Stick start scripts tested on the PC** against stand-ins for the
+  printer: `test_usb_start.sh` (6270, with the built image; the growth
+  of partition 4 on a larger stick is done for real on a copy) and
+  `test_portable_start.sh` (DP200 family). Both pass.
+- **Screen app:** the print page writes durations with units ("29m",
+  "2h 49m"; TODO 65 was a reading problem, not a wrong estimate). Test
+  suite brought up to the app (load/unload temperatures, the cached
+  Wi-Fi keyboard); it passes on the dev DP200, run from `/tmp`.
+- **Time zone (TODO 47):** stock's zone is in `karas.db`; what is left
+  is one line in the stage 6 installer.
 - **Read on the printers:** the 1X and 2X run the same host code
   (`9b174ab` plus local changes) and different firmware (`c98875651`,
   `ad46d90cc`), not the fork pin; STATUS corrected.

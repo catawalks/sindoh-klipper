@@ -250,8 +250,8 @@ S.SETTINGS = os.path.join(tempfile.mkdtemp(), 'screen_settings.json')
 tap('LOAD');                          check('LOAD -> filament choice', ui.screen == 'fil_mat')
 n = len(sent); tap('PLA')
 check('PLA asks to confirm', ui.confirm is not None and len(sent) == n)
-tap('YES');                           check('YES sends LOAD_FILAMENT MATERIAL=PLA',
-                                            sent[-1] == ('/printer/gcode/script', 'LOAD_FILAMENT MATERIAL=PLA'))
+tap('YES');                           check('YES sends LOAD_FILAMENT TEMP=230 (PLA)',
+                                            sent[-1] == ('/printer/gcode/script', 'LOAD_FILAMENT TEMP=230'))
 tap('PETG'); tap('YES');              check('PETG sends LOAD_FILAMENT TEMP=240',
                                             sent[-1] == ('/printer/gcode/script', 'LOAD_FILAMENT TEMP=240'))
 tap('CUSTOM');                        check('CUSTOM -> temperature page', ui.screen == 'fil_custom')
@@ -278,8 +278,8 @@ check('unhomed custom LOAD: no bed question', 'EMPTY' not in ui.confirm[0]
 tap('NO'); tap('BACK'); tap('BACK')
 ui.st['toolhead'] = dict(ui.st['toolhead'], homed_axes='xyz')
 tap('UNLOAD'); tap('ABS'); tap('YES')
-check('UNLOAD ABS sends UNLOAD_FILAMENT MATERIAL=ABS',
-      sent[-1] == ('/printer/gcode/script', 'UNLOAD_FILAMENT MATERIAL=ABS'))
+check('UNLOAD ABS sends UNLOAD_FILAMENT TEMP=250 MATERIAL=ABS',
+      sent[-1] == ('/printer/gcode/script', 'UNLOAD_FILAMENT TEMP=250 MATERIAL=ABS'))
 tap('BACK')
 tap('BACK')
 # STOP: a short tap must NOT stop, a 1 s hold must

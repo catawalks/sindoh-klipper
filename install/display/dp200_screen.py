@@ -867,8 +867,11 @@ def fmt_mins(m):
     return '%d:%02d' % (m // 60, m % 60)
 
 def fmt_time(s):
+    """A duration with its units: "2h 49m", "29m". (It was "2:49" for hours
+    and minutes and "29:00" for minutes and seconds, side by side on the
+    print page: read as a 29-hour print against Mainsail's 3:17, TODO 65.)"""
     s = int(max(s, 0))
-    return '%d:%02d' % (s // 3600, s // 60 % 60) if s >= 3600 else '%d:%02d' % (s // 60, s % 60)
+    return '%dh %02dm' % (s // 3600, s // 60 % 60) if s >= 3600 else '%dm' % (s // 60)
 
 class UI:
     def __init__(self):
@@ -2331,8 +2334,8 @@ class UI:
                                     fill=(80, 200, 120))
             el = ps.get('print_duration', 0.0)
             left = el / prog - el if prog > 0.01 else 0
-            d.text((20, y + 112), '%d %%   %s   left %s' % (prog * 100, fmt_time(el),
-                                                           fmt_time(left) if left else '--'),
+            d.text((20, y + 112), '%d%%  %s  left %s' % (prog * 100, fmt_time(el),
+                                                         fmt_time(left) if left else '--'),
                    font=font(22), fill=C_TXT)
         th = st.get('toolhead') or {}
         pos = st['gcode_move'].get('gcode_position') or th.get('position') or [0, 0, 0]
@@ -2659,7 +2662,7 @@ class UI:
         d.rounded_rectangle((22, 198, 22 + int((PW - 44) * prog), 234), radius=7, fill=(80, 200, 120))
         el = ps.get('print_duration', 0.0)
         left = el / prog - el if prog > 0.01 else 0
-        d.text((20, 246), '%d %%   %s   left %s' % (prog * 100, fmt_time(el), fmt_time(left) if left else '--'),
+        d.text((20, 246), '%d%%  %s  left %s' % (prog * 100, fmt_time(el), fmt_time(left) if left else '--'),
                font=font(22), fill=C_TXT)
         zoff = st['gcode_move']['homing_origin'][2]
         d.text((20, 280), '%s    Z offset %+.3f' % (ps['state'].upper(), zoff), font=font(20),

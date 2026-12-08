@@ -161,8 +161,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - **One run-from-USB stick for all models** (PROJECTS #13, started
   2026-12-08; [docs/usb_stick_all_models.md](docs/usb_stick_all_models.md)).
   The image is built and passes its offline checks. Agent, open:
-  (a) run the two start scripts' logic on a PC against stubs of the
-  printer's files (board names, `/proc/mounts`, `/sys/block`);
+  The two start scripts pass their PC tests against stand-ins for the
+  printer (`install/x1/usb/test_usb_start.sh` with the image, growth
+  of partition 4 included; `install/usb/test_portable_start.sh`).
   (b) the 3DWOX 1: a look-only config, the driver board read from the
   board-select pin, then let its start file start;
   (c) grow partition 4 on a DP200 (which tools its BusyBox has is not
@@ -230,12 +231,19 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### Screen app (44; [docs/touchscreen.md](docs/touchscreen.md))
 
-- **Test suite is behind the app:** `test_dp200_screen.py` expects
-  `MATERIAL=PLA`, the app sends `TEMP=230` (decide which is right);
-  make the test model-aware (1X: DP200-only checks fail; 2X: stops at
+- **Test suite, leftovers:** the suite passes on the dev DP200 again
+  (2026-12-08: the load and unload checks now expect the temperatures
+  the app sends; the Wi-Fi keyboard check redraws the cached keys).
+  There is no Pillow on the PC or in WSL, so it runs on a printer
+  (copy `install/display/` to `/tmp`, `python3 test_...py`). Still
+  open: make it model-aware (1X: DP200-only checks fail; 2X: stops at
   NOZZLE); `check_text_fit.py` cannot render `preheat2`.
-- 65. **Print time estimates** differ from Mainsail's (29:00 / 2:49
-  left against 3:17 to 3:22): find what the two numbers come from.
+- 65. **Print time on the screen:** the two numbers agreed all along
+  ("29:00" was minutes and seconds, "2:49" hours and minutes: 3:18 in
+  all against Mainsail's 3:17 to 3:22). The print page now writes the
+  units ("29m", "2h 49m"; 2026-12-08, in the code, on no printer yet).
+  Open, optional: use the slicer's estimate from the file's metadata
+  for "left", as Mainsail does; ours is elapsed time over file position.
 - Still coded in the app instead of config macros: filament presets
   and temperatures, the 1X sensor names, the cool-down list, which
   pages are off on the 1X. Move them when those pages are next touched.
@@ -245,9 +253,14 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   tested on the 1X only.
 - 1X updater: Mainsail lists the Klipper checkout as invalid; never use
   its "recover" there.
-- 47. **Time zone:** the DP200 on our kernel has no default but UTC
-  until one is picked; does the DP200 / 3DWOX 1 stock keep a zone the
-  installer could carry over?
+- 47. **Time zone on our kernel:** stock keeps one (`karas.db`
+  `CONF_SYSTEM.TimeZone`, row 4, mapped to a zone file name by
+  `RECD_TIMEZONE.ZoneInfo`; its `/etc/date_check.sh` links
+  `/etc/localtime` from it). A root that ever ran under the stock
+  kernel has it: `dp200-start.sh` copies stock's `/etc/localtime` in
+  at every start. Open: the end-goal installer (stage 6) writes the
+  root from the payload and must do the same once (zone name into
+  `etc/dp200/timezone`, link `/etc/localtime`).
 - 42. **Speaker (1X/2X):** use it (print done, errors, runout), set
   the volume. The owner to say how the tune and voice sound.
 - 13. **Beeper (DP200):** a stock DP200's pitch is unmeasured; M300 on

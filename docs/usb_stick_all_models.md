@@ -214,7 +214,7 @@ from there).
 | 6170 start script | written for the DP200 family (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
 | Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |
-| Image built | 2026-12-08: 3.4 GB, from the 1X archive of that day and the v0.1.2 test payload |
+| Image built | 2026-12-08: 3.4 GB (234 MB packed), from the 1X archive of that day and the v0.1.2 test payload; `klipper_usb_all_20261208.img.xz` with its md5 in the build folder on the dev PC |
 | Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
-| The start scripts' logic on a PC (stubs for the printer's files) | not done |
+| The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (19 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (18 checks: DP200, the same printer again with a newer system, DP201, and every refusal) |
 | First run on the 1X and 2X | waits for a stick |

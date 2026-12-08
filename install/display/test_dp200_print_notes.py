@@ -187,11 +187,11 @@ check('  no "complete" flash', not (ui.msg and 'complete' in ui.msg[0]))
 tap('UNLOAD'); check('UNLOAD asks first', ui.confirm is not None)
 del refuse['LOAD_FILAMENT']
 tap('YES')
-check('UNLOAD sends UNLOAD_FILAMENT MATERIAL=PLA', sent[-1] == ('/printer/gcode/script', 'UNLOAD_FILAMENT MATERIAL=PLA'))
+check('UNLOAD sends UNLOAD_FILAMENT TEMP=230 (PLA)', sent[-1] == ('/printer/gcode/script', 'UNLOAD_FILAMENT TEMP=230'))
 check('  and says it finished', ui.msg and 'complete' in ui.msg[0] and ui.screen == 'filament')
 ui.screen = 'fil_error'
 tap('TRY AGAIN'); tap('YES')
-check('TRY AGAIN sends the same LOAD', sent[-1] == ('/printer/gcode/script', 'LOAD_FILAMENT MATERIAL=PLA'))
+check('TRY AGAIN sends the same LOAD', sent[-1] == ('/printer/gcode/script', 'LOAD_FILAMENT TEMP=230'))
 check('  ok this time: "complete", back to FILAMENT', ui.msg and 'Load PLA complete' in ui.msg[0]
       and ui.screen == 'filament')
 # TRY AGAIN leaves the error page at once: the running page while it runs
