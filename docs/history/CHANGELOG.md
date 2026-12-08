@@ -10,6 +10,9 @@ files in this folder; `git log` has the rest.
 - **Wi-Fi watchdog returns to the preferred network** (TODO 26b): it
   now scans before looking for a higher saved network, and makes no
   scan while the top one is current. Code and test only; not deployed.
+- **RAM log folders pruned:** `rc.dp200`'s log watcher keeps both
+  below 75 % (oldest file not written for 10 minutes first; then the
+  largest is emptied). Tested on the dev DP200 with filler files.
 - **No antenna on the Wi-Fi card** of the DP200, 1X and 2X (owner):
   written into `docs/wifi.md`.
 

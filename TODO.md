@@ -274,8 +274,8 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   chased; to get logs on the flash again for a crash hunt, take the
   tmpfs block out of `init.mainline` (or restore
   `/etc/dp200/init.mainline.before_ramlog` on the dev DP200) and reboot;
-  (b) nothing prunes the 16 MB when Klipper's five daily logs fill it;
-  (c) the work printer gets the saving with the next payload;
+  (c) the work printer gets the saving and the pruning (above 75 %
+  full the oldest idle file goes, 2026-12-08) with the next payload;
   (d) the old log files on the dev DP200's flash under the two mounts
   (about 5 MB) are still there;
   (e) the 1X and 2X (internal storage, SD card) log to their storage:

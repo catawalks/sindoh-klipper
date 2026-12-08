@@ -42,6 +42,26 @@ save_logs() {
     ls -1t $SAVED/logs_*.tgz 2>/dev/null | tail -n +6 | while read -r o; do rm -f "$o"; done
     echo "logs saved: $f"
 }
+# A RAM log folder above 75 % full: the oldest file not written in the last
+# 10 minutes goes (rotated logs, copies of saved sets); when only files in
+# use are left, the largest is emptied (the writers append).
+prune_logs() {
+    for d in /var/log $DATA/logs; do
+        n=0
+        while [ "$(df -P $d | awk 'NR==2 {sub("%", "", $5); print $5}')" -gt 75 ] && [ $n -lt 50 ]; do
+            n=$((n + 1))
+            o=$(find $d -type f -mmin +10 -printf '%T@ %p\n' | sort -n | head -n 1 | cut -d' ' -f2-)
+            if [ -n "$o" ]; then
+                rm -f "$o"
+            else
+                o=$(find $d -type f -printf '%s %p\n' | sort -rn | head -n 1 | cut -d' ' -f2-)
+                [ -n "$o" ] || break
+                : > "$o"
+            fi
+            echo "$(date) log folder $d over 75 %: $o" >> /var/log/dp200-prune.log
+        done
+    done
+}
 start_logwatch() {
     logs_in_ram && command -v curl >/dev/null || return 0
     cp -p $SAVED/logs_*.tgz $DATA/logs/ 2>/dev/null && chown $USER:$USER $DATA/logs/logs_*.tgz
@@ -183,11 +203,16 @@ stop)
 save-logs)
     save_logs "$2"
     ;;
+prune-logs)
+    prune_logs
+    ;;
 logwatch-loop)
-    # One saved set per change to shutdown or error (see save_logs)
+    # One saved set per change to shutdown or error (see save_logs); the
+    # RAM folders kept below 75 % (prune_logs)
     last=
     while :; do
         sleep 60
+        prune_logs
         s=$(curl -s -m 5 http://127.0.0.1:7125/printer/info | sed -n 's/.*"state": *"\([a-z]*\)".*/\1/p')
         case "$s" in
         shutdown|error) [ "$last" != "$s" ] && "$0" save-logs $s ;;
