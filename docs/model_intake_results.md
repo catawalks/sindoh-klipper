@@ -538,10 +538,17 @@ firmware's values. Batch mode passes with either board.
 - X, Y and E currents are written once at engine start (and again by
   one command with the same stored values); nothing lowers them at
   idle. Z is different: `UpcMotorPowerResetZ` sets offset 0 before each
-  Z move and 30 after it, on either board (skipped when the engine
-  state word is 4; that state is not identified). So a Z output read
-  from a running stock program is 30, or 99 on the TMC2224 board until
-  Z first moves, not the stored Z offset.
+  Z move with a positive step count and 30 after it, on either board
+  (skipped when the engine state word is 4; that state is not
+  identified; moves with a negative count leave it alone). The 30 is
+  a constant in the program, not the stored offset. So a Z output read
+  from a running stock program is 30 once such a move has run, and
+  before that the stored offset (99 on the TMC2224 board).
+  The DP200's stock program does the same (read in both DP200 versions
+  we hold: `StepperAbsoluteMoveZ`, `StepperMoveZNoAccel`,
+  `StepperMoveZAccel`). Our configs do not: the DP200's holds Z at its
+  stored value (30 by default, so equal to stock at rest and above it
+  during those moves), the TMC2224 file holds 99.
 - The current outputs can be read back from the registers: on the dev
   DP200 (our firmware, idle) blocks 27, 29, 30, 31 at
   `0xf9304000 + 0x100 * n` hold high/low counts 85/115, 120/80, 130/70,

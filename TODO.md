@@ -178,9 +178,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   (all at 99 = TMC2224); Z is no guide, stock moves it between 0 and
   30. The register read still has to be tried under a stock program
   (a stock DP200 will do). Open for the owner: stock's Z current
-  switching is not in our TMC2224 file (Z stays at 99, as Fredrik's
-  unit runs), and whether the DP200's stock program does the same has
-  not been read. Do it after the
+  switching (0 during Z moves with a positive step count, 30 after;
+  the DP200's stock program does the same) is in none of our configs:
+  the DP200's holds the stored Z value, the TMC2224 file holds 99 (as
+  Fredrik's unit runs). Do it after the
   DP200 start has run once on a stock DP200: the two share the script,
   and our screen app expects heaters that a look-only config lacks;
   (c) grow partition 4 on a DP200: its BusyBox (read in the 2017
