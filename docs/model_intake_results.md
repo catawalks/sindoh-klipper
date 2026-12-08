@@ -538,9 +538,16 @@ firmware's values. Batch mode passes with either board.
 - X, Y and E currents are written once at engine start (and again by
   one command with the same stored values); nothing lowers them at
   idle. Z is different: `UpcMotorPowerResetZ` sets offset 0 before each
-  Z move with a positive step count and 30 after it, on either board
-  (skipped when the engine state word is 4; that state is not
-  identified; moves with a negative count leave it alone). The 30 is
+  Z move with a positive step count and 30 after it, on either board.
+  A positive count lowers the bed: the homing routine (`engine_initGoZ`)
+  moves +32000 to leave the home switch, which is at the top, and
+  `engine_zbottomMove` goes to an absolute +633920. Moves with a
+  negative count (bed rising) leave the current alone. The switch is
+  skipped while the engine state word is 4, the value written at
+  "Printing Start" and replaced by 5 at the end of the job ("NO MORE
+  CANCEL from now"): a print keeps one Z current throughout. Whether
+  the homing before a job runs before or after that point is not read.
+  The 30 is
   a constant in the program, not the stored offset. So a Z output read
   from a running stock program is 30 once such a move has run, and
   before that the stored offset (99 on the TMC2224 board).
