@@ -357,8 +357,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   hence -71 dBm; on 2.4 GHz it reads -18). No antenna is attached to
   the Wi-Fi card on the DP200, 1X or 2X (owner, 12-08), so 5 GHz is
   weak on all of them. Its Wi-Fi is joined by Sindoh's program before our
-  takeover, so our 2.4 GHz limit (`dp200_wifi.py`) does not apply:
-  apply it there too, or with the 2X's own start at power-on.
+  takeover, so our 2.4 GHz limit (`dp200_wifi.py`) does not apply
+  when it is started by hand. Started from the stick, our network side
+  runs on the 2X as on the 1X (it takes the saved networks from
+  Sindoh's database: 3 usable ones on the owner's 2X, 1 on the 1X,
+  counted 12-08) and applies the limit: check on the first stick start.
 - The 2X's Ethernet port shows no link (seen 2026-12-03): cable or
   port, not looked at.
 
