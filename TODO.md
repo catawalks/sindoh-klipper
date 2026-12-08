@@ -192,9 +192,6 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 62. **1X Z against stock** (trip 3.1 mm above zero, 6.9 mm down; we
   measured about 1.5 and 7.24). Reading only; a change is the owner's
   call.
-- 63. **Fuse rule on 6270 machines** (stock writes SoC fuses when the
-  CPU count is not four): check our 1X/2X start scripts and any 6270
-  kernel plan against it; write it into sindoh `docs/1x.md`.
 - 67. **2X outputs found by the probe and not defined:** latch
   solenoids `pwm18` and `pwm8`; read from stock's routines when each is
   switched before adding anything. Which drivers get the 2X program's

@@ -19,6 +19,10 @@ files in this folder; `git log` has the rest.
   (`verify_stick_image.sh`), a firmware pair per board in
   `x1_stage4.sh`. Built from a fresh archive of the 1X's root and the
   v0.1.2 test payload; passes the checker. Not run on any printer.
+- **Fuse rule on the 6270 machines checked (TODO 63, done):** our
+  1X/2X scripts never change the CPU count; the 1X's cold start runs
+  stock's `run.sh` only up to line 35, the fuse block starts at line
+  50. Written into sindoh `docs/1x.md`.
 - **Read on the printers:** the 1X and 2X run the same host code
   (`9b174ab` plus local changes) and different firmware (`c98875651`,
   `ad46d90cc`), not the fork pin; STATUS corrected.
