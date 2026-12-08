@@ -262,6 +262,18 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 39. Optional: move the kernel/NAND/U-Boot test scripts from `tools/`
   to sindoh-kernel ([tools/README.md](tools/README.md) lists them).
 
+- 72. **Where our logs go (owner asked 2026-12-07; no decision yet).**
+  Stock, read 12-07: the DP200 (3.2) runs BusyBox syslogd and klogd
+  into `/var/log/messages` on the NAND root, every level, capped by
+  BusyBox's rotation (200 KB plus one old file); the 1X and 2X link
+  `/var/log` to `/tmp` (RAM). On all three the app's output goes
+  through `/app/stdin2log`: a buffer in RAM, written out
+  (`/tmp/log.txt`, then a zip under `/app`) only when an error log is
+  made. Ours on the DP200's NAND root: Moonraker and Klipper logs, our
+  init and screen logs, about 1.3 MB a day, wear negligible (max/mean
+  erase count 131/18). Options if wanted: logs in RAM with a copy at
+  shutdown or on error, or size caps.
+
 ### End-goal install ([docs/end_goal_install_plan.md](docs/end_goal_install_plan.md); stages 1-5 done)
 
 - 34. **Stage 6:** installer v2 (USB stick under stock 3.2 writes mtd6,
