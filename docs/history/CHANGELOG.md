@@ -7,6 +7,19 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-08
 
+- **One FM image for the whole 6270 line** (fork `e3034b25d`, pinned):
+  the 7X/5X engine layout was a build option and an FM file of its
+  own; now the config names it (direction pins `smot_dir_e4`,
+  `smot_dir_f3`). In the emulator (`tools/kemu.py`) the new file
+  writes the same engine registers as the old 1X/2X build for their
+  layout and as the old 7X build for the 7X's, less one repeated
+  control write per engine; the DP200 build's writes are unchanged.
+  The stick carries one pair (`build_fw_6270.sh`).
+- **Pin firmware on the 1X and 2X** (owner's OK): first `5fcaf77e3`,
+  then `e3034b25d`, by a Klipper stop and start on the idle printers.
+  Both ready, temperatures, filament sensors and endstops as before,
+  engine control registers as expected. No motion, no heat yet. The
+  earlier files stay beside the new ones in `stage/fw/`.
 - **Screen print time made to agree with Mainsail (TODO 65):** the
   first change of the day only added units to two numbers that were
   computed differently from Mainsail's. "Left" now comes from the file

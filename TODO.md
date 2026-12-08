@@ -27,11 +27,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   card stays in): the same, with both heads; this is the first start
   of the 2X at power-on without typing. On both: pull the stick while
   idle and see the stop message; afterward nothing new on the printer.
-  The stick's firmware is the fork pin build (one set for all 6270
-  models), which neither printer has run: the 1X is three fork commits
-  behind it, the 2X two (same commands, pin names added). It can be
-  tried on each over SSH before the stick comes (a Klipper restart on
-  an idle printer, nothing written but two files in our own folder).
+  The stick's firmware is the fork pin build (`e3034b25d`, one pair
+  for all 6270 models). Both printers run it since 2026-12-08 (Klipper
+  ready, sensors and engine registers right), **but neither has moved
+  or heated with it: the first homing and print on each is also this
+  firmware's motion test.** Back to the old files if needed:
+  `stage/fw/*.bin.c9887565` (1X), `*.bin.ad46d90c` (2X).
 - A stock DP200 is needed for the DP200 side: the dev DP200 boots our
   kernel and has no stock root, the work printer has our system
   installed. Decide: revert the dev DP200 to stock for the test, or
