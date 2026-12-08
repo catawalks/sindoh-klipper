@@ -170,8 +170,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   The two start scripts pass their PC tests against stand-ins for the
   printer (`install/x1/usb/test_usb_start.sh` with the image, growth
   of partition 4 included; `install/usb/test_portable_start.sh`).
-  (b) the 3DWOX 1: a look-only config, the driver board read from the
-  board-select pin, then let its start file start. Do it after the
+  (b) the 3DWOX 1: a look-only config, then let its start file start.
+  The board can be told two ways, both read 2026-12-08
+  (docs/model_intake_results.md, "Read later"): the board-select pin
+  (high = A4982, low = TMC2224, derived only), or stock's live X, Y and
+  E current outputs read from the registers before stock is stopped
+  (all at 99 = TMC2224); Z is no guide, stock moves it between 0 and
+  30. The register read still has to be tried under a stock program
+  (a stock DP200 will do). Open for the owner: stock's Z current
+  switching is not in our TMC2224 file (Z stays at 99, as Fredrik's
+  unit runs), and whether the DP200's stock program does the same has
+  not been read. Do it after the
   DP200 start has run once on a stock DP200: the two share the script,
   and our screen app expects heaters that a look-only config lacks;
   (c) grow partition 4 on a DP200: its BusyBox (read in the 2017

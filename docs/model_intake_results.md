@@ -529,6 +529,25 @@ fan, board files `3dwox1_board_trinamic.cfg` (currents forced to 99) and
 `3dwox1_board_allegro.cfg` (database currents), comments marking the
 firmware's values. Batch mode passes with either board.
 
+**Read later (2026-12-08, PC and the dev DP200):**
+- The board-select pin is not inverted by the program: `gpio_open` is
+  called with logic setting 0, which writes `0` to the pin's
+  `active_low`, and `gpio_read` returns 0 for a `0` in the value file,
+  else 1. So pin high = A4982 board, pin low = TMC2224 board. Derived;
+  no 3DWOX 1 has confirmed it.
+- X, Y and E currents are written once at engine start (and again by
+  one command with the same stored values); nothing lowers them at
+  idle. Z is different: `UpcMotorPowerResetZ` sets offset 0 before each
+  Z move and 30 after it, on either board (skipped when the engine
+  state word is 4; that state is not identified). So a Z output read
+  from a running stock program is 30, or 99 on the TMC2224 board until
+  Z first moves, not the stored Z offset.
+- The current outputs can be read back from the registers: on the dev
+  DP200 (our firmware, idle) blocks 27, 29, 30, 31 at
+  `0xf9304000 + 0x100 * n` hold high/low counts 85/115, 120/80, 130/70,
+  150/50, which are 100 + offset / 100 - offset for offsets -15, 20,
+  30, 50. Not yet done from a stock program's shell.
+
 ## The 7X and the 5X: two independent intakes (2026-11-30, PC only)
 
 The first models we do not own. Two sessions (Claude Opus 5.5) took

@@ -53,6 +53,10 @@ own (sindoh `docs/model_ids.md`).
      TMC2224 board and keeps the stored ones on the A4982 board, so the
      installer's `dp200_machine.cfg` (from the database) already matches
      stock on both. Mark the board in that file (all 99 = TMC2224).
+     Corrected 2026-12-01/08: on the TMC2224 board stock does not read
+     the stored offsets, so the database cannot tell the board; use the
+     pin (high = A4982) or stock's live X, Y, E outputs, and see the Z
+     current note in `docs/model_intake_results.md` ("Read later").
    - **TMC2224 set-up:** read from the stock program 2026-11-24 (sindoh
      `docs/tmc2224_setup.md`): per driver 0-3, GCONF `0x141`,
      IHOLD_IRUN `0x1F1F`, PWMCONF `0xC80C0E24`, TPWMTHRS 38/38/47/75,
