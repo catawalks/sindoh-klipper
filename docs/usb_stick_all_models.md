@@ -189,6 +189,22 @@ system. Inputs, firmware and the built image are on the dev PC in
 `D:\DP200\backup\all_models_stick_build\` (local, never published
 from there).
 
+## Writing the stick and the first runs
+
+The image of 2026-12-08 is `klipper_usb_all_20261208.img.xz` in the
+build folder (234 MB; the unpacked image is 3.4 GB, md5
+`0dffe2c99894f975557e415a9d360cef`, in the `.md5` file beside it). Any
+stick of 4 GB or more; everything on it is overwritten. On Windows, a
+raw-image writer that takes `.img.xz` (balenaEtcher, Rufus, Raspberry
+Pi Imager's "use custom"); Windows then shows only the small first
+partition and may offer to format the others: do not.
+
+Then, with the owner at the printer (TODO, "Owner at a printer"):
+the 1X (its own installed start set to a stock boot first), the 2X,
+and on each: our screen and Mainsail, the printer's folder on
+partition 4, WiFi carried over from Sindoh's settings, the stick pulled
+while idle, and nothing new on the printer afterward.
+
 ## Not in the first stick
 
 - The 3DWOX 1 (above).
@@ -226,7 +242,7 @@ from there).
 | 6170 start script | written for the DP200 family (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
 | Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |
-| Image built | 2026-12-08: 3.4 GB (234 MB packed), from the 1X archive of that day and the v0.1.2 test payload; `klipper_usb_all_20261208.img.xz` with its md5 in the build folder on the dev PC |
+| Image built | 2026-12-08, port `58efe8c`: 3.4 GB (234 MB packed), from the 1X archive of that day and the v0.1.2 test payload; `klipper_usb_all_20261208.img.xz` with its md5 in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`) |
 | Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
 | The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (19 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (18 checks: DP200, the same printer again with a newer system, DP201, and every refusal) |
 | First run on the 1X and 2X | waits for a stick |
