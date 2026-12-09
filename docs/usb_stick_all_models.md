@@ -257,7 +257,7 @@ while idle, and nothing new on the printer afterward.
 | 2X | yes (owner's unit) | not run from a stick |
 | DP200 family | **not on the dev DP200**: it boots our kernel from mtd0 and has no stock root left. The work printer has our system installed (stock's app removed). Needs a stock DP200, or the dev unit reverted to stock | not run |
 | 7X / 5X | no unit | written from the firmware, not run |
-| 3DWOX 1 | no unit here (Fredrik Gustafsson has one, TMC2224 board) | our system prints on his, installed by hand; the stick start is not run |
+| 3DWOX 1 | no unit and no tester (Fredrik Gustafsson's, TMC2224 board, is the only one known; he has not answered since 2026-11-20) | our system printed on his, installed by hand; the stick start is not run |
 
 ## Progress
 

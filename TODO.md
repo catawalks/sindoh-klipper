@@ -177,16 +177,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   pin (high = A4982, low = TMC2224) and stock's live X, Y, E current
   counts (all at 99 = TMC2224). Still to try: the register read under
   a stock program (a stock DP200 will do), and the whole start on a
-  3DWOX 1 (Fredrik's is the only one known; tell him first). Stock's Z current switching (0 while the bed
-  is lowered outside a print, a fixed 30 after; the DP200's stock
-  program does the same): the TMC2224 file now holds Z at 30 (was 99;
-  with Z speeds at stock's 2 mm/s cap for that board;
-  not run on a 3DWOX 1, tell Fredrik before he updates); the drop to 0
-  is in none of our configs, and the DP200 and A4982 configs hold the
-  stored Z value where stock holds 30 (the same unless a unit's stored
-  Z differs). Do it after the
-  DP200 start has run once on a stock DP200: the two share the script,
-  and our screen app expects heaters that a look-only config lacks;
+  3DWOX 1. There is no 3DWOX 1 tester: Fredrik Gustafsson, the only
+  owner known, has not answered since 2026-11-20 (owner, 2026-12-09),
+  so nothing may depend on telling him; what a 3DWOX 1 owner must
+  know is in the config files and the stick's README. Stock's Z
+  current switching (0 while the bed is lowered outside a print, a
+  fixed 30 after; the DP200's stock program does the same): the
+  TMC2224 file holds Z at 30 (was 99) with Z speeds at stock's 2 mm/s
+  cap for that board, not run on a 3DWOX 1; the drop to 0 is in none
+  of our configs, and the DP200 and A4982 configs hold the stored Z
+  value where stock holds 30 (the same unless a unit's stored Z
+  differs);
   (c) grow partition 4 on a DP200: its BusyBox (read in the 2017
   dump) has `fdisk`, `hexdump` and `mknod` for the table step but no
   `e2fsck` or `resize2fs`; those would have to run from our armel
@@ -228,8 +229,8 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   planner are not read.
 - 45. **3DWOX 1:** go through Fredrik's changes to `dp200_printer.cfg`
   one by one (max_accel 3000, the second Z approach, the step pulse
-  note); tell him the file is here and ask for a license file. Waits
-  for a unit or an owner of one. Install plan:
+  note). He has not answered since 2026-11-20, so the license
+  question stays open. Waits for a unit or an owner of one. Install plan:
   [docs/3dwox1_install_plan.md](docs/3dwox1_install_plan.md).
 - **DP201 / DP203** model files and installer paths are built and
   untested: need an owner of one. A dev printer that gets a new
