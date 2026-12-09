@@ -177,11 +177,13 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   E current outputs read from the registers before stock is stopped
   (all at 99 = TMC2224); Z is no guide, stock moves it between 0 and
   30. The register read still has to be tried under a stock program
-  (a stock DP200 will do). Open for the owner: stock's Z current
-  switching (0 while the bed is lowered outside a print, 30 after;
-  the DP200's stock program does the same) is in none of our configs:
-  the DP200's holds the stored Z value, the TMC2224 file holds 99 (as
-  Fredrik's unit runs). Do it after the
+  (a stock DP200 will do). Stock's Z current switching (0 while the bed
+  is lowered outside a print, a fixed 30 after; the DP200's stock
+  program does the same): the TMC2224 file now holds Z at 30 (was 99;
+  not run on a 3DWOX 1, tell Fredrik before he updates); the drop to 0
+  is in none of our configs, and the DP200 and A4982 configs hold the
+  stored Z value where stock holds 30 (the same unless a unit's stored
+  Z differs). Do it after the
   DP200 start has run once on a stock DP200: the two share the script,
   and our screen app expects heaters that a look-only config lacks;
   (c) grow partition 4 on a DP200: its BusyBox (read in the 2017

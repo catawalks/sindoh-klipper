@@ -555,7 +555,8 @@ firmware's values. Batch mode passes with either board.
   we hold: `StepperAbsoluteMoveZ`, `StepperMoveZNoAccel`,
   `StepperMoveZAccel`). Our configs do not: the DP200's holds Z at its
   stored value (30 by default, so equal to stock at rest and above it
-  during those moves), the TMC2224 file holds 99.
+  during those moves); the TMC2224 file held 99 and holds 30 since
+  2026-12-08 (owner: follow stock), without the drop to 0.
 - The current outputs can be read back from the registers: on the dev
   DP200 (our firmware, idle) blocks 27, 29, 30, 31 at
   `0xf9304000 + 0x100 * n` hold high/low counts 85/115, 120/80, 130/70,

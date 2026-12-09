@@ -7,6 +7,13 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-08
 
+- **3DWOX 1, TMC2224 board: Z current 30 instead of 99**
+  (`3dwox1_board_trinamic.cfg`, owner's decision). Read from the stock
+  programs of the 3DWOX 1 and the DP200: Z is set to 0 while the bed is
+  lowered outside a print and to a fixed 30 after, so stock's Z sits at
+  30 from the first homing on; the board-select pin is not inverted
+  (high = A4982); X, Y, E are never lowered at idle
+  (docs/model_intake_results.md, "Read later"). Not run on a 3DWOX 1.
 - **One FM image for the whole 6270 line** (fork `e3034b25d`, pinned):
   the 7X/5X engine layout was a build option and an FM file of its
   own; now the config names it (direction pins `smot_dir_e4`,
