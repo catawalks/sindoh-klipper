@@ -13,7 +13,9 @@ files in this folder; `git log` has the rest.
   lowered outside a print and to a fixed 30 after, so stock's Z sits at
   30 from the first homing on; the board-select pin is not inverted
   (high = A4982); X, Y, E are never lowered at idle
-  (docs/model_intake_results.md, "Read later"). Not run on a 3DWOX 1.
+  (docs/model_intake_results.md, "Read later"). Z speed and Z homing
+  speed on that board 2 mm/s (stock's cap) instead of 3, in the same
+  file. Not run on a 3DWOX 1.
 - **One FM image for the whole 6270 line** (fork `e3034b25d`, pinned):
   the 7X/5X engine layout was a build option and an FM file of its
   own; now the config names it (direction pins `smot_dir_e4`,

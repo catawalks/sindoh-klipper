@@ -180,6 +180,7 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   (a stock DP200 will do). Stock's Z current switching (0 while the bed
   is lowered outside a print, a fixed 30 after; the DP200's stock
   program does the same): the TMC2224 file now holds Z at 30 (was 99;
+  with Z speeds at stock's 2 mm/s cap for that board;
   not run on a 3DWOX 1, tell Fredrik before he updates); the drop to 0
   is in none of our configs, and the DP200 and A4982 configs hold the
   stored Z value where stock holds 30 (the same unless a unit's stored
