@@ -140,6 +140,11 @@ board_3dwox1() {
     [ -n "$BOARD" ]
 }
 
+# a refusal once the stick's system is mounted: the log goes onto the
+# stick, where the owner can read it on a PC (the RAM copy is gone at
+# power-off)
+keep_log() { cp $LOG $R/var/log/k_usb_last.log 2>/dev/null; sync; }
+
 job() {
     R=$W/root
     # ---- wait for the stock boot: Sindoh's program up (3 min at most),
@@ -172,7 +177,7 @@ job() {
     grep -q " $R " /proc/mounts || mount -t ext3 -o noatime ${D}3 $R >> $LOG 2>&1 ||
         { say "could not mount ${D}3: stock stays"; return; }
     [ -f $R/dp200/dp200-start.sh ] && [ -x $R/etc/dp200/rc.dp200 ] && [ -f $R/KLIPPER_USB ] ||
-        { say "${D}3 is not our system (no dp200/dp200-start.sh, etc/dp200/rc.dp200 or KLIPPER_USB): stock stays"; umount $R; return; }
+        { say "${D}3 is not our system (no dp200/dp200-start.sh, etc/dp200/rc.dp200 or KLIPPER_USB): stock stays"; keep_log; umount $R; return; }
     say "our system: ${D}3 at $R, $(head -n 1 $R/KLIPPER_USB)"
     K=$R/home/klipper/printer_data
     C=$K/config
@@ -187,23 +192,23 @@ job() {
     # the 3DWOX 1 and its other names (the Mimaki 3DFF-222 differs in the
     # cartridge check only)
     3D1Q|3D1AQ|3D1CQ|3D1KQ|3DP103|RDPU0000-SQ|3D1H|3D1AH|3D1CH|3D1KH|3DP103H|RDPU0000-H|3D1JQ|3D1JH) FAMILY=3dwox1 ;;
-    *) say "unknown model ID (${TLI:-none}): stock stays"; umount $R; return ;;
+    *) say "unknown model ID (${TLI:-none}): stock stays"; keep_log; umount $R; return ;;
     esac
     case "$LINE:$FAMILY" in
     3dwox1:3dwox1|dp200:dp20[0-9]) ;;
-    *) say "model ID $TLI does not go with firmware $FW: stock stays"; umount $R; return ;;
+    *) say "model ID $TLI does not go with firmware $FW: stock stays"; keep_log; umount $R; return ;;
     esac
     # the model file; the 3DWOX 1 has the DP200's bed and its own files
     MODELCFG=dp200_model_$FAMILY.cfg
     if [ $FAMILY = 3dwox1 ]; then
         MODELCFG=dp200_model_dp200.cfg
         for f in 3dwox1_printer.cfg 3dwox1_board_trinamic.cfg 3dwox1_board_allegro.cfg printer_3dwox1.cfg; do
-            [ -f $C/$f ] || { say "no $f on the stick: stock stays"; umount $R; return; }
+            [ -f $C/$f ] || { say "no $f on the stick: stock stays"; keep_log; umount $R; return; }
         done
-        board_3dwox1 || { say "the driver board cannot be told for certain (pin and currents above must agree): stock stays"; umount $R; return; }
+        board_3dwox1 || { say "the driver board cannot be told for certain (pin and currents above must agree): stock stays"; keep_log; umount $R; return; }
         say "driver board: $BOARD"
     fi
-    [ -f $C/$MODELCFG ] || { say "no $MODELCFG on the stick: stock stays"; umount $R; return; }
+    [ -f $C/$MODELCFG ] || { say "no $MODELCFG on the stick: stock stays"; keep_log; umount $R; return; }
     # this printer's folder, bound onto the system's printer_data. The
     # system's own config files (dp200_*) are copied into it at every
     # start, so a newer stick image brings its macros along; printer.cfg

@@ -21,7 +21,13 @@ Which printers
                            it. It starts LOOK ONLY: it reads sensors and
                            temperatures and switches nothing. See
                            "7X and 5X" below.
-  3DWOX 1                  the stick does nothing there yet.
+  3DWOX 1                  NOT RUN ON A PRINTER from this stick. Our system
+                           has printed on one 3DWOX 1 (installed by hand).
+                           The stick reads which of the two motor driver
+                           boards the printer has, in two ways; if they
+                           do not agree it does nothing and Sindoh's
+                           program stays (the reason is in the log, see
+                           "3DWOX 1" below).
 On any other printer, and on a printer that has our system installed, the
 stick does nothing.
 
@@ -76,13 +82,28 @@ motors, fans), put an empty file named KLIPPER_FULL.txt next to this text
 on partition 1. Do that only after the look-only start showed sensible
 temperatures and sensor states, and stay at the power switch.
 
+3DWOX 1
+-------
+Nobody has started a 3DWOX 1 from this stick yet. The 3DWOX 1 was built
+with two different motor driver boards, and the wrong setting for a board
+is the wrong motor current, so the stick finds the board before it stops
+Sindoh's program: from a pin on the main board and from the motor currents
+Sindoh's program has set. Both must give the same answer. If they do not,
+or one cannot be read, our system does not start, Sindoh's program stays,
+and the log says what was read (next section): please send it.
+When it starts: on the board with Trinamic drivers our settings follow
+Sindoh's own, which are slower in Z (2 mm/s) than what the one 3DWOX 1
+that runs our system has used. The values in printer.cfg (nozzle height,
+probe position) are that printer's: calibrate yours before the first
+print ("Before the first print" above).
+
 If our screen does not appear
 -----------------------------
 Switch off, put the stick into a PC. The logs are on the Linux partitions
 (Windows cannot read them; a Linux PC or live system can):
   1X, 2X, 7X, 5X: partition 2, var/log/x1_usb_last.log and
                   var/log/x1_boot_last.log
-  DP200 family:   partition 3, var/log/k_usb_last.log and
+  DP200 family and 3DWOX 1: partition 3, var/log/k_usb_last.log and
                   var/log/dp200-start.log
 Send them to the person who gave you this stick.
 
@@ -93,7 +114,7 @@ Partition 1 (FAT32): one folder per printer line (_update_rodin,
   _update_rodin_h), each with unmistakable_klipper_usb.she, the start file
   Sindoh's own software runs when it sees a stick, and this text.
 Partition 2 (ext4): our system for the 1X, 2X, 7X and 5X.
-Partition 3 (ext3): our system for the DP200 family.
+Partition 3 (ext3): our system for the DP200 family and the 3DWOX 1.
 Partition 4 (ext3): the printers' folders.
 
 Do not put a Sindoh firmware update (update.she) on this stick.

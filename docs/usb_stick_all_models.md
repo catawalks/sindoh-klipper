@@ -8,9 +8,8 @@ stick at hand yet).** The 1X-only stick that did run is in
 
 One image, written to one stick, starts our system on whichever of
 these printers it is put in, and writes nothing to the printer: DP200
-family (DP200, DP201, DP203, DP102), 1X, 2X, 7X / 5X. Take it out,
-power off and on: stock again. The 3DWOX 1 has its folder and start
-file on the stick, but the file does nothing there yet (below).
+family (DP200, DP201, DP203, DP102), 3DWOX 1, 1X, 2X, 7X / 5X. Take it
+out, power off and on: stock again.
 
 ## The stick
 
@@ -145,11 +144,33 @@ stock's programs. What the portable start adds:
   in another printer.
 - A printer that has our system installed (`/etc/dp200-boot.sh` or
   `/DEBUG_MACHINE`) is left alone: its own system starts.
-- **The 3DWOX 1 is not started yet.** Its start file says so in the
-  log and ends. Before it may start: a look-only config (inputs and
-  temperatures, no heater, motor or fan, as the 7X has), the driver
-  board read from the board-select pin instead of picked by hand, and
-  the TMC2224 set-up ([3dwox1_install_plan.md](3dwox1_install_plan.md)).
+- **The 3DWOX 1 starts with its full config** (owner's decision
+  2026-12-08; no 3DWOX 1 has run it). Same script, `RODUP_` firmware,
+  the 3DWOX 1's model IDs; an ID on the other line's firmware is
+  refused.
+  - **The driver board is read twice while stock still runs**, and both
+    readings must agree or stock stays: the board-select pin
+    (`/sys/class/gpio/gpio64/value`, which stock exported; 1 = A4982,
+    0 = TMC2224) and the X, Y, E current counts stock set (PWM blocks
+    27, 29, 31, read through the stick system's Python and `/dev/mem`:
+    199/1 on all three = TMC2224). Both come from reading the stock
+    program ([model_intake_results.md](model_intake_results.md),
+    "Read later"); neither has been read on a 3DWOX 1, and the
+    register read has only run under our kernel on the dev DP200. The
+    cross-check is there because the TMC2224 file on an A4982 board
+    would be that board's maximum current.
+  - **Config:** `printer_3dwox1.cfg` (made at image build from
+    `klipper/config/3dwox1/printer.cfg` by
+    `install/usb/printer_3dwox1.sh`) becomes the printer's
+    `printer.cfg` at the first start; it includes `3dwox1_board.cfg`,
+    which the start script copies from the found board's file at every
+    start. A4982: `dp200_machine.cfg` from the database, as on the
+    DP200. TMC2224: no machine file (stock ignores the stored offsets
+    there); the board file has the currents and the 2 mm/s Z speed.
+  - **TMC2224 set-up:** none from us. The drivers keep what stock gave
+    them at this boot, since stock always starts first on a stick run.
+  - A refusal after the stick's system is mounted copies the log to
+    partition 3 (`var/log/k_usb_last.log`), so the owner can send it.
   Nobody here has a unit.
 
 ## What the systems are made of
@@ -214,8 +235,7 @@ while idle, and nothing new on the printer afterward.
 
 ## Not in the first stick
 
-- The 3DWOX 1 (above).
-- Growing partition 4 on a DP200.
+- Growing partition 4 on a DP200 or a 3DWOX 1.
 - "Install to this printer" from the running stick (PROJECTS #13,
   point 5).
 - One armel system for every model. **It would run:** the DP200
@@ -246,7 +266,7 @@ while idle, and nothing new on the printer afterward.
 | Pack tool: all five folders | done (`install/x1/usb/pack_usb.py --model all`) |
 | 6270 start script: 2X, four-partition layout, printer folders | written (`install/x1/usb/unmistakable_klipper_usb.sh`, `x1_boot.sh` takes the 2X from a stick) |
 | Image builder: four partitions, two systems | written (`install/x1/usb/build_stick_image.sh`) |
-| 6170 start script | written for the DP200 family (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
+| 6170 start script | written for the DP200 family and the 3DWOX 1 (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
 | Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |
 | Image built | 2026-12-08, port `3f96f3d` (third build: one firmware pair for the 6270 line): 3.4 GB (234 MB packed), from the 1X archive of that day and the v0.1.2 test payload; `klipper_usb_all_20261208.img.xz` with its md5 in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`) |
