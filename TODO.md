@@ -35,8 +35,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   `stage/fw/*.bin.c9887565` (1X), `*.bin.ad46d90c` (2X).
 - A stock DP200 is needed for the DP200 side: the dev DP200 boots our
   kernel and has no stock root, the work printer has our system
-  installed. Decide: revert the dev DP200 to stock for the test, or
-  wait for another unit.
+  installed. Decided 2026-12-09 (owner): the dev DP200 is not reverted
+  for this. The DP200 side (and the 3DWOX 1's register read under a
+  stock program) is tested if the dev DP200 is ever back on stock for
+  another reason; until then it is up to testers' reports.
 
 ### 2X
 
