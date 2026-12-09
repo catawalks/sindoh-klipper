@@ -88,9 +88,14 @@ if [ "$ONLY" != 6270 ]; then
              home/klipper/klipper/klippy/klippy.py home/klipper/moonraker/moonraker/moonraker.py \
              home/klipper/printer_data/config/printer.cfg home/klipper/printer_data/config/dp200_printer.cfg \
              home/klipper/printer_data/config/dp200_macros.cfg home/klipper/printer_data/config/dp200_model_dp200.cfg \
-             home/klipper/printer_data/config/dp200_model_dp201.cfg home/klipper/printer_data/config/printer_dp201.cfg; do
+             home/klipper/printer_data/config/dp200_model_dp201.cfg home/klipper/printer_data/config/printer_dp201.cfg              home/klipper/printer_data/config/3dwox1_printer.cfg home/klipper/printer_data/config/3dwox1_board_trinamic.cfg              home/klipper/printer_data/config/3dwox1_board_allegro.cfg home/klipper/printer_data/config/printer_3dwox1.cfg; do
         has 3 /$f || no "partition 3: no /$f"
     done
+    # the 3DWOX 1's printer.cfg takes the board file the start script makes
+    [ "$(debugfs -R "cat /home/klipper/printer_data/config/printer_3dwox1.cfg" $W/p3 2>/dev/null | grep -c '^\[include 3dwox1_board')" = 1 ] &&
+        debugfs -R "cat /home/klipper/printer_data/config/printer_3dwox1.cfg" $W/p3 2>/dev/null | grep -q '^\[include 3dwox1_board.cfg\]' &&
+        ok "partition 3: the 3DWOX 1 printer.cfg includes 3dwox1_board.cfg only" || no "partition 3: printer_3dwox1.cfg board include"
+    has 3 /home/klipper/printer_data/config/3dwox1_board.cfg && no "partition 3: 3dwox1_board.cfg must not be in the image (made per printer)"
     debugfs -R "cat /dp200/dp200-start.sh" $W/p3 2>/dev/null | grep -q 'DP200_RUN' && ok "partition 3 start script knows DP200_RUN" || no "partition 3: dp200-start.sh without DP200_RUN"
     for f in etc/dp200/on_nand etc/dp200/model; do has 3 /$f && no "partition 3: /$f must not be there"; done
     ok "partition 3 files looked at"

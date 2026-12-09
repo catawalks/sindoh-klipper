@@ -2,15 +2,18 @@
 # Run the DP200-family portable start (unmistakable_klipper_portable.sh) on
 # a PC, with stand-ins for the printer: its paths pointed into a work
 # folder and stub programs for what needs the printer (pidof, ifconfig,
-# sqlite3, mount, ps, uname, sleep, tinydebug, dp200-start.sh). Real: the
-# script's own checks and order, the model table, the motor current
-# arithmetic, the printer folder.
+# sqlite3, mount, ps, uname, sleep, tinydebug, dp200-start.sh, chroot for
+# the register read). Real: the script's own checks and order, the model
+# table, the motor current arithmetic, the printer folder, the 3DWOX 1's
+# board decision.
 #
 #   bash test_portable_start.sh
 #
 # Cases: a DP200 (new folder, then the same printer again), a DP201, an
-# unknown model ID, a 3DWOX 1, another kernel, a printer with our system
-# installed, a second call in the same power cycle, the stick pulled.
+# unknown model ID, a 3DWOX 1 on each driver board and with readings that
+# do not agree, a model ID on the other line's firmware, another kernel, a
+# printer with our system installed, a second call in the same power
+# cycle, the stick pulled.
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -40,13 +43,17 @@ case "$*" in
         printf '#!/bin/sh\n' > $last/etc/dp200/rc.dp200; chmod 755 $last/etc/dp200/rc.dp200
         printf '#!/bin/sh\necho "upctool $*" >> %s/calls\n' "$F" > $last/dp200/upctool
         : > $last/etc/dp200/on_nand
-        for f in dp200_printer.cfg dp200_macros.cfg dp200_model_dp200.cfg dp200_model_dp201.cfg dp200_model_dp203.cfg printer_dp201.cfg dp200_moonraker.conf; do echo "system $f v2" > $C/$f; done
+        for f in dp200_printer.cfg dp200_macros.cfg dp200_model_dp200.cfg dp200_model_dp201.cfg dp200_model_dp203.cfg printer_dp201.cfg dp200_moonraker.conf \
+                 3dwox1_printer.cfg 3dwox1_board_trinamic.cfg 3dwox1_board_allegro.cfg; do echo "system $f v2" > $C/$f; done
+        printf '[include 3dwox1_printer.cfg]\n[include 3dwox1_board.cfg]\n' > $C/printer_3dwox1.cfg
         echo "template printer.cfg" > $C/printer.cfg
         echo " $last " >> $F/proc/mounts ;;
 *sda4*) mkdir -p $last; cp -a $F/data/. $last/ 2>/dev/null; echo " $last " >> $F/proc/mounts ;;
 esac
 exit 0
 EOF
+# the register read: our Python in the system, /dev/mem on its input
+printf '#!/bin/sh\necho "chroot $1 $2 $3" >> $F/calls\n[ -f $F/cur ] && cat $F/cur\n' > $T/bin/chroot
 for s in chown umount sync; do printf '#!/bin/sh\necho "%s $*" >> $F/calls\n' $s > $T/bin/$s; done
 printf '#!/bin/sh\nexit 0\n' > $T/bin/ps
 cat > $T/bin/sleep <<'EOF'
@@ -73,6 +80,7 @@ run() {     # $1 = case, $2 = model ID, $3 = firmware line, $4 = kernel, $5 = ke
         rm -rf $F/data; cp -a $F/tmp/k_usb/data $F/data; rm -rf $F/tmp/k_usb/data
     fi
     echo "$2" > $F/tli
+    : > $F/dev/mem
     echo "-15|20|30|50" > $F/offsets
     echo "export VER='$3'" > $F/snapshot_version.sh
     printf '#!/bin/sh\necho %s\n' "$4" > $T/bin/uname; chmod 755 $T/bin/uname
@@ -80,13 +88,13 @@ run() {     # $1 = case, $2 = model ID, $3 = firmware line, $4 = kernel, $5 = ke
     echo "$F/dev/sda1 $F/mnt/sda1 vfat rw 0 0" > $F/proc/mounts
     echo 0 > $F/watching
     sed -e "s#/sys/#$F/sys/#g" -e "s#/proc/mounts#$F/proc/mounts#g" -e "s#^W=/tmp/k_usb#W=$F/tmp/k_usb#" \
-        -e "s#/dev/sd#$F/dev/sd#g" -e "s#/updating_#$F/updating_#g" -e "s#/snapshot_version.sh#$F/snapshot_version.sh#" \
+        -e "s#/dev/sd#$F/dev/sd#g" -e "s#< /dev/mem#< $F/dev/mem#" -e "s#/updating_#$F/updating_#g" -e "s#/snapshot_version.sh#$F/snapshot_version.sh#" \
         -e "s#/app/#$F/app/#g" -e "s#/etc/dp200-boot.sh#$F/etc/dp200-boot.sh#" -e "s#/DEBUG_MACHINE#$F/DEBUG_MACHINE#" \
         -e 's#\[ ! -b \${D}3 \]#[ ! -e ${D}3 ]#' -e 's#\[ -b \${D}4 \]#[ -e ${D}4 ]#' -e 's#^N=\${D.*#N=sda#' \
         -e 's#^job < /dev/null > /dev/null 2>&1 &#job < /dev/null#' \
         $HERE/unmistakable_klipper_portable.sh > $F/script.sh
     : > $F/calls
-    PATH=$T/bin:$PATH sh $F/script.sh $F/mnt/sda1/_update_rodin > $F/out 2>&1
+    PATH=$T/bin:$PATH sh $F/script.sh $F/mnt/sda1/${FOLDER:-_update_rodin} > $F/out 2>&1
     L=$F/tmp/k_usb/log
     P=$F/tmp/k_usb/data/printers/001122aabbcc
     C=$F/tmp/k_usb/root/home/klipper/printer_data/config
@@ -122,8 +130,47 @@ check "DP201: model and its printer.cfg" "grep -q 'model: 3DP201K -> dp201' $L &
 # ---- refusals: nothing is stopped
 run unknown 3DX999 RODIN_200730_2 $K
 check "unknown model ID: stock stays" "grep -q 'unknown model ID (3DX999): stock stays' $L && ! grep -q -e tinydebug -e 'dp200-start' $F/calls"
-run up 3DWOX1 RODUP_220111_1 $K
-check "3DWOX 1: nothing done" "grep -q 'does not start on a 3DWOX 1 yet' $L && [ ! -s $F/calls ]"
+run line1 3D1Q RODIN_200730_2 $K
+check "3DWOX 1 ID on DP200 firmware: stock stays" "grep -q 'model ID 3D1Q does not go with firmware RODIN_200730_2: stock stays' $L && ! grep -q -e tinydebug -e 'dp200-start' $F/calls"
+FOLDER=_update_rodin_up
+run line2 3DP200Q RODUP_220111_1 $K
+check "DP200 ID on 3DWOX 1 firmware: stock stays" "grep -q 'model ID 3DP200Q does not go with firmware RODUP_220111_1: stock stays' $L && ! grep -q -e tinydebug -e 'dp200-start' $F/calls"
+# ---- a 3DWOX 1: the board from the pin and stock's current counts
+up() {      # $1 = case, $2 = pin value, $3 = active_low, $4 = counts X Y Z E
+    F=$T/$1; mkdir -p $F/sys/class/gpio/gpio64
+    [ -n "$2" ] && echo "$2" > $F/sys/class/gpio/gpio64/value
+    echo "$3" > $F/sys/class/gpio/gpio64/active_low
+    [ -n "$4" ] && echo "$4" > $F/cur
+    run $1 3D1Q RODUP_220111_1 $K
+}
+stays() { grep -q 'driver board cannot be told for certain' $L && ! grep -q -e tinydebug -e 'dp200-start' $F/calls; }
+up tmc 0 0 "199/1 199/1 130/70 199/1"
+check "3DWOX 1, TMC2224: board found, started" "grep -q 'model: 3D1Q -> 3dwox1 (trinamic board)' $L && grep -q 'dp200-start stub' $F/calls"
+check "3DWOX 1, TMC2224: its board file, its printer.cfg, the DP200 model file" "grep -q '3dwox1_board_trinamic.cfg' $C/3dwox1_board.cfg && grep -q 'include 3dwox1_board.cfg' $C/printer.cfg && grep -q 'dp200_model_dp200.cfg' $C/dp200_model.cfg"
+check "3DWOX 1, TMC2224: no currents from the database" "[ ! -e $C/dp200_machine.cfg ] && ! grep -q 'karas.db motor offsets' $L"
+check "3DWOX 1, TMC2224: the read went through the system's Python" "grep -q 'chroot .*/k_usb/root /usr/bin/python3 -I' $F/calls"
+check "3DWOX 1: files in the printer folder" "[ -f $P/printer_data/config/3dwox1_printer.cfg ] && [ -f $P/printer_data/config/printer_3dwox1.cfg ] && grep -q '^3D1Q RODUP_220111_1' $P/MODEL"
+echo "owner edit [include 3dwox1_printer.cfg]" > $F/tmp/k_usb/data/printers/001122aabbcc/printer_data/config/printer.cfg
+run tmc 3D1Q RODUP_220111_1 $K keep
+check "3DWOX 1 again: the owner's printer.cfg kept" "grep -q 'owner edit' $P/printer_data/config/printer.cfg && grep -q 'trinamic' $C/3dwox1_board.cfg"
+up tmcz 0 0 "199/1 199/1 199/1 199/1"
+check "3DWOX 1, TMC2224 before Z has moved (Z 199): board found" "grep -q '(trinamic board)' $L"
+up a4982 1 0 "85/115 120/80 130/70 150/50"
+check "3DWOX 1, A4982: board found, started" "grep -q 'model: 3D1Q -> 3dwox1 (allegro board)' $L && grep -q 'dp200-start stub' $F/calls"
+check "3DWOX 1, A4982: its board file and the database currents" "grep -q '3dwox1_board_allegro.cfg' $C/3dwox1_board.cfg && grep -A2 'motor_current_x' $C/dp200_machine.cfg | grep -q 'value: 0.4284'"
+up inv 1 1 "199/1 199/1 130/70 199/1"
+check "3DWOX 1: an inverted pin setting is followed (1 read as 0)" "grep -q '(trinamic board)' $L"
+up dis1 1 0 "199/1 199/1 130/70 199/1"
+check "pin says A4982, currents say TMC2224: stock stays" "stays"
+up dis2 0 0 "85/115 120/80 130/70 150/50"
+check "pin says TMC2224, currents say A4982: stock stays" "stays"
+up nocur 0 0 ""
+check "currents not readable: stock stays" "stays"
+up nopin "" 0 "199/1 199/1 130/70 199/1"
+check "pin not readable: stock stays" "stays"
+up odd 0 0 "199/1 199/1 130/70 0/0"
+check "a current output that is not stock's (period not 200): stock stays" "stays"
+FOLDER=
 run kern 3DP200Q RODIN_170117_1 3.2.0-other
 check "another kernel: nothing done" "grep -q 'kernel 3.2.0-other, not' $L && [ ! -s $F/calls ]"
 F=$T/inst; mkdir -p $F/etc; : > $F/etc/dp200-boot.sh

@@ -1,6 +1,6 @@
 #!/bin/sh
-# DP200 family (DP200, DP201, DP203, DP102 and their other brand names):
-# run our system from a USB stick ("portable", PROJECTS #13; the stick:
+# DP200 family (DP200, DP201, DP203, DP102 and their other brand names)
+# and the 3DWOX 1: run our system from a USB stick ("portable", PROJECTS #13; the stick:
 # docs/usb_stick_all_models.md). NOT RUN ON A PRINTER YET (2026-12-08).
 # NOTHING is written to the printer: no file on its NAND is created or
 # changed by us. Our system lives on the stick's third partition (ext3);
@@ -10,7 +10,8 @@
 # (As on a stock boot, DHCP rewrites /etc/resolv.conf.)
 #
 # How it starts: Sindoh's own /app/auto_update.sh decrypts and runs every
-# unmistakable*.she in the stick's _update_rodin folder when a stick is
+# unmistakable*.she in the stick's _update_rodin folder (_update_rodin_up
+# on a 3DWOX 1) when a stick is
 # found: at power-on with the stick in (from /etc/profile, BEFORE WiFi and
 # Sindoh's program are started) or when it is put in. It calls this script
 # with the folder as $1 and waits for it, so this script only checks,
@@ -24,11 +25,27 @@
 # dp200-start.sh, from the stick.
 #
 # It does nothing, and says why in /tmp/k_usb/log, when: the firmware is
-# not a DP200-family one (RODIN_), the kernel is not the one our tools were
-# built for, our system is installed on this printer, it already ran in
-# this power cycle, a Sindoh update is unfinished, the model ID is unknown,
-# or the stick's partitions are not ours. A 3DWOX 1 (RODUP_) is not started
-# yet: its config needs a look-only form first.
+# not a DP200-family (RODIN_) or 3DWOX 1 (RODUP_) one, the kernel is not
+# the one our tools were built for, our system is installed on this
+# printer, it already ran in this power cycle, a Sindoh update is
+# unfinished, the model ID is unknown or belongs to the other firmware
+# line, the stick's partitions are not ours, or a 3DWOX 1's driver board
+# cannot be told for certain.
+#
+# The 3DWOX 1 (NO 3DWOX 1 HAS RUN THIS; the DP200 config with the files of
+# klipper/config/3dwox1). It has one of two driver boards, and the wrong
+# board's file would be the wrong motor current (the TMC2224 file's 99 is
+# the A4982's maximum). The board is read twice while Sindoh's program
+# still runs, and both must agree or stock stays:
+#  - the board-select pin, GPIO 64, which Sindoh's program exported and
+#    does not invert (read from the program 2026-12-08, never on a
+#    printer): 1 = A4982 ("Old Board"), 0 = TMC2224 ("New Board");
+#  - the X, Y and E motor current outputs Sindoh's program set (counts
+#    high/low of PWM blocks 27, 29, 31; read only, through our Python and
+#    /dev/mem): 199/1 on all three is the TMC2224 board, which the
+#    program forces to offset 99; anything else is the A4982 board. Z is
+#    no guide: the program moves it between 0 and 30.
+# The TMC2224s keep the set-up Sindoh's program gave them at this boot.
 # Packed by install/x1/usb/pack_usb.py (no key, no network setting in it).
 W=/tmp/k_usb
 LOG=$W/log
@@ -39,12 +56,13 @@ say() { echo "[klipper_usb] $*"; echo "$(cut -d' ' -f1 /proc/uptime) $*" >> $LOG
 # line writes the U-Boot env)
 FW=$(sed -n "s/.*['\"]\([A-Z0-9]*_[0-9][0-9A-Za-z_]*\)['\"].*/\1/p" /snapshot_version.sh 2>/dev/null | head -n 1)
 case "$FW" in
-RODIN_*) FOLDER=_update_rodin ;;
-RODUP_*) say "3DWOX 1 firmware ($FW): this stick does not start on a 3DWOX 1 yet: nothing done"; exit 0 ;;
-*) say "not a DP200-family firmware (${FW:-no version found}): nothing done"; exit 0 ;;
+RODIN_*) FOLDER=_update_rodin; LINE=dp200 ;;
+RODUP_*) FOLDER=_update_rodin_up; LINE=3dwox1 ;;
+*) say "not a DP200-family or 3DWOX 1 firmware (${FW:-no version found}): nothing done"; exit 0 ;;
 esac
 # upctool and cdc-acm.ko are built and tested for this kernel build
-# (Sindoh's 2020 firmware, RODIN_200730_2)
+# (Sindoh's 2020 firmware, RODIN_200730_2; the 3DWOX 1's RODUP_ firmware
+# names the same kernel version)
 KVER=3.2.0-g67a8e16
 [ "$(uname -r)" = $KVER ] || { say "kernel $(uname -r), not $KVER (update the printer to Sindoh's 2020 firmware): nothing done"; exit 0; }
 [ -f /app/upc.ko ] || { say "/app/upc.ko missing: nothing done"; exit 0; }
@@ -93,6 +111,35 @@ machine_cfg() {     # $1 = config folder
     cp $W/dp200_machine.cfg $1/dp200_machine.cfg && rm -f $W/dp200_machine.cfg
 }
 
+# The 3DWOX 1's driver board (see the top): BOARD=trinamic or allegro, or
+# no answer. Reads only; Sindoh's program still runs.
+PWM_PY='
+import mmap, struct
+m = mmap.mmap(0, 0x2000, mmap.MAP_SHARED, mmap.PROT_READ, offset=0xf9305000)
+print(" ".join("%d/%d" % struct.unpack_from("<II", m, 0x100 * n - 0x1000 + 8) for n in (27, 29, 30, 31)))
+'
+board_3dwox1() {
+    BOARD=
+    G=/sys/class/gpio/gpio64
+    PIN=$(cat $G/value 2>/dev/null)
+    if [ "$(cat $G/active_low 2>/dev/null)" = 1 ]; then
+        case "$PIN" in 0) PIN=1 ;; 1) PIN=0 ;; esac
+    fi
+    CUR=$(chroot $R /usr/bin/python3 -I -c "$PWM_PY" < /dev/mem 2>> $LOG)
+    say "driver board: select pin (GPIO 64) ${PIN:-not readable}; stock's current counts X Y Z E: ${CUR:-not readable}"
+    BOARD=$(echo "$PIN $CUR" | awk '
+        NF != 5 || ($1 != 0 && $1 != 1) { exit }
+        { n99 = 0
+          for (i = 2; i <= 5; i++) {
+              if (i == 4) continue                      # Z
+              if (split($i, c, "/") != 2 || c[1] + c[2] != 200 || c[1] < 1 || c[1] > 199) exit
+              if (c[1] == 199) n99++
+          }
+          if ($1 == 0 && n99 == 3) print "trinamic"
+          if ($1 == 1 && n99 < 3) print "allegro" }')
+    [ -n "$BOARD" ]
+}
+
 job() {
     R=$W/root
     # ---- wait for the stock boot: Sindoh's program up (3 min at most),
@@ -137,17 +184,36 @@ job() {
     ST3DP1|ST3DP1Q|LEON3D|LEON3DQ) FAMILY=dp200 ;;
     3DP201*|3DP202*|ORAL3DQ|RDPL*|3DPL*) FAMILY=dp201 ;;
     3DP203KQ) FAMILY=dp203 ;;
+    # the 3DWOX 1 and its other names (the Mimaki 3DFF-222 differs in the
+    # cartridge check only)
+    3D1Q|3D1AQ|3D1CQ|3D1KQ|3DP103|RDPU0000-SQ|3D1H|3D1AH|3D1CH|3D1KH|3DP103H|RDPU0000-H|3D1JQ|3D1JH) FAMILY=3dwox1 ;;
     *) say "unknown model ID (${TLI:-none}): stock stays"; umount $R; return ;;
     esac
-    [ -f $C/dp200_model_$FAMILY.cfg ] || { say "no dp200_model_$FAMILY.cfg on the stick: stock stays"; umount $R; return; }
+    case "$LINE:$FAMILY" in
+    3dwox1:3dwox1|dp200:dp20[0-9]) ;;
+    *) say "model ID $TLI does not go with firmware $FW: stock stays"; umount $R; return ;;
+    esac
+    # the model file; the 3DWOX 1 has the DP200's bed and its own files
+    MODELCFG=dp200_model_$FAMILY.cfg
+    if [ $FAMILY = 3dwox1 ]; then
+        MODELCFG=dp200_model_dp200.cfg
+        for f in 3dwox1_printer.cfg 3dwox1_board_trinamic.cfg 3dwox1_board_allegro.cfg printer_3dwox1.cfg; do
+            [ -f $C/$f ] || { say "no $f on the stick: stock stays"; umount $R; return; }
+        done
+        board_3dwox1 || { say "the driver board cannot be told for certain (pin and currents above must agree): stock stays"; umount $R; return; }
+        say "driver board: $BOARD"
+    fi
+    [ -f $C/$MODELCFG ] || { say "no $MODELCFG on the stick: stock stays"; umount $R; return; }
     # this printer's folder, bound onto the system's printer_data. The
     # system's own config files (dp200_*) are copied into it at every
     # start, so a newer stick image brings its macros along; printer.cfg
     # and everything else in the folder is the owner's and is kept.
     NEW=
+    PFOLDER=
     MAC=$(sed 's/://g' /sys/class/net/eth0/address 2>/dev/null)
     if [ ${#MAC} = 12 ] && [ -b ${D}4 ] && mount -t ext3 -o noatime ${D}4 $W/data >> $LOG 2>&1 && [ -d $W/data/printers ]; then
         P=$W/data/printers/$MAC
+        PFOLDER=1
         if [ ! -d $P/printer_data/config ]; then
             mkdir -p $P/printer_data
             cp -a $K/. $P/printer_data/ 2>> $LOG
@@ -155,6 +221,7 @@ job() {
             say "new printer folder on the stick: printers/$MAC"
         fi
         cp -a $C/dp200_*.cfg $C/dp200_*.cfg.off $C/dp200_*.conf $P/printer_data/config/ 2>> $LOG
+        [ $FAMILY = 3dwox1 ] && cp -a $C/3dwox1_*.cfg $C/printer_3dwox1.cfg $P/printer_data/config/ 2>> $LOG
         echo "$TLI $FW" > $P/MODEL
         if mount -o bind $P/printer_data $K >> $LOG 2>&1; then
             say "printer folder: printers/$MAC"
@@ -179,12 +246,29 @@ job() {
         say "no usable partition 4 or no wired MAC address: printer_data stays in the system partition"
         [ -f $C/dp200_model.cfg ] || NEW=1
     fi
-    machine_cfg $C
-    cp $C/dp200_model_$FAMILY.cfg $C/dp200_model.cfg
+    if [ $FAMILY = 3dwox1 ]; then
+        # the board's file under the name printer_3dwox1.cfg includes. On the
+        # TMC2224 board the database's offsets are not what stock runs: no
+        # dp200_machine.cfg, the board file has the currents
+        cp $C/3dwox1_board_$BOARD.cfg $C/3dwox1_board.cfg
+        if [ $BOARD = allegro ]; then machine_cfg $C; else rm -f $C/dp200_machine.cfg; fi
+        # its own printer.cfg at the first start; also when there is no
+        # printer folder and the one in the system partition is another
+        # model's (the stick ran elsewhere; that file is kept beside it)
+        if [ -z "$NEW" ] && [ -z "$PFOLDER" ] && ! grep -q '^\[include 3dwox1_printer.cfg\]' $C/printer.cfg 2>/dev/null; then
+            cp $C/printer.cfg $C/printer.cfg.other_model 2>/dev/null
+            say "printer.cfg was not a 3DWOX 1's: kept as printer.cfg.other_model"
+            NEW=1
+        fi
+        [ -n "$NEW" ] && cp $C/printer_3dwox1.cfg $C/printer.cfg
+    else
+        machine_cfg $C
+    fi
+    cp $C/$MODELCFG $C/dp200_model.cfg
     # a DP201 has no heated bed: its own printer.cfg at the first start
     [ $FAMILY = dp201 ] && [ -n "$NEW" ] && cp $C/printer_dp201.cfg $C/printer.cfg
     chown -R 1000:1000 $C 2>/dev/null
-    say "model: $TLI -> $FAMILY"
+    say "model: $TLI -> $FAMILY${BOARD:+ ($BOARD board)}"
     echo "model=$TLI" > $R/etc/dp200/model
     rm -f $R/etc/dp200/on_nand          # logs and print files on the stick, not in RAM
 

@@ -33,7 +33,7 @@
 # that has a namesake in the checkout is replaced (make the archive from a
 # printer that runs this checkout's state). The armel root keeps what its
 # payload was built with; only its stock-side start scripts (dp200/) are
-# replaced.
+# replaced, and the 3DWOX 1's config files are added from this checkout.
 #
 # Needs: sfdisk, mkfs.vfat, mtools (mmd, mcopy), mke2fs with -d, tar, and
 # either root or fakeroot (file owners and device nodes in the roots must
@@ -150,6 +150,15 @@ else
     # must know DP200_RUN); Klipper, its configs, the screen app and
     # rc.dp200 stay as the payload was built, so that they fit each other
     ROOTDIR=$W/el sh $W/refresh.sh $W/el/dp200 $PORT/install/printer
+    # the 3DWOX 1's files, which no payload has, from this checkout. They
+    # sit on dp200_printer.cfg, so the payload's must be this checkout's
+    c=$W/el/home/klipper/printer_data/config
+    cmp -s \$c/dp200_printer.cfg $CFGS/dp200_printer.cfg || { echo 'the payload has another dp200_printer.cfg than this checkout: the 3DWOX 1 files may not fit it'; exit 1; }
+    for f in 3dwox1_printer.cfg 3dwox1_board_trinamic.cfg 3dwox1_board_allegro.cfg; do cp $CFGS/3dwox1/\$f \$c/\$f; done
+    sh $PORT/install/usb/printer_3dwox1.sh $CFGS/3dwox1/printer.cfg > \$c/printer_3dwox1.cfg
+    for f in 3dwox1_printer.cfg 3dwox1_board_trinamic.cfg 3dwox1_board_allegro.cfg printer_3dwox1.cfg; do
+        chown --reference=\$c/printer.cfg \$c/\$f; chmod 644 \$c/\$f; echo \"  added \${c#$W/el/}/\$f\"
+    done
     echo \"  payload build: \$(tr '\n' ' ' < $W/el/etc/dp200/build 2>/dev/null)\"
     for g in $W/el/home/klipper/*/.git; do
         if [ -f \$g/config ]; then printf '[core]\n\tcheckStat = minimal\n\ttrustctime = false\n' >> \$g/config; fi
