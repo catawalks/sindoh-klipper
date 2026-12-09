@@ -5,6 +5,14 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-09
+
+- **Screen app on the 1X and 2X** (`dp200_screen.py` of `167249e` with
+  `dp200_wifi.py` of `7381c6e`, which it calls): the print time line
+  as Mainsail computes it, and the Wi-Fi watchdog fix. Old files kept
+  beside them as `*.before_times`. Both idle at the time; only the
+  screen app was restarted.
+
 ## 2026-12-08
 
 - **The all-models stick starts the 3DWOX 1 with its full config**

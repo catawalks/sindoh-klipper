@@ -266,8 +266,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   open: make it model-aware (1X: DP200-only checks fail; 2X: stops at
   NOZZLE). `check_text_fit.py` runs clean again (40 pages each for the
   DP200, DP201 and 1X sets, no overflow, 12-08).
-- 65. **Print time on the screen:** fixed in the code 2026-12-08, on
-  no printer yet. The screen's "left" was time printed over a raw
+- 65. **Print time on the screen:** fixed in the code 2026-12-08; on
+  the 1X and 2X since 2026-12-09 (the test passes against the deployed
+  file on both; no print has run with it). The screen's "left" was time printed over a raw
   progress (the slicer's whole-percent M73, or the file position with
   the header and thumbnails counted in), so it jumped and stood half
   an hour under Mainsail's 3:17 to 3:22. It is now Mainsail's own
@@ -275,7 +276,7 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   Moonraker's file metadata; `job_times`, `test_dp200_job_times.py`),
   and the line names both numbers: "12%  29m printed  3h 17m left".
   **Open: the owner compares the screen with Mainsail's "Estimate"
-  during a print** once it is on a printer.
+  during a print** on the 1X or 2X.
 - Still coded in the app instead of config macros: filament presets
   and temperatures, the 1X sensor names, the cool-down list, which
   pages are off on the 1X. Move them when those pages are next touched.
@@ -376,9 +377,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   wpa_supplicant's "accept" (needs a patched wpa_supplicant).
 - 26b. **Watchdog's return to the preferred network:** fixed in the
   code 2026-12-08 (it scans before looking, only while a higher saved
-  network exists; `test_dp200_wifi_watchdog.py`). Not yet on a printer:
-  deploy `dp200_wifi.py` and `dp200_screen.py` to the dev DP200 and see
-  it come back from the back-up network.
+  network exists; `test_dp200_wifi_watchdog.py`). On the 1X and 2X since 2026-12-09
+  (deployed with the screen app, which calls it); its return from a
+  back-up network has not been seen on a printer. The dev DP200 still
+  has the old files.
 - 27. Upstream submission of the 8782 fix: tabled by the owner
   (2026-11-12); patch and cover letter are on the build box.
 - **2X can join 5 GHz** (owner 2026-12-05: it was on the 5 GHz network,
