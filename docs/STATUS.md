@@ -9,8 +9,9 @@ before 2026-12-05, with the dated notes per printer:
 ## Start here
 
 - **Current project:** one run-from-USB stick for all models (PROJECTS
-  #13, started 2026-12-08): the image is built and checked on the PC;
-  it waits for a stick and the owner at the 1X and 2X
+  #13, started 2026-12-08): the image is built and checked on the PC
+  (the 3DWOX 1 starts from it too, with its full config, not run on
+  one); it waits for a stick and the owner at the 1X and 2X
   ([usb_stick_all_models.md](usb_stick_all_models.md)).
 - **Until then:** the owner's print tests on the 2X and the 1X (TODO,
   "Owner at a printer").

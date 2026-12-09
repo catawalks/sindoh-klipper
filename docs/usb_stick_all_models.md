@@ -221,7 +221,7 @@ from there).
 
 The image of 2026-12-08 is `klipper_usb_all_20261208.img.xz` in the
 build folder (234 MB; the unpacked image is 3.4 GB, md5
-`a36b38533f8b538b884d7eb87cb0b31d`, in the `.md5` file beside it). Any
+`55a610fc4af926bc54fc9b29eec74a10`, in the `.md5` file beside it). Any
 stick of 4 GB or more; everything on it is overwritten. On Windows, a
 raw-image writer that takes `.img.xz` (balenaEtcher, Rufus, Raspberry
 Pi Imager's "use custom"); Windows then shows only the small first
@@ -256,7 +256,8 @@ while idle, and nothing new on the printer afterward.
 | 1X | yes (owner's unit; set its hook to a stock boot first) | the old one-model stick ran; the new layout has not |
 | 2X | yes (owner's unit) | not run from a stick |
 | DP200 family | **not on the dev DP200**: it boots our kernel from mtd0 and has no stock root left. The work printer has our system installed (stock's app removed). Needs a stock DP200, or the dev unit reverted to stock | not run |
-| 7X / 5X, 3DWOX 1 | no unit | written from the firmware, not run |
+| 7X / 5X | no unit | written from the firmware, not run |
+| 3DWOX 1 | no unit here (Fredrik Gustafsson has one, TMC2224 board) | our system prints on his, installed by hand; the stick start is not run |
 
 ## Progress
 
@@ -269,7 +270,7 @@ while idle, and nothing new on the printer afterward.
 | 6170 start script | written for the DP200 family and the 3DWOX 1 (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
 | Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |
-| Image built | 2026-12-08, port `3f96f3d` (third build: one firmware pair for the 6270 line): 3.4 GB (234 MB packed), from the 1X archive of that day and the v0.1.2 test payload; `klipper_usb_all_20261208.img.xz` with its md5 in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`) |
+| Image built | 2026-12-08, port `025326d` (fourth build: the 3DWOX 1 start and its config files): 3.4 GB (234 MB packed), from the 1X archive of that day and the v0.1.2 test payload; `klipper_usb_all_20261208.img.xz` with its md5 in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`) |
 | Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
-| The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (19 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (18 checks: DP200, the same printer again with a newer system, DP201, and every refusal) |
+| The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (19 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (37 checks: DP200, the same printer again with a newer system, DP201, a 3DWOX 1 on each driver board and with readings that disagree, and every refusal) |
 | First run on the 1X and 2X | waits for a stick |

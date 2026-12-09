@@ -170,14 +170,14 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   The two start scripts pass their PC tests against stand-ins for the
   printer (`install/x1/usb/test_usb_start.sh` with the image, growth
   of partition 4 included; `install/usb/test_portable_start.sh`).
-  (b) the 3DWOX 1: a look-only config, then let its start file start.
-  The board can be told two ways, both read 2026-12-08
-  (docs/model_intake_results.md, "Read later"): the board-select pin
-  (high = A4982, low = TMC2224, derived only), or stock's live X, Y and
-  E current outputs read from the registers before stock is stopped
-  (all at 99 = TMC2224); Z is no guide, stock moves it between 0 and
-  30. The register read still has to be tried under a stock program
-  (a stock DP200 will do). Stock's Z current switching (0 while the bed
+  (b) the 3DWOX 1: written 2026-12-08 with its full config (owner's
+  decision), in the image, PC-tested, not run on a 3DWOX 1. The board
+  is told two ways that must agree, both read from the stock program
+  only (docs/model_intake_results.md, "Read later"): the board-select
+  pin (high = A4982, low = TMC2224) and stock's live X, Y, E current
+  counts (all at 99 = TMC2224). Still to try: the register read under
+  a stock program (a stock DP200 will do), and the whole start on a
+  3DWOX 1 (Fredrik's is the only one known; tell him first). Stock's Z current switching (0 while the bed
   is lowered outside a print, a fixed 30 after; the DP200's stock
   program does the same): the TMC2224 file now holds Z at 30 (was 99;
   with Z speeds at stock's 2 mm/s cap for that board;

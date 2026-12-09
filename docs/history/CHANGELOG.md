@@ -7,6 +7,12 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-08
 
+- **The all-models stick starts the 3DWOX 1 with its full config**
+  (`aeb3d82`, `025326d`; owner's decision). The driver board is read
+  from the board-select pin and from stock's X, Y, E current counts
+  while stock still runs; both must agree or stock stays and the log
+  goes onto the stick. Image rebuilt (fourth build, md5 `55a610fc...`);
+  PC test 37 checks. Not run on a 3DWOX 1.
 - **3DWOX 1, TMC2224 board: Z current 30 instead of 99**
   (`3dwox1_board_trinamic.cfg`, owner's decision). Read from the stock
   programs of the 3DWOX 1 and the DP200: Z is set to 0 while the bed is
