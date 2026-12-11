@@ -7,6 +7,19 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-11
 
+- **The stick has one system for every model** (`8175833`): the armel
+  payload root with the 6270 start folder added started the owner's 1X
+  (Klipper ready, sensors, Mainsail, camera, screen app; then back to
+  its installed system) and its programs ran under the 2X's kernel.
+  Image: FAT + `klip-root` + `klip-data`, 56 MB packed (was 234), md5
+  `bafb34dd...`. A printer always gets its own folder. No print or
+  move from it on a 1X or 2X yet.
+- **The stick grows its storage on the DP200 and 3DWOX 1 too**
+  (`35675ff`): table with stock's tools, file system with ours.
+- **`xrefpc.py` found almost nothing** (it matched `add pc, pc, rm`
+  only): fixed; the 2X blind run's missed case now gives all six
+  references.
+
 - **Database reader for any model** (TODO 61): `tools/intake/dbread.py`
   with the 1X program's 211 engine pairs as its default list; run on
   the 1X's, the 2X's and two DP200 databases (the DP200's lack 13 of

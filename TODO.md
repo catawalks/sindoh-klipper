@@ -194,9 +194,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   (table step with stock's `fdisk`, file system step with our armel
   system's tools through `chroot`), PC-tested, not run on a printer;
   (e) "install to this printer" from the running stick;
-  (f) one armel system for every model instead of two: the armel root
-  runs under the 1X's kernel (probe of 12-08, docs page); it needs one
-  Klipper host version for all models first (see 28).
+  (f) one system for every model: done 2026-12-11 (the armel root
+  started the 1X and its programs ran on the 2X; image rebuilt with
+  three partitions). Not done: a print or a move from that system on
+  a 1X or 2X; that comes with the first stick runs.
   With the owner and a stick (4 GB or more): see "Owner at a printer".
 
 ### Models and intake (PROJECTS #6 and #14)
@@ -222,8 +223,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   switched before adding anything. Which drivers get the 2X program's
   three TMC writes is not read.
 - 69. **Readers:** `--moves`/`--heaters` use one program's fields;
-  `blk.py` and conditional stores; `strs.py` minimum length;
-  `xrefpc.py` negative offsets; `calls.py` on jump tables and calls by
+  `blk.py` and conditional stores;
+  `xrefpc.py`: a GOT-slot search (its missed references were a wrong
+  instruction match, fixed 2026-12-11); `calls.py` on jump tables and calls by
   address; the screen app's page list; the factory test and the move
   planner are not read.
 - 45. **3DWOX 1:** go through Fredrik's changes to `dp200_printer.cfg`
