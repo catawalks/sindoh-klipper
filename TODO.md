@@ -267,8 +267,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   NOZZLE). `check_text_fit.py` runs clean again (40 pages each for the
   DP200, DP201 and 1X sets, no overflow, 12-08).
 - 65. **Print time on the screen:** fixed in the code 2026-12-08; on
-  the 1X and 2X since 2026-12-09 (the test passes against the deployed
-  file on both; no print has run with it). The screen's "left" was time printed over a raw
+  the 1X and 2X since 2026-12-09 and the dev DP200 since 2026-12-11
+  (the test passes against the deployed file on each; no print has
+  run with it). The screen's "left" was time printed over a raw
   progress (the slicer's whole-percent M73, or the file position with
   the header and thumbnails counted in), so it jumped and stood half
   an hour under Mainsail's 3:17 to 3:22. It is now Mainsail's own
@@ -378,9 +379,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 26b. **Watchdog's return to the preferred network:** fixed in the
   code 2026-12-08 (it scans before looking, only while a higher saved
   network exists; `test_dp200_wifi_watchdog.py`). On the 1X and 2X since 2026-12-09
-  (deployed with the screen app, which calls it); its return from a
-  back-up network has not been seen on a printer. The dev DP200 still
-  has the old files.
+  and the dev DP200 since 2026-12-11 (deployed with the screen app,
+  which calls it); its return from a back-up network has not been seen
+  on a printer.
 - 27. Upstream submission of the 8782 fix: tabled by the owner
   (2026-11-12); patch and cover letter are on the build box.
 - **2X can join 5 GHz** (owner 2026-12-05: it was on the 5 GHz network,

@@ -5,6 +5,16 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-11
+
+- **Screen app on the dev DP200** (the same two files as on the 1X and
+  2X; it ran the 2026-11-30 version). Its macros stay as they were, so
+  the GUIDE switch does not show there yet.
+- **`common/upc_hw.h` is the fork's again** (`3146459`): `upctool` and
+  the probe firmware count the 88PA6170's five engines themselves, so
+  the 2X's sixth is never written on a DP200. `tools/fork_check.sh`
+  passes.
+
 ## 2026-12-09
 
 - **Screen app on the 1X and 2X** (`dp200_screen.py` of `167249e` with
