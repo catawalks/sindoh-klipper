@@ -132,7 +132,9 @@ outputs_off(void)
         wr(b + PWM_CTRL, c & ~(PWM_CTRL_LEVEL | PWM_CTRL_RUN));
     }
 #else
-    for (uint32_t n = 0; n < SMOT_COUNT; n++) {
+    // the five engines of the 88PA6170 (SMOT_COUNT also counts the 6270
+    // boards' sixth, which is no engine here)
+    for (uint32_t n = 0; n < 5; n++) {
         wr(SMOT_BASE(n) + SMOT_ABORT, SMOT_DONE_BIT);
         wr(SMOT_BASE(n) + SMOT_CFG, rd(SMOT_BASE(n) + SMOT_CFG) | 1);
     }

@@ -286,13 +286,19 @@ ipc_block(int fm)
  * Safe state
  ****************************************************************/
 
+// The engines upctool may write: the five of the 88PA6170 (DP200 family,
+// 3DWOX 1). SMOT_COUNT in upc_hw.h also counts the sixth, which only the
+// 88PA6270 boards have; there upctool is passive and writes none of them,
+// and on a 6170 that address is not an engine.
+#define UPCTOOL_SMOT_COUNT  5
+
 static void
 periph_attach(void)
 {
     if (!pwm_regs)
         pwm_regs = map_phys(PWM_BASE, 0x3000);
     if (!smot_regs)
-        smot_regs = map_phys(SMOT_BASE(0), 0x1000 * SMOT_COUNT);
+        smot_regs = map_phys(SMOT_BASE(0), 0x1000 * UPCTOOL_SMOT_COUNT);
 }
 
 // Force every PWM block to a static low level and disable/abort all
@@ -310,7 +316,7 @@ do_safe(void)
         wr32(pwm_regs, off, c & ~PWM_CTRL_LEVEL);
         wr32(pwm_regs, off, c & ~(PWM_CTRL_LEVEL | PWM_CTRL_RUN));
     }
-    for (int n = 0; n < SMOT_COUNT; n++) {
+    for (int n = 0; n < UPCTOOL_SMOT_COUNT; n++) {
         uint32_t b = 0x1000 * n;
         wr32(smot_regs, b + SMOT_ABORT, SMOT_DONE_BIT);
         wr32(smot_regs, b + SMOT_CFG, rd32(smot_regs, b + SMOT_CFG) | 1);
