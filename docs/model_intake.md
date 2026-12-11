@@ -756,7 +756,10 @@ shared memory first. Build that on the PC, then run the commands:
 - Panel size and pixel format, touch controller, the stock app's pages
   (the list of screens: the `SVN_GUI` HTML files and the router
   states in its JavaScript; and which parts are switched off for this
-  model). `S`
+  model). `tools/intake/pages.py SVN_GUI` lists the pages, where each
+  button leads and, with `--calls`, the functions a page's buttons
+  call; the pages it reports as shown only by the scripts are the
+  ones the motion program's messages bring up. `S`
 - Camera device and server, Wi-Fi module and its scripts, Ethernet,
   the ports stock listens on. `S` `T`
 - Cartridge and nozzle chips: which I2C bus each, read-only. `C`

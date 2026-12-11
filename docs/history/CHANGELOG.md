@@ -44,7 +44,7 @@ files in this folder; `git log` has the rest.
   (Klipper ready, sensors, Mainsail, camera, screen app; then back to
   its installed system) and its programs ran under the 2X's kernel.
   Image: FAT + `klip-root` + `klip-data`, 56 MB packed (was 234), md5
-  `bee83d93...` (rebuilt at `506d409`). A printer always gets its own folder. No print or
+  `294e233f...` (rebuilt at `5c58cde`, with the driver tool's board guard). A printer always gets its own folder. No print or
   move from it on a 1X or 2X yet.
 - **The stick grows its storage on the DP200 and 3DWOX 1 too**
   (`35675ff`): table with stock's tools, file system with ours.
