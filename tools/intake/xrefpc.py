@@ -12,7 +12,9 @@ text = f.get_section_by_name('.text'); t0 = text['sh_addr']; td = text.data()
 W = struct.unpack('<%dI' % (len(td) // 4), td[:len(td) // 4 * 4])
 refs = []
 for i, w in enumerate(W):
-    if (w & 0x0ff0f000) == 0x0080f000 and (w >> 28) == 0xe and ((w >> 16) & 0xf) == 0xf:   # add rd, pc, rm
+    # add rd, pc, rm with any rd (until 2026-12-11 only rd = pc matched, so
+    # nearly every reference was missed: blind run 2X v1, 6 of 6 in one function)
+    if (w & 0x0ff00000) == 0x00800000 and (w >> 28) == 0xe and ((w >> 16) & 0xf) == 0xf and not (w & 0x02000000):
         rm = w & 0xf
         for j in range(i - 1, max(i - 6, 0), -1):
             v = W[j]
