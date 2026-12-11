@@ -21,6 +21,16 @@ DB=${2:-/app/nvram/karas.db}
 OFFS=$(sqlite3 "$DB" "select MOTOR_PWM_X2OFFSET, MOTOR_PWM_YOFFSET, MOTOR_PWM_ZOFFSET, MOTOR_PWM_EOFFSET, MOTOR_PWM_COFFSET from CONF_ENGINE_PWM where NO=4" 2>/dev/null)
 FW=$(sed -n "s/.*echo '\(ROD[^']*\)'.*/\1/p" /snapshot_version.sh 2>/dev/null | head -n 1)
 echo "x1_machine_cfg: motor offsets X|Y|Z|E|C = $OFFS"
+# The model ID: stock's own scripts take any ID that starts 3D1X, 3DP302
+# or RD1X as a 1X (karas_pinetree_util.sh; the owner's is 3D1XAH, which
+# the 2019 program's list of six does not have). The board name, not
+# this ID, decides that our 1X config starts (x1_boot.sh); an ID outside
+# that rule is only said here, for the log.
+TLI=$(sqlite3 "$DB" "select MachineTLI from INST_MACHINE" 2>/dev/null | head -n 1)
+case "$TLI" in
+3D1X*|3DP302*|RD1X*) echo "x1_machine_cfg: model ID $TLI (a 1X)" ;;
+*) echo "x1_machine_cfg: model ID ${TLI:-none} is not a 1X ID (3D1X..., 3DP302..., RD1X...): check the log if this printer behaves unlike a 1X" ;;
+esac
 echo "$OFFS" | awk -F'|' -v fw="${FW:-?}" '
     NF != 5 { exit 1 }
     { for (i = 1; i <= 5; i++) if ($i !~ /^-?[0-9]+$/ || $i < -99 || $i > 99) exit 1 }

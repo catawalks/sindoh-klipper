@@ -267,15 +267,18 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - **DP201 / DP203** model files and installer paths are built and
   untested: need an owner of one. A dev printer that gets a new
   `dp200_macros.cfg` needs `dp200_model.cfg` beside it.
-- 38. **One installer for every model:** accept `RODUP_` beside
-  `RODIN_` (3DWOX 1 sticks need `_update_rodin_up` and AES packing);
-  detect A4982 vs TMC2224 and set a TMC2224 up as stock does (first
-  settle what `/dev/ttyS2` is); read more stock values per printer
-  (Z/E current variants, PID gains, leveling positions);
-  `MESH_ADAPTIVE` and `PRINT_START MESH=0` never run on a printer. The
-  questions sent to Fredrik on 2026-11-20 are unanswered.
-- **1X installer:** write `x1_machine.cfg` from the database as on the
-  DP200; check for the 1X model IDs.
+- 38. **One installer for every model** (the installer writes a
+  printer's NAND, the run-from-USB stick does not). Done for the stick
+  (2026-12-08/11): `RODUP_` with AES packing, the driver board told
+  from the pin and stock's currents, the motor currents per printer.
+  Left for an install to NAND, and not to be shipped untried: accept
+  `RODUP_` in `unmistakable_klipper_install.sh` (it refuses it by
+  name today); set a TMC2224 up as stock does at a boot without stock
+  (`/dev/ttyS2`, the 1X's `x1_tmc.py` adapted: the plan is in
+  docs/3dwox1_install_plan.md); room on the 3DWOX 1's root; more
+  stock values per printer (PID gains, leveling positions). There is
+  no 3DWOX 1 tester (Fredrik does not answer), so this waits for one.
+  `MESH_ADAPTIVE` and `PRINT_START MESH=0` never ran on a printer.
 - 1X paper work: the stepper engine clock against the timer; the
   drivers' microstep pins. Bed `max_temp` 100 is a guess.
 - **1X install leftovers** ([docs/1x_install_plan.md](docs/1x_install_plan.md)):
