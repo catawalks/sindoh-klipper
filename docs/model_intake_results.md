@@ -1023,7 +1023,7 @@ a core program reads.
 | Word +0: the model word | read by the FM core at start-up and in command 2 | at start-up | not read |
 | The board revision | none | **+4**, from `engine_checkBoardRevision`: 0 = "V01 NAND", else "V02 EMMC"; the FM core reads it in several commands and prints `FM-BRev` | none found |
 | `CONF_ENGINE_SPMODE.ifBedNotUsed` | +0x5c, read by the IO core on every timer pass: not 0 makes it ignore the bed commands ("Ignored BD01, by SC") and stop the bed PWM | +0x60, the same | not read |
-| Read by a core besides those | nothing | +0x90 once | +0x50 to +0x8c (16 words the motion program sets at run time, not from the database) in FM command 54 |
+| Read by a core besides those | nothing | +0x90 once | +0x50 to +0x8c in FM command 54: eight doubles, the unit's axis factors (`CONF_ENGINE_GEAR_RATIO` XFact, YFact, ZFact, EFact, each in two forms). The motion program rewrites the block and sends command 54 (`reloadAxisFactValue`) at start and whenever a factor is changed: on the 7X the FM core scales moves by them |
 | Filtering block (`MCONF_ENGINE_FILTERING`, rows 0 to 3, 24 B each: Timebase, Threshold, RPlus, RMinus, FPlus, FMinus) | `sindoh_Constraints`+0x98c at 0xabbc | +0xe50 at 0xac9c | (two parts, not run) |
 
 - **The filtering block** is read by the IO core at start-up; with it

@@ -214,8 +214,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 59. **Command probe:** the bit-to-pad rule of the UPC input register
   stays fitted (five lines; the device tree does not name it and we
   hold no 88PA6270 documentation). Left on the 7X: its filtering block
-  (two parts) is not loaded, and what the 16 words its FM core reads
-  from `machine_Constraints` in command 54 are.
+  (two parts) and its axis factors (eight doubles in
+  `machine_Constraints`, FM command 54) are not loaded in the probe:
+  they need a 7X's database, which we do not have.
 - 62. **1X Z against stock: the switch height can come from the
   database.** Stock sets Z to 7936 pulses (3.1 mm) at the trip. Read
   2026-12-11 in the 1X program: the loader copies `HomeZOffset_NZ2`
