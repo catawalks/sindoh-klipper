@@ -237,7 +237,7 @@ from there).
 
 The image of 2026-12-11 is `klipper_usb_all_20261211.img.xz` in the
 build folder (56 MB; the unpacked image is 1.7 GB, md5
-`294e233f9e8137ffe6e37d8e59f9578a`, in the `.md5` file beside it; the
+`aae819deb6d74a207ab58f84ec02d288`, in the `.md5` file beside it; the
 last two-system image, of 2026-12-08, is kept in
 `image_two_systems_20261208\` there). Any
 stick of 4 GB or more; everything on it is overwritten. On Windows, a
