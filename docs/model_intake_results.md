@@ -1088,6 +1088,202 @@ routines of an 88PA6170 program (library calls return 0), but none of
 the three we hold has a ramp table routine: their tables are in the
 file.
 
+## Stock's move planner (2026-12-11, PC only)
+
+Read from the 1X motion program (C++ classes `gMungerC`, `parsedDataC`,
+`moveBufferC`), main constants compared with the 2X program. Jerk
+defaults, ring size, the speed table and the plane formula were
+checked a second time against the program.
+
+**What it is:** the classic Marlin planner of its time. A per-axis
+"jerk" (speed change) limit at corners, a 16-block ring with a
+reverse and a forward pass, trapezoids. No junction deviation, no
+pressure advance, no arcs, no feed rate override, no firmware
+retraction.
+
+**The path of a move.** G-code line → `parsedDataC::parseGcode` →
+200-byte move record → `gMungerC::ProcessXYRampNewAccel` (corner speed
+and look-ahead) → 100-byte `MoveCommandStruct` → segment store →
+`printing_thread` → `StepperNewAccelMove`, which sends the structure
+unchanged as FM command 32. A Z-only block goes out as a plain Z move.
+
+**Codes the parser takes** (anything else: "Unsupported GCode"): G0,
+G1, G4, G28, G90, G91, G92, G200; M2, M72, M82, M83, M104, M106, M107,
+M109, M135, M140, M190, M206, M226, M605, M702, M800; T; and Sindoh's
+`;` comment lines (22 kinds, one switches active leveling on).
+- G90 and G91 do nothing: X, Y, Z are always absolute. M82/M83 switch
+  E. G92 only takes E (and A, B).
+- Letters E and A are extruder value 1, B is value 2.
+- F is mm/min, kept from line to line, start value 200 mm/s.
+- Steps per mm in the parser: X 80, Y 80.402 (2X: 80.16 on newer
+  units), Z 2560, E 458.83.
+- **Clamps:** X 0..228 (the two park values -38.2 and 262.7 pass),
+  Y 0..200, Z 0..302 (189 on the short model), F at most 200 mm/s.
+  Each clamp raises a parser error.
+- A line with more than 200 mm of retraction, or with far more
+  extrusion than travel, is an error (409, 407).
+- The first line that moves Z together with X or Y switches "spiral"
+  mode on for the rest of the file (and active leveling off, below).
+
+**Speeds.**
+
+| Axis | Stock | Ours (1X) |
+|---|---|---|
+| X/Y | table top 197.7 mm/s, feed clamp 200 | `max_velocity: 197` |
+| Z in a print | always 2.0 mm/s, no ramp | `max_z_velocity: 12` (the table's top; homing and jogs) |
+| E with a move | follows the major axis by step ratio | same |
+| E alone | table 20..86.7 mm/s; at or below 20 no ramp | `max_extrude_only_velocity: 86` |
+
+**Acceleration.** The planner has no acceleration number. Speeds are
+indexes into a fixed table of the major axis's speed after n ramp
+steps (`XYAccelSpeedmm`, 647 entries from 2.34 to 197.7 mm/s; the
+same bytes in the 2X program); the FM core runs the ramp from the
+table's step periods. As an acceleration that is about 400 mm/s² up to
+22 mm/s, 2400 to 2500 between 43 and 142 mm/s, and up to 4500 near
+the top; from rest to full speed the average is 2420. Ours:
+`max_accel: 2500`. E alone: about 1100 mm/s² (ours 1100). Z table:
+100 to 160 mm/s² (ours 100).
+
+**Corners.** Jerk XY 20, Z 0.1, E 5 mm/s (`CONF_ENGINE_JERK`, row 4;
+the program's defaults are the same).
+- Start and end of a path: half the jerk, 10 mm/s.
+- Between two moves: if the change of the XY velocity vector is over
+  20 mm/s, the corner speed is scaled down by 20 / change.
+- So a 90 degree corner is taken at 14.1 mm/s, and a corner under
+  about 6 degrees at 197 mm/s is not slowed at all.
+- **Ours:** `square_corner_velocity` is not set, so Klipper's 5 mm/s
+  applies: we take corners at about a third of stock's speed. Raising
+  it toward 14 would print as stock does; it is a print quality
+  choice (TODO 73).
+- Look-ahead: a block goes out when 14 are waiting.
+- `AccelE` / `DecelE` (both 0 in the database) do nothing: the setter
+  stores nothing and the getters return 1.0.
+
+**Active leveling: stock tilts every print move.** Not in the
+planner but in `printing_thread`, per block:
+- On when the file asks for it or `CONF_ENGINE_LEVELING.ifActiveLevel`
+  is 1. **It is 1 on our 1X** (row 4) and 0 in the 2X database we
+  hold.
+- Before the print stock touches the three notches
+  (`engine_leveling_L`) and keeps the three heights.
+- `getActiveLevelingCalc` is the plane through (114, 200), (-3, 0)
+  and (231, 0) mm, plus 0.6 mm ("PEICoating", 1536 pulses: the
+  notches sit that far below the print surface, as we measured on the
+  2X).
+- For each move block the Z steps are set to the plane's difference
+  between the block's start and end, so the bed follows the tilt
+  while X and Y move. Layer changes go out unchanged. There is no
+  mesh. Off in spiral mode.
+- **Ours:** `BED_LEVEL` measures the same three notches and reports
+  wheel turns; a print gets no tilt correction (TODO 74).
+- `CONF_ENGINE_ACTIVELEVELING` (ten factors, all zero) has no reader
+  that we found.
+
+**1X only:** T0 is cartridge index 1 and T1 index 0
+(`swapExNoFor1X`); the parser starts at X -38.2.
+
+**Not read:** the handlers of the M codes that do not move, the
+comment kinds, what the FM core does with a block whose longest axis
+is E, and the 2X's tool change handler.
+
+## Stock's factory test (2026-12-11, PC only)
+
+Read from the 1X and 2X motion programs (source file name
+`engineJigFT.c`). The entry through a USB serial adapter, the mode
+list and FM commands 63 and 64 were checked a second time against the
+program.
+
+**Three things worth knowing.**
+- **A USB serial adapter in the printer at start puts stock into
+  factory test mode.** `engine_thread` opens `/dev/ttyUSB0`; if that
+  works it sets test mode 9 and skips the normal start-up.
+- The mode is otherwise `CONF_ENGINE_GENERAL.jigMode` (0 on both our
+  printers). Stock's console command `jigset N` writes it, and the
+  printer then starts in that mode at every boot.
+- FM commands 63 and 64 are the test's "rotate all" and "find home";
+  the motion program only sends a motor mask. What the FM core does
+  with them is not read (the probe can run them: TODO 69).
+
+**Modes** (`engine_doJigJob` switches on the mode):
+
+| Mode | Name | What it does |
+|---|---|---|
+| 1 | Extruder | feeds and retracts forever |
+| 2 | Bushing | X/Y home cycle forever (FM commands 24, then 23) |
+| 3, 4, 5 | XMove | head 1 back and forth between fixed positions |
+| 6 | UPCs | nozzle 1 to 220 C and reads status forever |
+| 7 | LEVELING 1 | heater and extruder jig run from the screen: heat to 200, cool to 110, feed, with a fan lock watch |
+| 8 | LEVELING 2 | level sensor distance: five Z homes with FM command 37, middle three averaged; pass 2.0 to 4.5 mm |
+| 9 | FTMODE | a command interpreter on the USB serial port (below) |
+| 10 | XMove for Prime | both heads at 80 C with fans, fail on a fan lock |
+| 11 | NOZZLE_WRITE | writes and checks the nozzle's memory chip |
+| 12 | YMOVE | Y back and forth |
+| 13, 14 | 2X only | another Y cycle; "RHEA" extruder mode: heaters to 270, both X motors running |
+
+The cycle modes count each cycle in the database
+(`RECORD_ENGINE_JIG_COUNT`).
+
+**FTMODE** (115200 baud, commands like `&x1motor&`, answers `$OK$` /
+`$NG$`). It first turns 40 pads into plain GPIO, then tests by
+loop-back: it drives one line and reads another on the test jig.
+- RAM size, MAC address (read and **set**: it writes the U-Boot
+  environment), Wi-Fi, camera, audio, Ethernet (it **overwrites
+  `/etc/network/interfaces`** from the backup copy), touch screen,
+  the two cartridge chips, the firmware version script.
+- Motor drivers: every driver must answer on the UART. The 1X
+  command skips motors 0, 4, 6, which again says the 1X has X2, Y, Z,
+  E2, C2.
+- Motors: "find home" per motor (FM 64) and "rotate" (FM 63), which
+  counts the touches of 14 inputs: the eight home inputs, two
+  pressure release homes, two front and two rear filament encoders.
+  Pass: more than 17 touches each.
+- Thermistors: bed 20 to 30 C at room temperature.
+- `&heateron&` switches bed and nozzle full on (targets 150 and 280)
+  and nothing in the test switches them off.
+
+**Lines the test names** (GPIO number; "back" is the jig's loop-back
+input):
+
+| Name | Line | Back |
+|---|---|---|
+| Level sensor enable | 153 (and 185 driven low) | 81 |
+| Bed heater | 73 | 14, 15 (202, 203 must read 0 first) |
+| Nozzle heater 1, 2 | 106, 218 | 97, 209 |
+| Lamp | 108 | 104 |
+| Amplifier shutdown | 180 | 157 |
+| Clutch 1, 2 | 174, 177 | 167, 159 |
+| Pressure release 1, 2 | 191, 148 | 192, 85 |
+| Solenoid 1, 2 | 109, 211 | 84, 160 |
+| Nozzle fan 1, 2 | 188, 225 | lock 224, 216 |
+| Cooling fan 1, 2 | 215, 103 | lock 217, 161 |
+| Power supply fan | 183 | lock 210 |
+| Main fan 1 | 213 | lock 175 |
+| Main fan 2 | 112 (2X NAND board: 126) | lock 114 (128) |
+
+Motor masks of FM 63 and 64: X1 0x1, Y 0x2, Z 0x4, E1 0x8, E2 0x10,
+X2 0x100, C1 0x100000, C2 0x200000 (the enable command's bits).
+
+**What it writes that stays:** the database (`jigMode`, the cycle
+counts, `CONF_ENGINE_JIGPARAM.JIG_PARAM1`), the U-Boot environment
+(MAC), `/etc/network/interfaces`, the nozzle chip (mode 11). No fuse,
+NAND partition or cartridge chip write was found in the test code.
+
+**`testParam`:** a 224-byte block the motion program copies into the
+FM core's memory at every start with one value set (double 0 = 0.1,
+"autoleveling final threshold"); the console can change fields.
+
+**2X:** the same test, pads and limits. Two more modes, the screen's
+control codes shifted by one from 3 up, and the first pad set-up
+depends on the board (NAND or eMMC).
+
+**For us:** nothing of this runs under our system (stock's program is
+stopped). Two cautions for a printer on stock: no USB serial adapter
+in its port at power-on, and never `jigset`.
+
+**Not read:** the FM core's side of commands 63, 64, 23, 24, 37 and
+18; the unit of the nozzle thermistor window (1.965 to 1.985); the
+names of fans 8, 9, 11, 12; the screen app's side of the jig pages.
+
 ## Other answers the procedure's steps used to carry
 
 - **Device trees:** the 2X's `mv6270-Prime-r2.dtb` is the 1X's

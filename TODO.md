@@ -82,6 +82,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - **Print settings:** Sindoh's "Normal" values (retract 6 mm, 40 mm/s,
   travel 130, `max_accel` 2500) are not printed with yet; then tune
   toward 60 mm/s. `PRIME_LINE` was never drawn (`prime_y` 1.0).
+- 73. **Corner speed:** stock takes a 90 degree corner at 14.1 mm/s
+  (jerk XY 20); ours at Klipper's default 5
+  (`square_corner_velocity` unset in the 1X and 2X configs). Raising
+  it toward 14 prints faster, as stock does, with more ringing risk.
+  Owner's decision, then a test print.
+- 74. **Active leveling:** stock on the 1X touches the three notches
+  before each print and tilts Z along that plane during every X/Y
+  move (results page, "Stock's move planner"). Ours levels by the
+  wheels only. A tilt correction from `BED_LEVEL`'s three heights
+  (differences only, never Z 0) could be added; it means touches at
+  150 C before a print. Owner's decision.
 - 70. **Y is 0.19 mm off stock's** (trip at 5.31, rest at -0.19; ours
   5.5 and 0). Proposed: `position_endstop: 5.31` plus the unit's
   `HomeYOffset`. Owner's decision, then a homing check.
@@ -252,8 +263,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   the microstep pins float there without stock is not known (the tool
   sets microsteps by register either way). The eMMC board
   (`Prime_r2`): its select lines are untried and `setup` refuses.
-- 69. **Readers:** the factory test and the move planner are not read
-  (no reader for them; nothing waits on either). `--moves` still has
+- 69. **Readers:** the factory test and the move planner are read
+  (2026-12-11, results page). Left: run FM commands 63 and 64 (the
+  test's rotate and find home, motor mask in block word 0x2a0) in the
+  command probe; the M code handlers that do not move. `--moves` still has
   one program's block fields; `--axis-moves` does the axis to stepper
   block check on any program.
 - 45. **3DWOX 1: Fredrik's changes to `dp200_printer.cfg`**, gone

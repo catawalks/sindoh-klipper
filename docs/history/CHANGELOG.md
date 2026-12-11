@@ -21,6 +21,15 @@ files in this folder; `git log` has the rest.
   `x1_tmc.py`'s table is the 1X's (header says so now); the sindoh
   pages `1x.md` and `tmc2224_setup.md` are corrected. Nothing was
   written to a 2X driver by that table.
+- **Stock's move planner and factory test read** (1X program, 2X
+  compared; results page). Planner: Marlin-style jerk (XY 20, Z 0.1,
+  E 5 mm/s), 16-block look-ahead, a fixed speed table (about 2400
+  mm/s² mid-range, top 197.7 mm/s), no advance, no arcs; stock tilts
+  Z along the three-notch plane in every print move on the 1X
+  ("active leveling"). Factory test: a USB serial adapter at start
+  puts stock into its test mode; modes, serial commands, the lines
+  each test names, and what it writes. Our limits agree except the
+  corner speed (TODO 73) and the tilt (TODO 74).
 - **`x1_tmc.py` has a driver table per board** (1X; 2X added): the 2X
   one is stock's own set-up (TPWMTHRS 58 and IHOLD_IRUN 0x1f00 on all
   eight, GCONF 0x105 on the two extruders at select codes 1 and 5, no
