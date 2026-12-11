@@ -216,8 +216,16 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   fan command's fields read automatically on the 88PA6170; `runfn.py`
   on an 88PA6170 program; the 7X's programs.
 - 62. **1X Z against stock** (trip 3.1 mm above zero, 6.9 mm down; we
-  measured about 1.5 and 7.24). Reading only; a change is the owner's
-  call.
+  measured about 1.5 and 7.24). Found 2026-12-11, arithmetic only: the
+  owner's 1X database has `HomeZOffset_NZ2` 763 and `gapAdjust_NZ2`
+  1792 pulses, together 0.998 mm at 2560 per mm, and 3.1 - 0.998 =
+  2.102 mm, where our paper test gave `position_endstop` 2.100. So
+  stock's trip height and ours agree once those two offsets are taken
+  off, and a 1X's Z switch height could come from its database
+  (`x1_machine_cfg.sh`) instead of a paper test. Not read: how the
+  program applies the two offsets (signs, and `MachineZOffset` with
+  its +640 on load, which is not in this sum), and it is one printer.
+  A change is the owner's call.
 - 67. **2X outputs found by the probe and not defined:** latch
   solenoids `pwm18` and `pwm8`; read from stock's routines when each is
   switched before adding anything. Which drivers get the 2X program's
