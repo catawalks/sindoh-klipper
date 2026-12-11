@@ -246,10 +246,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   (docs/model_intake_results.md). Left: a `[output_pin]` pair and a
   release macro in the 2X config, which energize hardware: with the
   owner.
-- 67b. **2X driver table for `x1_tmc.py`:** the tool's motor table is
-  the 1X board's; on the 2X the select codes mean other motors (code
-  3 is C1, 6 is Z; tool header). Needed before any 2X cold start or
-  driver set-up by us; until then the tool must only read there.
+- 67b. **2X driver set-up, first run:** `x1_tmc.py` has the 2X table
+  (2026-12-11; `check` passes on the dev 2X). `setup` has never run
+  on a 2X: first run with a 2X cold start, with the owner. Whether
+  the microstep pins float there without stock is not known (the tool
+  sets microsteps by register either way). The eMMC board
+  (`Prime_r2`): its select lines are untried and `setup` refuses.
 - 69. **Readers:** the factory test and the move planner are not read
   (no reader for them; nothing waits on either). `--moves` still has
   one program's block fields; `--axis-moves` does the axis to stepper

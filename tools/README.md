@@ -62,7 +62,7 @@ run inside the card's Debian root or on the PC.
 |---|---|
 | `x1_query.py`, `x1_gcode.py`, `x1_sens.py` | Klipper's state; send G-code through the API socket; watch the filament switches |
 | `x1_estopd.py` | Emergency stop over the network (any connection to its port stops Klipper) |
-| `x1_tmc.py` | Read the TMC2224 drivers, compare with what stock sets, set them up for a cold start |
+| `x1_tmc.py` | Read the TMC2224 drivers of a 1X or 2X, compare with what stock sets (`check`), set them up for a cold start (`setup`); a table per board (`table`) |
 | `x1_current_test.py`, `x1_speed_test.py` | Which reference output feeds which motor; does an axis keep its position at speed (owner at the printer) |
 | `x1_home_sections.sh` | Home a manual stepper in short sections (first motion tests) |
 | `x1_gpiolog.sh`, `x1_fbshot.py`, `x1_ucode_probe.py` | Log GPIO changes; turn a copy of the stock screen into a PNG; run a stock core program's start-up in an emulator (start-up only, no commands) |

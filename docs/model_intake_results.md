@@ -179,7 +179,8 @@ program the same day (nothing here is confirmed on a machine):
   5 on the 2X (2026-11-28), and on the 1X drivers at 0, 2, 3, 4, 6
   with 0x145 at 4 and Z's write counter at 3 (2026-11-21). So the 1X
   has stock's X2, Y, Z, E2, C2 drivers, not X1/E1/C1 as we wrote, and
-  the tool's motor table is right for the 1X only.
+  the tool's first motor table was right for the 1X only. It has one
+  per board since the same day; the 2X's passes `check` on the dev 2X.
 
 ## Smaller outputs and speeds on the 1X (2026-11-29, PC only)
 

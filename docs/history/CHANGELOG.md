@@ -21,6 +21,15 @@ files in this folder; `git log` has the rest.
   `x1_tmc.py`'s table is the 1X's (header says so now); the sindoh
   pages `1x.md` and `tmc2224_setup.md` are corrected. Nothing was
   written to a 2X driver by that table.
+- **`x1_tmc.py` has a driver table per board** (1X; 2X added): the 2X
+  one is stock's own set-up (TPWMTHRS 58 and IHOLD_IRUN 0x1f00 on all
+  eight, GCONF 0x105 on the two extruders at select codes 1 and 5, no
+  PWMCONF) and what the other registers read back as. Picked by the
+  board name; new `table` command prints it. `check` passes on the dev
+  2X (read-only, all 8 as stock leaves them); the 1X's writes are the
+  same list as before (compared on simulated drivers). The 2X `setup`
+  has not run on a printer; it refuses on the eMMC board. A 2X start
+  now runs the read-only check (`x1_stage4.sh`).
 - **2X: latch solenoids switch off by themselves after 30 s** in stock
   (1X the same); the 2X program's three driver writes read.
 - **Probe: `--axis-moves`**: one move per axis with each program's own

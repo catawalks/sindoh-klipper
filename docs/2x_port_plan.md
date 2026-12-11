@@ -239,10 +239,13 @@ environment.
    its motors 0 to 7 TPWMTHRS 58 and IHOLD_IRUN 0x1f00, GCONF 0x105 on
    motors 4 and 5 (E1, E2), nothing else. Its select routine writes
    the motor number with GPIO 146 as the high bit, so E1 and E2 are
-   codes 1 and 5 of our tool: the reading above. **The tool's motor
-   table is the 1X board's** (code 3 is Z there and C1 here, 6 is Z
-   here): a 2X cold start needs its own table, and `x1_tmc.py setup`
-   must not be run on a 2X as it is.
+   codes 1 and 5 of our tool: the reading above. **The tool has a table
+   per board since 2026-12-11** (code 3 is Z on the 1X and C1 here, 6
+   is Z here). `x1_tmc.py check` passes on the dev 2X with the 2X
+   table (all eight as stock leaves them), and a 2X start runs it.
+   `setup` for a 2X cold start writes stock's three registers, and
+   microsteps by register as on the 1X; it has not run on a printer,
+   and refuses on the eMMC board (select lines not tried there).
 5. **Done 2026-11-28, owner watching: fans, lamp and heaters.**
    Head 1's part fan is PWM 22, its hot end fan GPIO 225, its heater
    PWM 25 with ADC select 4; head 1's X home sensor is GPIO 74 (hand

@@ -113,8 +113,11 @@ start)
     # by us on a start without it.
     # (the stock system has no Python: the card's, with the UART node)
     [ -e $ROOT/dev/ttyS2 ] || cp -a /dev/ttyS2 $ROOT/dev/
-    if [ "$BOARD" != 1X_r1 ]; then
+    if [ "$BOARD" = H_r1 ]; then
         echo "x1_stage4: board $BOARD: motor drivers left as stock set them"
+    elif [ "$BOARD" != 1X_r1 ]; then     # a 2X: stock set them, look only
+        echo "x1_stage4: board $BOARD: motor drivers left as stock set them"
+        [ -f $ST/x1_tmc.py ] && inroot /usr/bin/python3 /stage/x1_tmc.py check | tail -1
     elif [ -e /tmp/x1_cold ]; then        # cold start (x1_hook.sh): we write the set-up
         inroot /usr/bin/python3 /stage/x1_tmc.py setup --yes > /tmp/x1_tmc.log 2>&1
         rc=$?
