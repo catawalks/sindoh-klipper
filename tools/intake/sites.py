@@ -69,7 +69,13 @@ for fn in sorted(callers):
         m = re.match(r'([0-9a-f]+):', line)
         if m:
             idx[int(m.group(1), 16)] = k
-    print('\n######## %s (%d calls)' % (fn, len(callers[fn])))
+    label = fn
+    if fn.startswith('0x'):                          # no symbol: say which named routine it follows
+        a0 = int(fn.split(':')[0], 16)
+        before = max(((va, n) for va, size, n in funcs if va <= a0), default=None)
+        if before:
+            label = '%s (no symbol; the code after %s)' % (fn, before[1])
+    print('\n######## %s (%d calls)' % (label, len(callers[fn])))
     last = -1
     for a in callers[fn]:
         k = idx.get(a)

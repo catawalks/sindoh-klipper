@@ -156,8 +156,10 @@ program the same day (nothing here is confirmed on a machine):
   `CART_LOCK_REQUEST`, when the printer goes to sleep (index 15, all,
   with the press clutches) and at the engine's clean-up; index 1 also
   by a timed "Emergency Solenoid Off" in the status thread (its time
-  limit is not read). `engine_waitTemp_FullOn` switches them too
-  (three calls, their conditions not read). So on the 2X they are the
+  limit is not read). The other three calls are service-console test
+  commands (a solenoid on/off command and `setjigsolenoid`, an on/off
+  repeat), in an unnamed routine that follows `engine_waitTemp_FullOn`
+  in the file. So on the 2X they are the
   cartridge locks, as on the 1X; nothing switches them during a load,
   an unload or a print.
 
