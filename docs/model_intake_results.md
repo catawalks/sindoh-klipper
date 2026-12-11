@@ -561,6 +561,23 @@ fan, board files `3dwox1_board_trinamic.cfg` (currents forced to 99) and
 `3dwox1_board_allegro.cfg` (database currents), comments marking the
 firmware's values. Batch mode passes with either board.
 
+**The two boards in the probe (2026-12-11, PC only).** The motion
+program sets bit 0x800000 of the model word (`machine_Constraints` +0,
+shared memory 0x93a8) when the board pin does not read 1, and the FM
+core picks its tables by that bit and prints "[FM]NEW BD" or "[FM]OLD
+BD". With the word loaded (`--pre`), the homing commands give:
+
+| Command | Old board (A4982) | New board (TMC2224) |
+|---|---|---|
+| X long move (35), Y (33) | 16501 pulses/s = 206 mm/s | 8000 pulses/s = 100 mm/s |
+| Z long move (31) | 16002 pulses/s (the 3.09 mm/s of the runs) | 14002 pulses/s = 2.70 mm/s |
+| Slow searches (32, 36) | 1238 and 825 pulses/s | the same |
+
+So the X/Y figures of the two blind runs are confirmed by the FM core
+itself, and stock's Z homing on the new board is 2.70 mm/s; the
+2.0 mm/s cap is the motion program's for its own Z moves. Our
+Trinamic file runs Z at 2 mm/s for both: below stock's in homing.
+
 **Read later (2026-12-08, PC and the dev DP200):**
 - The board-select pin is not inverted by the program: `gpio_open` is
   called with logic setting 0, which writes `0` to the pin's

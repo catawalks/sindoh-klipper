@@ -23,6 +23,11 @@ files in this folder; `git log` has the rest.
   written to a 2X driver by that table.
 - **2X: latch solenoids switch off by themselves after 30 s** in stock
   (1X the same); the 2X program's three driver writes read.
+- **Probe: `--axis-moves`**: one move per axis with each program's own
+  one-axis commands (read from its `StepperMove<AXIS>Accel` routines);
+  DP200 and 3DWOX 1 X, Y, Z = stepper blocks 0, 1, 2, 1X Y and Z = 1
+  and 2. **3DWOX 1, both driver boards in the probe:** X/Y homing 206
+  against 100 mm/s, Z 3.09 against 2.70 mm/s (results page).
 - **Probe: `--heaters` reads its commands from the motion program**
   (1X 16/17 and 18/19, DP200 22/23 and 24/25, 7X 116/117 and
   122/123). **`calls.py`** prints a switch with its cases and a call

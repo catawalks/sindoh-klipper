@@ -406,6 +406,9 @@ scripts, and anything else that watches the stock programs. `S`
   - Heater full-on and full-off commands: read their numbers from the
     motion program's full-on and full-off functions and run them by
     number; `--heaters` assumes one program's numbers.
+  - `--axis-moves` runs each one-axis move routine's own command (any
+    program): axis to stepper block. A routine with more than one
+    field (a carriage select) is left out and named.
   - Moves on a model with two carriages: `--moves` has one program's
     block fields. Take every field `blk.py` prints for each move and
     homing function and run cmd 0 with them (`--seq`).

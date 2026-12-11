@@ -17,7 +17,12 @@ among it, in a timer interrupt; --tick runs that interrupt after a command.
 
 usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
        x1_cmd_probe.py ENGINE.elf --enable-table     FM cmd 36 with one mask bit at a time
-       x1_cmd_probe.py ENGINE.elf --moves            FM cmd 0, one motor bit at a time
+       x1_cmd_probe.py ENGINE.elf --moves            FM cmd 0, one motor bit at a time (the block
+                                                     fields of one known 6270 program)
+       x1_cmd_probe.py ENGINE.elf --axis-moves[=N]   one move of N pulses (800) per axis with the motion
+                                                     program's own one-axis commands, read from its
+                                                     StepperMove<AXIS>Accel routines: axis to stepper
+                                                     block, on any program
        x1_cmd_probe.py ENGINE.elf --io --fans        IO cmd 5: each fan number at 100 %, then 0
        x1_cmd_probe.py ENGINE.elf --io --heaters     IO full-on and off commands per heater
        x1_cmd_probe.py ENGINE.elf --io --adc         which ADC result each heater's control reads
@@ -865,6 +870,26 @@ elif '--adc' in opts:
                         hits.append('%d (%s)' % (sel, what))
             print('%s %d, target %d: heating writes %s' % (name, idx, temp, '; '.join(base) or '-'))
             print('     ADC inputs whose reading changes them: %s' % (', '.join(hits) or '-'))
+elif '--axis-moves' in opts:
+    # One-axis moves by the motion program's own routines: each StepperMove<AXIS>Accel sends one
+    # command with the pulse count in one field (read with intake/blk.py), whatever the program.
+    import subprocess, os, re
+    pulses = int(opts['--axis-moves'] or '800', 0)
+    here = os.path.dirname(os.path.abspath(__file__))
+    names = sorted(n for n in syms if re.match(r'StepperMove\w+Accel$', n) and 'No' not in n)
+    txt = subprocess.run([sys.executable, '-I', os.path.join(here, 'intake', 'blk.py'), args[0]] + names,
+                         capture_output=True, text=True).stdout
+    snap = snapshot()
+    for part in txt.split('==== ')[1:]:
+        name = part.split('\n')[0].strip()
+        cm = re.search(r'upc_start\w*\(cmd=(\d+)\)', part)
+        fl = re.findall(r'block\[0x([0-9a-f]+)\] = arg0', part)
+        if not cm or len(fl) != 1:
+            print('==== %s: not one command with one argument field, left out' % name)
+            continue
+        restore(snap)
+        show('%s: cmd %s, +%#x = %d pulses' % (name, cm.group(1), int(fl[0], 16), pulses),
+             int(cm.group(1)), {int(fl[0], 16): pulses})
 elif '--moves' in opts:
     for bit in range(8):
         f = {8: 1 << bit}
