@@ -7,6 +7,11 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-11
 
+- **Database reader for any model** (TODO 61): `tools/intake/dbread.py`
+  with the 1X program's 211 engine pairs as its default list; run on
+  the 1X's, the 2X's and two DP200 databases (the DP200's lack 13 of
+  the pairs, all two-nozzle or 1X-only settings).
+
 - **Screen app on the dev DP200** (the same two files as on the 1X and
   2X; it ran the 2026-11-30 version). Its macros stay as they were, so
   the GUIDE switch does not show there yet.

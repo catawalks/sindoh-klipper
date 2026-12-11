@@ -214,8 +214,6 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   `machine_Constraints` and the filtering block in the 6270 preload; the
   fan command's fields read automatically on the 88PA6170; `runfn.py`
   on an 88PA6170 program; the 7X's programs.
-- 61. **Database lookup reader** for all models, from the 338-pair
-  list; test against the four databases we hold.
 - 62. **1X Z against stock** (trip 3.1 mm above zero, 6.9 mm down; we
   measured about 1.5 and 7.24). Reading only; a change is the owner's
   call.

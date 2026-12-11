@@ -24,6 +24,7 @@ through the wrapper: `py -3 -I tools/intake/run.py x1_cmd_probe.py ...`.
 | `callers.py LISTING SYMS TARGET...` | Who calls a function (from an objdump listing) |
 | `xref.py`, `xrefpc.py` | Functions that reference a global |
 | `dbcalls.py ELF FUNC\|0xADDR:SIZE...` | Every database read and write inside the named functions (it prints nothing without a function; start with `engine_loadDBValue` and loop over the rest): table, column, row argument, target variable; a store per row of a table prints as `str[BASE+N*row]` |
+| `dbread.py DATABASE [PAIRS]` | Read any model's database as the motion program does (row `NO=4` for `CONF…`, all rows of the per-material tables), read-only, engine and offset tables only. PAIRS defaults to `db_pairs_1x.txt`, the 211 engine pairs of the 1X's program; it also lists the columns a database has that the list does not name. Run on the four databases we hold (1X, 2X, two DP200) |
 | `dblookup.py DATABASE COLS DEFAULTS` | Run a lookup against a database, read-only, engine tables only. COLS and DEFAULTS are files of `dbcalls.py` output lines (the reads, and the `db_set_var` default writes) |
 | `sqldefaults.py ELF OUT` | The database the motion program would create: runs the SQL text embedded in it in an in-memory SQLite on the PC and saves the engine tables. This is the first writer of the defaults; the engine reset called from `engine_loadDBValue` then sets the model's own row (`dbcalls.py` on that function, by address if it has no name) |
 | `fdt.py DTB` | Device tree as text, the whole tree |
