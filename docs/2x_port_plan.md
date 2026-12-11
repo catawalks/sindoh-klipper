@@ -73,7 +73,7 @@ each line needs its own test with the owner at the printer:
 | Head 2 fans | PWM blocks 14 and 22, GPIO 225 (`gp_En_NozzleFan[0]`) | did nothing on the 1X; configured and off on the idle 2X |
 | Driver enables | X1 GPIO 56, extruder 1 GPIO 53, cartridge feed 1 GPIO 96 | the engine's hold masks pair 56 with the axes, 53 with 96, and 44 with 50 (the 1X's pair) |
 | Motor current references | PWM blocks 13 and 23 | run on the 1X without a motor; both at 100 on the idle 2X |
-| TMC numbers | 1, 5, 7 | empty on the 1X |
+| TMC select codes | 1, 5, 7 | empty on the 1X. The codes are not stock's motor numbers and mean other motors per board: on the 2X 1 = E1, 5 = E2, 7 = C2 (and 0 X1, 2 Y, 3 C1, 4 X2, 6 Z); `tools/x1_tmc.py` header |
 | X1 step engine, X1 home sensor line | not known (the sensor's positions are: edge 243.35, home 262.70) | |
 | Head 1 filament sensors | cartridge bay GPIO 76, extruder entry GPIO 135 (head 2: 80 and 134) | the 2X's FM program picks them by the enabled driver |
 | Head 1 feed encoders | not known | |
@@ -234,9 +234,15 @@ environment.
 4. **Done 2026-11-28: all eight drivers answer** (`x1_tmc.py scan`
    and `read`, selects 0 to 7; the select and gate lines are the
    1X's). As stock left them: 16 microsteps by the pins, GCONF 0x101
-   (stealthChop) on six, 0x105 (spreadCycle) on motors 1 and 5,
-   PWMCONF 0xc80d0e24. Stock's set-up routine for this model is not
-   decoded in full (needed for a cold start only).
+   (stealthChop) on six, 0x105 (spreadCycle) on select codes 1 and 5,
+   PWMCONF 0xc80d0e24. Stock's set-up routine, read 2026-12-11: for
+   its motors 0 to 7 TPWMTHRS 58 and IHOLD_IRUN 0x1f00, GCONF 0x105 on
+   motors 4 and 5 (E1, E2), nothing else. Its select routine writes
+   the motor number with GPIO 146 as the high bit, so E1 and E2 are
+   codes 1 and 5 of our tool: the reading above. **The tool's motor
+   table is the 1X board's** (code 3 is Z there and C1 here, 6 is Z
+   here): a 2X cold start needs its own table, and `x1_tmc.py setup`
+   must not be run on a 2X as it is.
 5. **Done 2026-11-28, owner watching: fans, lamp and heaters.**
    Head 1's part fan is PWM 22, its hot end fan GPIO 225, its heater
    PWM 25 with ADC select 4; head 1's X home sensor is GPIO 74 (hand

@@ -19,7 +19,7 @@ through the wrapper: `py -3 -I tools/intake/run.py x1_cmd_probe.py ...`.
 | `syms.py ELF` | The motion program's function and data symbols |
 | `cutsym.py ELF SYMBOL OUT` | Cut a data symbol out (the two core programs) |
 | `fn.py ELF [-q] FUNC\|0xADDR:SIZE...` | Disassembly of named functions with strings, globals, call names and literals resolved (works on the position-independent 6270 programs) |
-| `calls.py ELF [-b] FUNC\|0xADDR:SIZE...` | A function as a list of its calls with their arguments followed back; `-b` adds compares and branches |
+| `calls.py ELF [-b] FUNC\|0xADDR:SIZE...` | A function as a list of its calls with their arguments followed back; `-b` adds compares and branches. A switch is one line with its cases and their addresses (both table styles); a call through a register is printed as "call by address" with what the register holds |
 | `args.py ELF TARGET... [--tst=MASK,...]` | Every call of a function in the whole program with the constants it is called with (every command number, enable mask, fan number); `--tst` lists who tests a constant |
 | `callers.py LISTING SYMS TARGET...` | Who calls a function (from an objdump listing) |
 | `xrefpc.py ELF SYM\|0xADDR[:LEN]...` | Functions that reference a global, a string or any address range, with the places: by a pc-relative literal, through the GOT (`got`), or by absolute address (`abs`, the 88PA6170 programs). `xref.py` is the older GOT-only count |
@@ -37,6 +37,7 @@ through the wrapper: `py -3 -I tools/intake/run.py x1_cmd_probe.py ...`.
 | `paramblk.py ELF DATABASE [--out=FILE]` | The parameter blocks the motion program writes into the shared memory (filament load, unload, cleaning values): place, size, source global, and each field's database column and value. Also the map of the shared memory. `--global=SYMBOL[+SRC]@OFFSET:SIZE` adds a block the driver set-up copies from a global (`machine_Constraints`, the filtering block), `--word=OFFSET=VALUE` a word the program sets itself (the model word). `--out` writes the file the command probe loads with `--mem` (the set-up blocks: `--pre`) |
 | `runfn.py ELF ROUTINE --dump=SYMBOL@OFFSET,... --out=FILE` | Run one computing routine of the motion program in an emulator and save the tables it fills (the ramp tables made at start-up); the probe loads the file with `--pre` |
 | `sites.py ELF TARGET [-n=LINES] [--only=CALLER,...]` | Every call of a function in the whole program with the outline lines leading up to it (compares, messages, calls) and the database column behind each field: when each fan is switched and to what |
+| `pages.py GUI_DIR [PAGE...] [--calls] [--deep]` | The page list of a stock screen app made of web pages (1X, 2X, 7X: the `SVN_GUI` folder): for each page the pages its buttons lead to, directly or through a script function, and with `--calls` the functions its buttons call; at the end the pages only the scripts show |
 | `elfabs.py` | Not run by hand: shared by the readers. Tells the two code styles apart (position independent on the 88PA6270 models, absolute addresses on the 88PA6170 models) and turns an absolute literal into its string or global |
 | `run.py TOOL ...` | Wrapper for the tools one level up |
 

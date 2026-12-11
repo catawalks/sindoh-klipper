@@ -72,14 +72,41 @@ for fn in args:
     absolute = is_absolute(code)         # 88PA6170 style: a literal is the address itself
     ABS[0] = absolute
     lit, cur, gotreg, loc = {}, {}, set(), {}
+    lastcmp = None                       # (what was compared, the constant): the bound of a jump table
+    table = set()                        # addresses that are jump table entries, not code to follow
     for off in range(0, len(code) - 3, 4):
         a = a0 + off
+        if a in table:
+            continue
         ins = next(md.disasm(code[off:off + 4], a), None)
         if ins is None:
             continue
         m, o = ins.mnemonic, ins.op_str
         ops = [x.strip() for x in o.split(',')]
         d = ops[0] if ops else ''
+        if m == 'cmp' and len(ops) == 2 and ops[1].startswith('#'):
+            lastcmp = (show(cur.get(ops[0], ops[0])), int(ops[1][1:], 0))
+        if m in ('addls', 'ldrls') and d == 'pc' and 'lsl #2' in o and lastcmp:
+            # a switch: "cmp x, #N; addls pc, pc, x, lsl #2; b default; b case0; b case1 ..." (branches)
+            # or "ldrls pc, [pc, x, lsl #2]; b default; .word case0, case1 ..." (addresses)
+            n = lastcmp[1] + 1
+            dflt = next(md.disasm(code[off + 4:off + 8], a + 4), None)
+            dt = int(dflt.op_str[1:], 16) if dflt is not None and dflt.mnemonic == 'b' else None
+            by = {}
+            for k in range(n):
+                ea = a + 8 + 4 * k
+                if m == 'ldrls':
+                    t = word(ea)
+                else:
+                    e = next(md.disasm(code[ea - a0:ea - a0 + 4], ea), None)
+                    t = int(e.op_str[1:], 16) if e is not None and e.mnemonic == 'b' and e.op_str.startswith('#') else None
+                table.add(ea)
+                by.setdefault(t, []).append(k)
+            print('%x: switch on %s, %d cases: %s%s' % (a, lastcmp[0], n, '; '.join(
+                '%s -> %s' % (','.join(map(str, ks)), '%x' % t if t is not None else '?')
+                for t, ks in sorted(by.items(), key=lambda kv: kv[1][0])),
+                '; else -> %x' % dt if dt is not None else ''))
+            continue
         if m == 'ldr' and '[pc' in o:
             w = word(a + 8 + imm(o) if '#' in o else a + 8)
             lit[d] = w; cur[d] = w; gotreg.discard(d)
@@ -156,7 +183,9 @@ for fn in args:
             cur['r0'] = 'ret'
             cur['d0'] = 'retd'
         elif m in ('bl', 'blx'):
-            print('%x: call via %s (%s)' % (a, o, show(cur.get(o, '?'))))
+            v = cur.get(o, '?')
+            av = [show(cur[r]) for r in ('r0', 'r1', 'r2', 'r3') if r in cur and r != o]
+            print('%x: call by address in %s = %s (%s)' % (a, o, show(v), ', '.join(av)))
             for r in ('r0', 'r1', 'r2', 'r3'): cur.pop(r, None)
         elif m in ('str', 'strb', 'strh', 'vstr') and len(ops) >= 2 and str(cur.get(ops[1].lstrip('[').rstrip(']'), '')).startswith('&'):
             base = cur[ops[1].lstrip('[').rstrip(']')][1:]

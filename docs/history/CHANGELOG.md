@@ -14,6 +14,21 @@ files in this folder; `git log` has the rest.
   earlier 1X and 2X results unchanged with the blocks loaded. `--fans`
   reads the fan command from the motion program on all five programs.
   Results page, "The set-up blocks in the probe".
+- **Driver select codes are not stock's motor numbers** (found while
+  reading the 2X's driver set-up): the 1X and 2X select routines
+  differ, and so do the boards. 1X: codes 0, 2, 3, 4, 6 = X2, Y, Z,
+  E2, C2; 2X: 0 X1, 1 E1, 2 Y, 3 C1, 4 X2, 5 E2, 6 Z, 7 C2.
+  `x1_tmc.py`'s table is the 1X's (header says so now); the sindoh
+  pages `1x.md` and `tmc2224_setup.md` are corrected. Nothing was
+  written to a 2X driver by that table.
+- **2X: latch solenoids switch off by themselves after 30 s** in stock
+  (1X the same); the 2X program's three driver writes read.
+- **Probe: `--heaters` reads its commands from the motion program**
+  (1X 16/17 and 18/19, DP200 22/23 and 24/25, 7X 116/117 and
+  122/123). **`calls.py`** prints a switch with its cases and a call
+  by address with its arguments. **`pages.py`** (new): the stock
+  screen app's page list, which page each button leads to (1X: 105
+  pages, 2X: 108).
 - **Readers** (TODO 69): `fieldtst.py` and `blk.py` stopped at the
   first literal pool in a routine; `dbcalls.py` follows a row counter
   times a constant; `paramblk.py` reads one-row tables; `blk.py` marks

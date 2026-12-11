@@ -20,11 +20,22 @@ the stock program; the microstep pins do not (see "setup" below), so
 the cold set-up also selects 16 microsteps by register.
 
 The drivers share one single-wire UART (ttyS2, 115200) behind a 3-bit
-select: GPIO 149/147/146 carry the motor number (149 is the high bit),
-and GPIO 152 gates the selector: pulsed high while the number changes,
-low while talking (found on the machine 2026-11-21: with it high nobody
-answers). Motor numbers in the stock program: X1 0, X2 1, Y 2, Z 3,
-E1 4, E2 5, C1 6, C2 7. The 1X has drivers at 0, 2, 3, 4 and 6.
+select: GPIO 149/147/146 carry the select code (149 is this tool's high
+bit), and GPIO 152 gates the selector: pulsed high while the code
+changes, low while talking (found on the machine 2026-11-21: with it
+high nobody answers).
+
+N in this tool is the BOARD'S SELECT CODE, not the stock program's
+motor number (X1 0, X2 1, Y 2, Z 3, E1 4, E2 5, C1 6, C2 7). Stock's
+UART_motorSelect turns its number into the code, and differently per
+model (read 2026-12-11 in both programs; its select_0 is GPIO 146):
+  1X board: code 0 = X2 (the one carriage), 2 = Y, 3 = Z, 4 = E2,
+            6 = C2 (stock motors 1, 2, 3, 5, 7); codes 1, 5, 7 would be
+            X1, E1, C1 and are empty. MOTORS below is right for it.
+  2X board: code 0 = X1, 1 = E1, 2 = Y, 3 = C1, 4 = X2, 5 = E2, 6 = Z,
+            7 = C2 (stock's number with its three bits reversed).
+            MOTORS and the tables below are NOT for the 2X: "setup"
+            must not be run there as it is.
 """
 import os, sys, termios, time, select
 
@@ -170,6 +181,13 @@ def main():
         print('motor %d reg %#x: %s -> %s' % (n, reg, before, after))
     elif args[0] == 'check' or (args[0] == 'setup' and '--yes' in sys.argv):
         if args[0] == 'setup':
+            try:
+                board = open('/sys/kernel/board_name').read().strip()
+            except OSError:
+                board = ''
+            if board and board != '1X_r1':
+                # the select codes mean other motors on other boards (see the header)
+                raise SystemExit('setup: the motor table is the 1X board\'s; this board is %s. Nothing written.' % board)
             global EXPORT
             EXPORT = True
             for n, name in MOTORS:

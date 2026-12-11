@@ -235,14 +235,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 67. **2X outputs found by the probe and not defined:** latch
   solenoids `pwm18` and `pwm8`. Read 2026-12-11: stock switches both
   together, on for a cartridge lock release and off for a lock, sleep
-  and clean-up (docs/model_intake_results.md). Left: the time limit
-  of the emergency off, and then a `[output_pin]` pair and a release macro in the 2X config,
-  which energize hardware: with the owner. Which drivers get the 2X
-  program's three TMC writes is not read.
-- 69. **Readers:** `--moves`/`--heaters` use one program's fields;
-  `calls.py` on jump tables and calls by address (`sites.py` says
-  which named routine an unnamed caller follows); the screen app's
-  page list; the factory test and the move planner are not read.
+  and clean-up, and off by itself after 30 s
+  (docs/model_intake_results.md). Left: a `[output_pin]` pair and a
+  release macro in the 2X config, which energize hardware: with the
+  owner.
+- 67b. **2X driver table for `x1_tmc.py`:** the tool's motor table is
+  the 1X board's; on the 2X the select codes mean other motors (code
+  3 is C1, 6 is Z; tool header). Needed before any 2X cold start or
+  driver set-up by us; until then the tool must only read there.
+- 69. **Readers:** `--moves` uses one program's block fields (take
+  them from `blk.py` and run command 0 by hand elsewhere); the factory
+  test and the move planner are not read.
 - 45. **3DWOX 1: Fredrik's changes to `dp200_printer.cfg`**, gone
   through 2026-12-11 (his repository `klipper-sindoh`, commit
   `80445b1`, the only one that changes the shared file):

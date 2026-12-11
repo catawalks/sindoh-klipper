@@ -162,6 +162,24 @@ program the same day (nothing here is confirmed on a machine):
   in the file. So on the 2X they are the
   cartridge locks, as on the 1X; nothing switches them during a load,
   an unload or a print.
+  **The timed switch-off is 30 s** (read 2026-12-11, 1X and 2X alike):
+  `StepperSolenoidOn` notes the time, the status thread switches index
+  1 off once `solenoidStatus` says on and more than its limit has
+  passed, and `engine_init` sets that limit to 30. Our 1X release
+  macro holds the latch 10 s.
+- **The 2X program's driver writes** (`engine_motor_config`, read
+  2026-12-11): TPWMTHRS 58 and IHOLD_IRUN 0x1F00 on all eight, GCONF
+  0x105 on its motors 4 and 5 (E1, E2). **The select code is not the
+  motor number, and the two boards differ:** the 2X routine writes the
+  number in binary with GPIO 146 as the high bit, the 1X routine sets
+  the lines from a table. With the code as our tool counts it (GPIO
+  149 = 4, 147 = 2, 146 = 1): 2X code 0 X1, 1 E1, 2 Y, 3 C1, 4 X2,
+  5 E2, 6 Z, 7 C2; 1X code 0 X2, 1 X1, 2 Y, 3 Z, 4 E2, 5 E1, 6 C2,
+  7 C1. Both fit what was read from the printers: 0x105 at codes 1 and
+  5 on the 2X (2026-11-28), and on the 1X drivers at 0, 2, 3, 4, 6
+  with 0x145 at 4 and Z's write counter at 3 (2026-11-21). So the 1X
+  has stock's X2, Y, Z, E2, C2 drivers, not X1/E1/C1 as we wrote, and
+  the tool's motor table is right for the 1X only.
 
 ## Smaller outputs and speeds on the 1X (2026-11-29, PC only)
 

@@ -37,6 +37,9 @@ options:
                       the stepper blocks, so there is no --enable-table, and the block fields
                       of --moves are the 6270's. Use --survey and commands by number.
   --io                the IO core program (default: FM)
+                      --heaters reads its full-on and full-off commands and the index field
+                      from the routines named ...extruder...fullOn/fullOff and
+                      ...build_plate...fullOn/fullOff, and says so
   --fan-cmd=C,N,P     for --fans: the fan command's number and the block offsets of the fan
                       number and the percent. Default: read from the motion program's fan
                       routine (a function with "fan" and "config" in its name that clears a
@@ -226,54 +229,65 @@ def block_place(func):
     return (found[0][0], CORE['size']) if found else None
 
 
-def fan_fields():
-    """The fan command as the motion program's fan routine builds it: the constant it stores in
-    word 0 of its IO block (a stack buffer it clears with memset) and the two block offsets it
-    stores locals to (the fan number, then the percent). Returns (function, [cmd, N, P]) or None."""
+def io_routine(name):
+    """What one routine of the motion program puts into the IO block it sends: the constant in
+    word 0 (the command) and the block offsets it stores locals to (its arguments), or None.
+    The block is the first stack buffer the routine clears with memset."""
     from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM
     md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
     send = syms.get('extruder_send_config', (0, 0))[0] & ~1
-    setz = [v[0] & ~1 for n, v in syms.items() if n == 'memset']
     plt = elf.get_section_by_name('.plt')
-    for name in sorted(n for n in syms if 'fan' in n.lower() and syms[n][1] and 'config' in n.lower()):
-        a0, size = syms[name][0] & ~1, syms[name][1]
-        code = rdm(a0, size)
-        base = pend = None
-        con, cmd, loc, sent, calls = {}, None, [], False, 0
-        for o in range(0, len(code) - 3, 4):
-            i = next(md.disasm(code[o:o + 4], a0 + o), None)
-            if i is None:
-                continue
-            m, ops = i.mnemonic, [x.strip() for x in i.op_str.split(',')]
-            if m == 'sub' and len(ops) == 3 and ops[1] == 'fp' and ops[2].startswith('#'):
-                pend = int(ops[2][1:], 0)
-            elif m == 'bl':
-                t = int(ops[0].lstrip('#'), 0)
-                calls += 1
-                if t == send:
-                    sent = True
-                elif base is None and pend and (t in setz or (plt is not None and plt['sh_addr'] <= t < plt['sh_addr'] + plt['sh_size'])):
-                    base = pend                              # the first cleared stack buffer: the block
-                con.clear()
-            elif m in ('mov', 'movw') and len(ops) == 2 and ops[1].startswith('#'):
-                con[ops[0]] = int(ops[1][1:], 0)
-            elif m == 'ldr' and len(ops) == 3 and ops[1] == '[fp':
-                con[ops[0]] = 'local'
-            elif m == 'str' and len(ops) == 3 and ops[1] == '[fp' and base:
-                d = base + int(ops[2].rstrip(']').lstrip('#'), 0)
-                if 0 <= d < 104:
-                    v = con.get(ops[0])
-                    if d == 0 and isinstance(v, int):
-                        cmd = v
-                    elif v == 'local':
-                        loc.append(d)
-            elif m in ('add', 'sub') and len(ops) == 3 and con.get(ops[1]) == 'local' and ops[2].startswith('#'):
-                con[ops[0]] = 'local'                        # the routine's number less one, sent on
-            elif ops and ops[0] in con and m not in ('cmp', 'str', 'push'):
-                con.pop(ops[0], None)
-        if sent and cmd is not None and len(loc) >= 2:
-            return name, [cmd] + sorted(loc)[:2]
+    a0, size = syms[name][0] & ~1, syms[name][1]
+    code = rdm(a0, size)
+    base = pend = None
+    con, cmd, loc, sent = {}, None, [], False
+    for o in range(0, len(code) - 3, 4):
+        i = next(md.disasm(code[o:o + 4], a0 + o), None)
+        if i is None:
+            continue
+        m, ops = i.mnemonic, [x.strip() for x in i.op_str.split(',')]
+        if m == 'sub' and len(ops) == 3 and ops[1] == 'fp' and ops[2].startswith('#'):
+            pend = int(ops[2][1:], 0)
+        elif m == 'bl':
+            t = int(ops[0].lstrip('#'), 0)
+            if t == send:
+                sent = True
+            elif base is None and pend and plt is not None and plt['sh_addr'] <= t < plt['sh_addr'] + plt['sh_size']:
+                base = pend                                  # the first cleared stack buffer: the block
+            con.clear()
+        elif m in ('mov', 'movw') and len(ops) == 2 and ops[1].startswith('#'):
+            con[ops[0]] = int(ops[1][1:], 0)
+        elif m == 'ldr' and len(ops) == 3 and ops[1] == '[fp':
+            con[ops[0]] = 'local'
+        elif m == 'str' and len(ops) == 3 and ops[1] == '[fp' and base:
+            d = base + int(ops[2].rstrip(']').lstrip('#'), 0)
+            if 0 <= d < 104:
+                v = con.get(ops[0])
+                if d == 0 and isinstance(v, int):
+                    cmd = v
+                elif v == 'local' and d not in loc:
+                    loc.append(d)
+        elif m in ('add', 'sub') and len(ops) == 3 and con.get(ops[1]) == 'local' and ops[2].startswith('#'):
+            con[ops[0]] = 'local'                            # the routine's number less one, sent on
+        elif ops and ops[0] in con and m not in ('cmp', 'str', 'push'):
+            con.pop(ops[0], None)
+    return (cmd, sorted(loc)) if sent and cmd is not None else None
+
+
+def io_named(*words):
+    """The first routine whose name holds every word (case ignored) and that sends an IO block."""
+    for name in sorted(n for n in syms if syms[n][1] and all(w in n.lower() for w in words)):
+        r = io_routine(name)
+        if r:
+            return name, r
     return None
+
+
+def fan_fields():
+    """The fan command: word 0 and the two offsets the fan routine stores its arguments to
+    (the fan number, then the percent). Returns (function, [cmd, N, P]) or None."""
+    r = io_named('fan', 'config')
+    return (r[0], [r[1][0]] + r[1][1][:2]) if r and len(r[1][1]) >= 2 else None
 
 
 _found = block_place('extruder_send_config' if IO else 'upc_start_new')
@@ -801,10 +815,24 @@ elif '--fans' in opts:
               % (fan, '; '.join(on) or '-', '; '.join(off) or '-', st, repr(text) if text.strip() else ''))
 elif '--heaters' in opts:
     nt = int(opts.get('--tick', '30'), 0)
-    for name, on, off, f in (('extruder', 16, 3, 0xc), ('bed', 18, 1, 0x10)):
-        for idx in range(3):
-            a, _, st, t1 = run(on, {f: idx}, ticks=nt)
-            b, _, _, t2 = run(off, {f: idx}, ticks=nt)
+    table = []
+    for name, word, d_on, d_off, d_f in (('extruder', 'extruder', 16, 3, 0xc), ('bed', 'build_plate', 18, 1, 0x10)):
+        r_on = io_named('init_', word, 'fullon') or io_named(word, 'fullon')
+        r_off = io_named('init_', word, 'fulloff') or io_named(word, 'fulloff')
+        if r_on and r_off:                   # the program's own full-on and full-off routines
+            f = r_on[1][1][0] if r_on[1][1] else None
+            table.append((name, r_on[1][0], r_off[1][0], f))
+            print('%s: full on %d, off %d, %s (read from %s, %s)'
+                  % (name, r_on[1][0], r_off[1][0], 'index at +%#x' % f if f is not None else 'no index field',
+                     r_on[0], r_off[0]))
+        else:
+            table.append((name, d_on, d_off, d_f))
+            print('%s: full on %d, off %d, index at +%#x (the default: no such routines found)' % (name, d_on, d_off, d_f))
+    for name, on, off, f in table:
+        for idx in range(3 if f is not None else 1):
+            fl = {} if f is None else {f: idx}   # no index field: the command is for one heater
+            a, _, st, t1 = run(on, fl, ticks=nt)
+            b, _, _, t2 = run(off, fl, ticks=nt)
             pa = sorted({x for x in a if x.startswith('pwm')})
             pb = sorted({x for x in b if x.startswith('pwm')})
             print('%s %d: full on (cmd %d) -> %s | off (cmd %d) -> %s%s'
