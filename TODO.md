@@ -244,10 +244,25 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   instruction match, fixed 2026-12-11); `calls.py` on jump tables and calls by
   address; the screen app's page list; the factory test and the move
   planner are not read.
-- 45. **3DWOX 1:** go through Fredrik's changes to `dp200_printer.cfg`
-  one by one (max_accel 3000, the second Z approach, the step pulse
-  note). He has not answered since 2026-11-20, so the license
-  question stays open. Waits for a unit or an owner of one. Install plan:
+- 45. **3DWOX 1: Fredrik's changes to `dp200_printer.cfg`**, gone
+  through 2026-12-11 (his repository `klipper-sindoh`, commit
+  `80445b1`, the only one that changes the shared file):
+  - `max_accel` 1500 to 3000, his reason "stock ramps its X/Y homing
+    seek at about 4500 mm/s2". Not taken: that is a homing ramp, not a
+    print setting; on the dev DP200 the measured shapers allow 1500
+    (`2hump_ei`) to 2900 at most (docs/input_shaping.md), and his own
+    3DWOX 1 file runs 500.
+  - Z `second_homing_speed` 2 to 0.5 ("stock backs off at 0.39 mm/s")
+    with `homing_retract_dist` 2. The retract is in ours already. The
+    0.5 is in the 3DWOX 1 file (the intakes read 0.39 in that model's
+    program); for the DP200 it is a candidate: slower second touch,
+    about 3 s longer. Not read in the DP200's own program; owner's
+    call, then a homing check.
+  - The step pulse comment: wording only (how to check with
+    `UPC_STEP_STATS`); ours says the same in two lines. Nothing to do.
+  His repository has no license file, and he does not answer, so the
+  values taken from it stay credited as they are
+  (`3dwox1_printer.cfg` header). Install plan:
   [docs/3dwox1_install_plan.md](docs/3dwox1_install_plan.md).
 - **DP201 / DP203** model files and installer paths are built and
   untested: need an owner of one. A dev printer that gets a new
