@@ -231,9 +231,13 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   backup may be older than the printer's calibration). A change is the
   owner's call.
 - 67. **2X outputs found by the probe and not defined:** latch
-  solenoids `pwm18` and `pwm8`; read from stock's routines when each is
-  switched before adding anything. Which drivers get the 2X program's
-  three TMC writes is not read.
+  solenoids `pwm18` and `pwm8`. Read 2026-12-11: stock switches both
+  together, on for a cartridge lock release and off for a lock, sleep
+  and clean-up (docs/model_intake_results.md). Left: the three calls
+  in `engine_waitTemp_FullOn`, the time limit of the emergency off,
+  and then a `[output_pin]` pair and a release macro in the 2X config,
+  which energize hardware: with the owner. Which drivers get the 2X
+  program's three TMC writes is not read.
 - 69. **Readers:** `--moves`/`--heaters` use one program's fields;
   `blk.py` and conditional stores;
   `xrefpc.py`: a GOT-slot search (its missed references were a wrong

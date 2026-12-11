@@ -148,6 +148,18 @@ program the same day (nothing here is confirmed on a machine):
   channel 7: `pwm18`, `pwm8`; the 1X config has `pwm8` as its
   cartridge latch) and the **press clutch** command (46 on, 47 off:
   GPIO 148 for index 1, GPIO 191 for index 2).
+  When stock switches the two latch solenoids (read 2026-12-11 in the
+  owner's 2X program, every call of `StepperSolenoidOn/Off`): always
+  both together. **On** for a cartridge lock release (the message
+  `CART_LOCK_RELEASE_REQUEST`, "CartLockRelease" in the main routine;
+  a print is paused first when one runs); **off** for
+  `CART_LOCK_REQUEST`, when the printer goes to sleep (index 15, all,
+  with the press clutches) and at the engine's clean-up; index 1 also
+  by a timed "Emergency Solenoid Off" in the status thread (its time
+  limit is not read). `engine_waitTemp_FullOn` switches them too
+  (three calls, their conditions not read). So on the 2X they are the
+  cartridge locks, as on the 1X; nothing switches them during a load,
+  an unload or a print.
 
 ## Smaller outputs and speeds on the 1X (2026-11-29, PC only)
 
