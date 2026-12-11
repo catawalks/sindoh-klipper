@@ -225,7 +225,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   (`x1_machine_cfg.sh`) instead of a paper test. Not read: how the
   program applies the two offsets (signs, and `MachineZOffset` with
   its +640 on load, which is not in this sum), and it is one printer.
-  A change is the owner's call.
+  The 2X does not confirm it: its backup database has `HomeZOffset`
+  3915 / `_NZ2` 3787 and no gap adjust, which gives 1.57 / 1.62 mm
+  against our 1.420 (the 2X program's trip height is not read, and the
+  backup may be older than the printer's calibration). A change is the
+  owner's call.
 - 67. **2X outputs found by the probe and not defined:** latch
   solenoids `pwm18` and `pwm8`; read from stock's routines when each is
   switched before adding anything. Which drivers get the 2X program's
