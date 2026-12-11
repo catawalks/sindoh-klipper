@@ -39,7 +39,7 @@ Start
 3. Sindoh's own program starts first, as always (it may heat the nozzle
    for a moment: that is its normal start). After one to two minutes our
    screen takes over. The printer is ready a little later. The very first
-   start on a 1X, 2X, 7X or 5X also stretches the stick's storage to fill
+   start also stretches the stick's storage to fill
    the whole stick and can take several minutes, more on a slow stick. Use
    a good, fast stick of 4 GB or more.
 4. In a browser on the same network: http://<the printer's address>/

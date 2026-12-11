@@ -44,10 +44,14 @@ Why it is cut this way:
   files are what needs the room. It is grown with the printer's own
   `fdisk`, `e2fsck` and `resize2fs`, which the 88PA6270 machines have
   (checked on the owner's 1X and 2X). The DP200's BusyBox has `fdisk`
-  but no `e2fsck` or `resize2fs`, so the DP200 start does not grow it
-  yet: the image carries 1000 MB there (empty space packs
-  to almost nothing in the download), and a stick that was once in a
-  1X or 2X is grown anyway.
+  but no `e2fsck` or `resize2fs`, so the DP200 and 3DWOX 1 start
+  (2026-12-11, not run on a printer) does the table step with stock's
+  tools before anything of the stick is mounted, and the file system
+  step with our armel system's `e2fsck` and `resize2fs` through
+  `chroot`, after partition 3 is mounted and before partition 4 is.
+  Those two tools grew an ext3 test image with the build's options on
+  the dev DP200. The image carries 1000 MB there (empty space packs to
+  almost nothing in the download).
 
 ### Partition 1
 
@@ -235,7 +239,6 @@ while idle, and nothing new on the printer afterward.
 
 ## Not in the first stick
 
-- Growing partition 4 on a DP200 or a 3DWOX 1.
 - "Install to this printer" from the running stick (PROJECTS #13,
   point 5).
 - One armel system for every model. **It would run:** the DP200

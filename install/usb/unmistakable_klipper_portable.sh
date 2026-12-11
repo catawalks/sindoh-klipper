@@ -84,6 +84,87 @@ case "$P1" in
 *) say "cannot tell the stick's device from $MP ($P1): nothing done"; exit 0 ;;
 esac
 N=${D#/dev/}
+DATALABEL=klip-data     # partition 4, the printers' folders (ext3)
+
+# The stick's partitions through our own device nodes, made from the
+# numbers in /sys ($W/part3, $W/part4): after the kernel reads a changed
+# partition table again, a printer's device manager can drop the entries
+# in /dev and not make them again (seen on the 1X, 2026-11-30).
+node() {    # $1 = partition number
+    rm -f $W/part$1
+    mm=$(cat /sys/block/$N/${N}$1/dev 2>/dev/null)
+    [ -n "$mm" ] && mknod $W/part$1 b ${mm%:*} ${mm#*:}
+}
+le32() { dd if=$1 bs=1 skip=$2 count=4 2>/dev/null | hexdump -v -e '1/4 "%u"'; }
+# ext2/3/4 with this label? (superblock magic at 1080, volume name at 1144)
+ours() {    # $1 = device node, $2 = label (9 characters)
+    [ "$(dd if=$1 bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
+        [ "$(dd if=$1 bs=1 skip=1144 count=9 2>/dev/null)" = "$2" ]
+}
+# First start on a stick larger than the image: partition 4 (the last one)
+# is stretched to the end of the stick and its file system grown, once, as
+# on the 1X and 2X (install/x1/usb/unmistakable_klipper_usb.sh). Only on
+# our own partition (label klip-data). Anything that does not look right:
+# the stick is left as it is and runs at its size; a stick whose table was
+# grown but whose file system was not is finished on the next start.
+# NOT RUN ON A PRINTER.
+#  - the table (grow_table): with the printer's own dd, hexdump and fdisk
+#    (fdisk writes the same table back and has the kernel read it again),
+#    while nothing of the stick is mounted;
+#  - the file system (grow_fs): the printer has no e2fsck or resize2fs, so
+#    our system's are used, once partition 3 is mounted and before
+#    partition 4 is (resize2fs wants /proc: mounted in our system for it).
+grow_table() {
+    PD=$W/part4
+    node 4 || { say "grow: no partition 4 in /sys"; return; }
+    ours $PD $DATALABEL || { say "grow: partition 4 is not our data partition: not grown"; return; }
+    s=$(cat /sys/block/$N/${N}4/start 2>/dev/null); z=$(cat /sys/block/$N/${N}4/size 2>/dev/null)
+    t=$(cat /sys/block/$N/size 2>/dev/null)
+    [ -n "$s" ] && [ -n "$z" ] && [ -n "$t" ] || { say "grow: sizes not readable"; return; }
+    new=$(( (t - s) / 2048 * 2048 ))         # whole MB, to the end of the stick
+    [ $new -gt $((z + 204800)) ] || return   # less than 100 MB to gain
+    # the size field of partition entry 4 (446 + 3 * 16 + 12) must hold the
+    # size the kernel shows
+    [ "$(le32 $D 506)" = "$z" ] || { say "grow: the partition table does not match the kernel: not grown"; return; }
+    n=0                                      # Sindoh's update script unmounts partition 1 after us
+    while grep -q "^${D}1 " /proc/mounts; do n=$((n+1)); [ $n -gt 30 ] && break; sleep 1; done
+    grep -q "^$D" /proc/mounts && { say "grow: the stick is still mounted: not grown"; return; }
+    say "grow: partition 4 from $((z / 2048)) MB to $((new / 2048)) MB"
+    o=$(printf '\\%03o\\%03o\\%03o\\%03o' $((new & 255)) $((new >> 8 & 255)) $((new >> 16 & 255)) $((new >> 24 & 255)))
+    printf "$o" | dd of=$D bs=1 seek=506 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
+    sync
+    printf 'w\n' | fdisk $D >> $LOG 2>&1
+    n=0
+    while [ "$(cat /sys/block/$N/${N}4/size 2>/dev/null)" != $new ]; do
+        n=$((n+1)); [ $n -gt 10 ] && { say "grow: the kernel did not take the new size: next start"; return; }
+        sleep 1
+    done
+    sleep 2
+}
+grow_fs() {
+    PD=$W/part4
+    ours $PD $DATALABEL || return
+    z=$(cat /sys/block/$N/${N}4/size 2>/dev/null)
+    # the file system: blocks (superblock +4) of 1024 << log size (+24) bytes
+    bc=$(le32 $PD 1028); lg=$(le32 $PD 1048)
+    [ -n "$z" ] && [ -n "$bc" ] && [ -n "$lg" ] || { say "grow: superblock not readable"; return; }
+    fs=$(( bc * (2 << lg) ))                 # in 512-byte sectors
+    [ $z -gt $((fs + 204800)) ] || return    # the file system fills the partition: done
+    [ -x $R/usr/sbin/e2fsck ] && [ -x $R/usr/sbin/resize2fs ] || { say "grow: our system has no e2fsck or resize2fs: runs at the old size"; return; }
+    say "grow: file system from $((fs / 2048)) MB to $((z / 2048)) MB"
+    mm=$(cat /sys/block/$N/${N}4/dev 2>/dev/null)
+    rm -f $R/tmp/klip_part4
+    mknod $R/tmp/klip_part4 b ${mm%:*} ${mm#*:} || { say "grow: no device node in our system"; return; }
+    mount -t proc proc $R/proc >> $LOG 2>&1
+    chroot $R /usr/sbin/e2fsck -fy /tmp/klip_part4 >> $LOG 2>&1
+    if [ $? -le 1 ]; then
+        chroot $R /usr/sbin/resize2fs /tmp/klip_part4 >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
+    else
+        say "grow: e2fsck found errors: file system not grown"
+    fi
+    umount $R/proc >> $LOG 2>&1
+    rm -f $R/tmp/klip_part4
+}
 
 # This printer's own stock values into dp200_machine.cfg, as the installer
 # does (install/usb/unmistakable_klipper_install.sh, machine_cfg): motor
@@ -169,12 +250,14 @@ job() {
 
     # ---- our system (partition 3) and the printers' folders (partition 4)
     n=0
-    while [ ! -b ${D}3 ]; do
+    while [ ! -e /sys/block/$N/${N}3 ]; do
         n=$((n+1)); [ $n -gt 10 ] && { say "no third partition ${D}3 on the stick: stock stays"; return; }
         sleep 1
     done
     mkdir -p $R $W/data $W/run
-    grep -q " $R " /proc/mounts || mount -t ext3 -o noatime ${D}3 $R >> $LOG 2>&1 ||
+    grep -q " $R " /proc/mounts || grow_table
+    node 3 || { say "no device node for ${D}3: stock stays"; return; }
+    grep -q " $R " /proc/mounts || mount -t ext3 -o noatime $W/part3 $R >> $LOG 2>&1 ||
         { say "could not mount ${D}3: stock stays"; return; }
     [ -f $R/dp200/dp200-start.sh ] && [ -x $R/etc/dp200/rc.dp200 ] && [ -f $R/KLIPPER_USB ] ||
         { say "${D}3 is not our system (no dp200/dp200-start.sh, etc/dp200/rc.dp200 or KLIPPER_USB): stock stays"; keep_log; umount $R; return; }
@@ -216,7 +299,8 @@ job() {
     NEW=
     PFOLDER=
     MAC=$(sed 's/://g' /sys/class/net/eth0/address 2>/dev/null)
-    if [ ${#MAC} = 12 ] && [ -b ${D}4 ] && mount -t ext3 -o noatime ${D}4 $W/data >> $LOG 2>&1 && [ -d $W/data/printers ]; then
+    node 4 && grow_fs
+    if [ ${#MAC} = 12 ] && [ -e $W/part4 ] && mount -t ext3 -o noatime $W/part4 $W/data >> $LOG 2>&1 && [ -d $W/data/printers ]; then
         P=$W/data/printers/$MAC
         PFOLDER=1
         if [ ! -d $P/printer_data/config ]; then

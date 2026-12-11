@@ -190,10 +190,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   of our configs, and the DP200 and A4982 configs hold the stored Z
   value where stock holds 30 (the same unless a unit's stored Z
   differs);
-  (c) grow partition 4 on a DP200: its BusyBox (read in the 2017
-  dump) has `fdisk`, `hexdump` and `mknod` for the table step but no
-  `e2fsck` or `resize2fs`; those would have to run from our armel
-  system through `chroot` once partition 3 is mounted;
+  (c) growing partition 4 on a DP200 or 3DWOX 1: written 2026-12-11
+  (table step with stock's `fdisk`, file system step with our armel
+  system's tools through `chroot`), PC-tested, not run on a printer;
   (e) "install to this printer" from the running stick;
   (f) one armel system for every model instead of two: the armel root
   runs under the 1X's kernel (probe of 12-08, docs page); it needs one
