@@ -3,9 +3,10 @@
 # and the 3DWOX 1: run our system from a USB stick ("portable", PROJECTS #13; the stick:
 # docs/usb_stick_all_models.md). NOT RUN ON A PRINTER YET (2026-12-08).
 # NOTHING is written to the printer: no file on its NAND is created or
-# changed by us. Our system lives on the stick's third partition (ext3);
-# what belongs to a printer (settings, print files) is on the stick's
-# fourth, in a folder named by the printer's wired MAC address. Take the
+# changed by us. Our system lives on the stick's second partition (ext3,
+# the same system for every model); what belongs to a printer (settings,
+# print files) is on the stick's third, in a folder named by the printer's
+# wired MAC address. Take the
 # stick out and switch the printer off and on: it is a stock printer again.
 # (As on a stock boot, DHCP rewrites /etc/resolv.conf.)
 #
@@ -84,10 +85,10 @@ case "$P1" in
 *) say "cannot tell the stick's device from $MP ($P1): nothing done"; exit 0 ;;
 esac
 N=${D#/dev/}
-DATALABEL=klip-data     # partition 4, the printers' folders (ext3)
+DATALABEL=klip-data     # partition 3, the printers' folders (ext3)
 
 # The stick's partitions through our own device nodes, made from the
-# numbers in /sys ($W/part3, $W/part4): after the kernel reads a changed
+# numbers in /sys ($W/part2, $W/part3): after the kernel reads a changed
 # partition table again, a printer's device manager can drop the entries
 # in /dev and not make them again (seen on the 1X, 2026-11-30).
 node() {    # $1 = partition number
@@ -101,7 +102,7 @@ ours() {    # $1 = device node, $2 = label (9 characters)
     [ "$(dd if=$1 bs=1 skip=1080 count=2 2>/dev/null | hexdump -v -e '2/1 "%02x"')" = 53ef ] &&
         [ "$(dd if=$1 bs=1 skip=1144 count=9 2>/dev/null)" = "$2" ]
 }
-# First start on a stick larger than the image: partition 4 (the last one)
+# First start on a stick larger than the image: partition 3 (the last one)
 # is stretched to the end of the stick and its file system grown, once, as
 # on the 1X and 2X (install/x1/usb/unmistakable_klipper_usb.sh). Only on
 # our own partition (label klip-data). Anything that does not look right:
@@ -112,39 +113,39 @@ ours() {    # $1 = device node, $2 = label (9 characters)
 #    (fdisk writes the same table back and has the kernel read it again),
 #    while nothing of the stick is mounted;
 #  - the file system (grow_fs): the printer has no e2fsck or resize2fs, so
-#    our system's are used, once partition 3 is mounted and before
-#    partition 4 is (resize2fs wants /proc: mounted in our system for it).
+#    our system's are used, once partition 2 is mounted and before
+#    partition 3 is (resize2fs wants /proc: mounted in our system for it).
 grow_table() {
-    PD=$W/part4
-    node 4 || { say "grow: no partition 4 in /sys"; return; }
-    ours $PD $DATALABEL || { say "grow: partition 4 is not our data partition: not grown"; return; }
-    s=$(cat /sys/block/$N/${N}4/start 2>/dev/null); z=$(cat /sys/block/$N/${N}4/size 2>/dev/null)
+    PD=$W/part3
+    node 3 || { say "grow: no partition 3 in /sys"; return; }
+    ours $PD $DATALABEL || { say "grow: partition 3 is not our data partition: not grown"; return; }
+    s=$(cat /sys/block/$N/${N}3/start 2>/dev/null); z=$(cat /sys/block/$N/${N}3/size 2>/dev/null)
     t=$(cat /sys/block/$N/size 2>/dev/null)
     [ -n "$s" ] && [ -n "$z" ] && [ -n "$t" ] || { say "grow: sizes not readable"; return; }
     new=$(( (t - s) / 2048 * 2048 ))         # whole MB, to the end of the stick
     [ $new -gt $((z + 204800)) ] || return   # less than 100 MB to gain
-    # the size field of partition entry 4 (446 + 3 * 16 + 12) must hold the
+    # the size field of partition entry 3 (446 + 2 * 16 + 12) must hold the
     # size the kernel shows
-    [ "$(le32 $D 506)" = "$z" ] || { say "grow: the partition table does not match the kernel: not grown"; return; }
+    [ "$(le32 $D 490)" = "$z" ] || { say "grow: the partition table does not match the kernel: not grown"; return; }
     n=0                                      # Sindoh's update script unmounts partition 1 after us
     while grep -q "^${D}1 " /proc/mounts; do n=$((n+1)); [ $n -gt 30 ] && break; sleep 1; done
     grep -q "^$D" /proc/mounts && { say "grow: the stick is still mounted: not grown"; return; }
-    say "grow: partition 4 from $((z / 2048)) MB to $((new / 2048)) MB"
+    say "grow: partition 3 from $((z / 2048)) MB to $((new / 2048)) MB"
     o=$(printf '\\%03o\\%03o\\%03o\\%03o' $((new & 255)) $((new >> 8 & 255)) $((new >> 16 & 255)) $((new >> 24 & 255)))
-    printf "$o" | dd of=$D bs=1 seek=506 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
+    printf "$o" | dd of=$D bs=1 seek=490 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
     sync
     printf 'w\n' | fdisk $D >> $LOG 2>&1
     n=0
-    while [ "$(cat /sys/block/$N/${N}4/size 2>/dev/null)" != $new ]; do
+    while [ "$(cat /sys/block/$N/${N}3/size 2>/dev/null)" != $new ]; do
         n=$((n+1)); [ $n -gt 10 ] && { say "grow: the kernel did not take the new size: next start"; return; }
         sleep 1
     done
     sleep 2
 }
 grow_fs() {
-    PD=$W/part4
+    PD=$W/part3
     ours $PD $DATALABEL || return
-    z=$(cat /sys/block/$N/${N}4/size 2>/dev/null)
+    z=$(cat /sys/block/$N/${N}3/size 2>/dev/null)
     # the file system: blocks (superblock +4) of 1024 << log size (+24) bytes
     bc=$(le32 $PD 1028); lg=$(le32 $PD 1048)
     [ -n "$z" ] && [ -n "$bc" ] && [ -n "$lg" ] || { say "grow: superblock not readable"; return; }
@@ -152,18 +153,18 @@ grow_fs() {
     [ $z -gt $((fs + 204800)) ] || return    # the file system fills the partition: done
     [ -x $R/usr/sbin/e2fsck ] && [ -x $R/usr/sbin/resize2fs ] || { say "grow: our system has no e2fsck or resize2fs: runs at the old size"; return; }
     say "grow: file system from $((fs / 2048)) MB to $((z / 2048)) MB"
-    mm=$(cat /sys/block/$N/${N}4/dev 2>/dev/null)
-    rm -f $R/tmp/klip_part4
-    mknod $R/tmp/klip_part4 b ${mm%:*} ${mm#*:} || { say "grow: no device node in our system"; return; }
+    mm=$(cat /sys/block/$N/${N}3/dev 2>/dev/null)
+    rm -f $R/tmp/klip_part3
+    mknod $R/tmp/klip_part3 b ${mm%:*} ${mm#*:} || { say "grow: no device node in our system"; return; }
     mount -t proc proc $R/proc >> $LOG 2>&1
-    chroot $R /usr/sbin/e2fsck -fy /tmp/klip_part4 >> $LOG 2>&1
+    chroot $R /usr/sbin/e2fsck -fy /tmp/klip_part3 >> $LOG 2>&1
     if [ $? -le 1 ]; then
-        chroot $R /usr/sbin/resize2fs /tmp/klip_part4 >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
+        chroot $R /usr/sbin/resize2fs /tmp/klip_part3 >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
     else
         say "grow: e2fsck found errors: file system not grown"
     fi
     umount $R/proc >> $LOG 2>&1
-    rm -f $R/tmp/klip_part4
+    rm -f $R/tmp/klip_part3
 }
 
 # This printer's own stock values into dp200_machine.cfg, as the installer
@@ -248,20 +249,20 @@ job() {
         [ -e $f ] && { say "Sindoh update unfinished ($f): stock stays"; return; }
     done
 
-    # ---- our system (partition 3) and the printers' folders (partition 4)
+    # ---- our system (partition 2) and the printers' folders (partition 3)
     n=0
-    while [ ! -e /sys/block/$N/${N}3 ]; do
-        n=$((n+1)); [ $n -gt 10 ] && { say "no third partition ${D}3 on the stick: stock stays"; return; }
+    while [ ! -e /sys/block/$N/${N}2 ]; do
+        n=$((n+1)); [ $n -gt 10 ] && { say "no second partition ${D}2 on the stick: stock stays"; return; }
         sleep 1
     done
     mkdir -p $R $W/data $W/run
     grep -q " $R " /proc/mounts || grow_table
-    node 3 || { say "no device node for ${D}3: stock stays"; return; }
-    grep -q " $R " /proc/mounts || mount -t ext3 -o noatime $W/part3 $R >> $LOG 2>&1 ||
-        { say "could not mount ${D}3: stock stays"; return; }
+    node 2 || { say "no device node for ${D}2: stock stays"; return; }
+    grep -q " $R " /proc/mounts || mount -t ext3 -o noatime $W/part2 $R >> $LOG 2>&1 ||
+        { say "could not mount ${D}2: stock stays"; return; }
     [ -f $R/dp200/dp200-start.sh ] && [ -x $R/etc/dp200/rc.dp200 ] && [ -f $R/KLIPPER_USB ] ||
-        { say "${D}3 is not our system (no dp200/dp200-start.sh, etc/dp200/rc.dp200 or KLIPPER_USB): stock stays"; keep_log; umount $R; return; }
-    say "our system: ${D}3 at $R, $(head -n 1 $R/KLIPPER_USB)"
+        { say "${D}2 is not our system (no dp200/dp200-start.sh, etc/dp200/rc.dp200 or KLIPPER_USB): stock stays"; keep_log; umount $R; return; }
+    say "our system: ${D}2 at $R, $(head -n 1 $R/KLIPPER_USB)"
     K=$R/home/klipper/printer_data
     C=$K/config
     # the model, with the stock program's own table (the installer's)
@@ -299,9 +300,19 @@ job() {
     NEW=
     PFOLDER=
     MAC=$(sed 's/://g' /sys/class/net/eth0/address 2>/dev/null)
-    node 4 && grow_fs
-    if [ ${#MAC} = 12 ] && [ -e $W/part4 ] && mount -t ext3 -o noatime $W/part4 $W/data >> $LOG 2>&1 && [ -d $W/data/printers ]; then
-        P=$W/data/printers/$MAC
+    node 3 && grow_fs
+    # the folder is on the data partition; without a usable one it is made
+    # in the system partition (printers/ there), so that printers of
+    # different models never share one printer_data
+    [ ${#MAC} = 12 ] || MAC=nomac
+    if [ -e $W/part3 ] && mount -t ext3 -o noatime $W/part3 $W/data >> $LOG 2>&1 && [ -d $W/data/printers ]; then
+        PB=$W/data/printers
+    else
+        say "no usable partition 3: this printer's folder is made in the system partition"
+        PB=$R/printers
+    fi
+    if mkdir -p $PB/$MAC; then
+        P=$PB/$MAC
         PFOLDER=1
         if [ ! -d $P/printer_data/config ]; then
             mkdir -p $P/printer_data
@@ -332,7 +343,7 @@ job() {
         [ -x $P/etc_dp200/rc.dp200 ] && mount -o bind $P/etc_dp200 $R/etc/dp200 >> $LOG 2>&1 ||
             say "could not bind the settings folder: network settings stay in the system partition"
     else
-        say "no usable partition 4 or no wired MAC address: printer_data stays in the system partition"
+        say "no printer folder could be made: printer_data stays in the system partition"
         [ -f $C/dp200_model.cfg ] || NEW=1
     fi
     if [ $FAMILY = 3dwox1 ]; then
@@ -366,6 +377,9 @@ job() {
     # to the NAND (/resetlog.txt)
     for p in $(ps | grep '[r]eset_monitor' | awk '{print $1}'); do kill $p 2>/dev/null; done
     /app/tinydebug wdt disable >> $LOG 2>&1
+    # the system is shared with the 1X, 2X, 7X and 5X, whose start puts
+    # its own build of upctool in usr/local/bin: ours back
+    [ -f $R/usr/local/bin/upctool.dp200 ] && cp -p $R/usr/local/bin/upctool.dp200 $R/usr/local/bin/upctool
     # a copy of upctool in RAM, for the stop when the stick is pulled
     cp $R/dp200/upctool $W/upctool 2>/dev/null && chmod 755 $W/upctool
     # dp200-start.sh stops Sindoh's program, browser, web server and
@@ -385,7 +399,7 @@ job() {
 # the stick back does not restart it: power off and on. This loop and what
 # it calls run from RAM and the printer's own programs.
 lost() {
-    say "the stick is gone (${D}3): cores held, our programs ended"
+    say "the stick is gone (${D}2): cores held, our programs ended"
     [ -x $W/upctool ] && $W/upctool --force stop >> $LOG 2>&1
     for p in $(ps | grep "[d]p200_screen.py\|[k]lippy.py\|[m]oonraker.py\|[u]streamer\|[n]ginx\|[u]pctool" | awk '{print $1}'); do
         kill -9 $p 2>/dev/null
@@ -395,7 +409,7 @@ lost() {
 watch_stick() {
     while :; do
         sleep 2
-        if [ ! -e /sys/block/$N/${N}3 ] || ! ls $R/dp200 > /dev/null 2>&1; then
+        if [ ! -e /sys/block/$N/${N}2 ] || ! ls $R/dp200 > /dev/null 2>&1; then
             lost
             return
         fi

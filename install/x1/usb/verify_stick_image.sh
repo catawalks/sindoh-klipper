@@ -2,18 +2,16 @@
 # The all-models stick image (build_stick_image.sh): check it on the PC,
 # without mounting anything.
 #
-#   sh verify_stick_image.sh OUT.img [6270]
+#   sh verify_stick_image.sh OUT.img
 #
-# "6270": the image was built without the armel root (EL_ROOT "-").
-# Checks: the partition table (four primary partitions, MBR, the last one
+# Checks: the partition table (three primary partitions, MBR, the last one
 # ending at the end of the image), each file system clean (fsck), the
 # labels as the start scripts read them (the same bytes), the start file in
 # every model folder, the files each start script asks for before it stops
-# stock, and that nothing of an owner is in the systems (keys, network
+# stock, and that nothing of an owner is in the system (keys, network
 # settings, user configs, databases, print files). Exit 1 on any failure.
 # Needs: sfdisk, dd, od, e2fsck, dumpe2fs, debugfs, mdir.
-IMG=${1:?usage: verify_stick_image.sh OUT.img [6270]}
-ONLY=$2
+IMG=${1:?usage: verify_stick_image.sh OUT.img}
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 bad=0
@@ -23,7 +21,7 @@ no() { echo "FAIL  $*"; bad=1; }
 sfdisk -d "$IMG" > $W/table || { no "no partition table"; exit 1; }
 grep -q '^label: dos' $W/table && ok "MBR partition table" || no "not an MBR table"
 n=$(grep -c 'start=' $W/table)
-[ "$n" = 4 ] && ok "four partitions" || no "$n partitions, not four"
+[ "$n" = 3 ] && ok "three partitions" || no "$n partitions, not three"
 total=$(( $(stat -c %s "$IMG") / 512 ))
 i=0
 grep 'start=' $W/table | sed 's/.*start= *\([0-9]*\), *size= *\([0-9]*\), *type= *\([0-9a-f]*\).*/\1 \2 \3/' > $W/parts
@@ -33,23 +31,19 @@ while read s z t; do
     dd if="$IMG" of=$W/p$i bs=1M skip=$((s / 2048)) count=$((z / 2048)) status=none
 done < $W/parts
 [ "$T1" = c ] && ok "partition 1 is FAT32 (type c)" || no "partition 1 type $T1"
-[ "$((S4 + Z4))" = "$total" ] && ok "partition 4 ends at the end of the image" || no "partition 4 ends at $((S4 + Z4)), image has $total sectors"
-# the size field the grow step rewrites (entry 4: byte 506) must hold partition 4's size
-f=$(od -An -tu4 -j506 -N4 "$IMG" | tr -d ' ')
-[ "$f" = "$Z4" ] && ok "table entry 4 size field at byte 506" || no "byte 506 holds $f, partition 4 has $Z4 sectors"
+[ "$((S3 + Z3))" = "$total" ] && ok "partition 3 ends at the end of the image" || no "partition 3 ends at $((S3 + Z3)), image has $total sectors"
+# the size field the grow step rewrites (entry 3: byte 490) must hold partition 3's size
+f=$(od -An -tu4 -j490 -N4 "$IMG" | tr -d ' ')
+[ "$f" = "$Z3" ] && ok "table entry 3 size field at byte 490" || no "byte 490 holds $f, partition 3 has $Z3 sectors"
 
 label() { dd if=$1 bs=1 skip=1144 count=9 2>/dev/null; }
 magic() { od -An -tx1 -j1080 -N2 $1 | tr -d ' '; }
-for x in "2 klip-6270" "3 klip-6170" "4 klip-data"; do
+for x in "2 klip-root" "3 klip-data"; do
     set -- $x
     [ "$(magic $W/p$1)" = 53ef ] && [ "$(label $W/p$1)" = "$2" ] && ok "partition $1 label $2" || no "partition $1: label '$(label $W/p$1)', wanted $2"
     e2fsck -fn $W/p$1 > $W/fsck 2>&1 && ok "partition $1 file system clean" || { no "partition $1 fsck"; tail -n 3 $W/fsck; }
 done
-feat=$(dumpe2fs -h $W/p2 2>/dev/null | sed -n 's/^Filesystem features: *//p')
-for b in metadata_csum 64bit orphan_file; do
-    case " $feat " in *" $b "*) no "partition 2 has $b (the 4.2 kernel cannot mount it)" ;; esac
-done
-for p in 3 4; do
+for p in 2 3; do
     feat=$(dumpe2fs -h $W/p$p 2>/dev/null | sed -n 's/^Filesystem features: *//p')
     for b in extent metadata_csum 64bit huge_file flex_bg dir_nlink extra_isize; do
         case " $feat " in *" $b "*) no "partition $p has $b (not ext3: the 3.2 kernel's ext3 cannot mount it)" ;; esac
@@ -58,8 +52,7 @@ done
 ok "file system features looked at"
 
 has() { debugfs -R "stat $2" $W/p$1 2>/dev/null | grep -q 'Type:'; }
-FOLDERS="_update_rodin_1x _update_rodin_prime _update_rodin_h"
-[ "$ONLY" = 6270 ] || FOLDERS="$FOLDERS _update_rodin _update_rodin_up"
+FOLDERS="_update_rodin_1x _update_rodin_prime _update_rodin_h _update_rodin _update_rodin_up"
 for f in $FOLDERS; do
     mdir -i $W/p1 ::$f/unmistakable_klipper_usb.she > /dev/null 2>&1 && ok "start file in $f" || no "no start file in $f"
 done
@@ -75,37 +68,38 @@ for f in KLIPPER_USB stage/x1_boot.sh stage/x1_stage4.sh stage/x1_web.sh stage/x
          usr/local/bin/dp200_screen.py home/klipper/printer_data/config; do
     has 2 /$f || no "partition 2: no /$f"
 done
-ok "partition 2 files looked at"
+ok "partition 2: the 1X, 2X, 7X and 5X start files looked at"
 # one firmware pair: exactly the two files, each as its SOURCE says
 fwl=$(debugfs -R 'ls -p /stage/fw' $W/p2 2>/dev/null | awk -F/ '$6 ~ /\.bin$/ {print $6}' | sort | tr '\n' ' ')
 [ "$fwl" = "klipper_x1_fm.bin klipper_x1_io.bin " ] && ok "one firmware pair for every 6270 model" || no "partition 2 firmware files: $fwl"
 mkdir $W/fw
 for f in klipper_x1_io.bin klipper_x1_fm.bin SOURCE; do debugfs -R "cat /stage/fw/$f" $W/p2 > $W/fw/$f 2>/dev/null; done
 (cd $W/fw && sed 1d SOURCE | md5sum -c --quiet - > /dev/null 2>&1) && ok "firmware matches its SOURCE ($(head -1 $W/fw/SOURCE | cut -c1-14))" || no "firmware does not match stage/fw/SOURCE"
-if [ "$ONLY" != 6270 ]; then
-    for f in KLIPPER_USB dp200/dp200-start.sh dp200/dp200-mounts.sh dp200/dp200-netd.sh dp200/dp200-wifi.sh dp200/dp200-powerkey.sh dp200/upctool \
-             etc/dp200/rc.dp200 usr/bin/python3 opt/dp200/fm.bin opt/dp200/io.bin usr/local/bin/upctool \
-             home/klipper/klipper/klippy/klippy.py home/klipper/moonraker/moonraker/moonraker.py \
-             home/klipper/printer_data/config/printer.cfg home/klipper/printer_data/config/dp200_printer.cfg \
-             home/klipper/printer_data/config/dp200_macros.cfg home/klipper/printer_data/config/dp200_model_dp200.cfg \
-             home/klipper/printer_data/config/dp200_model_dp201.cfg home/klipper/printer_data/config/printer_dp201.cfg              home/klipper/printer_data/config/3dwox1_printer.cfg home/klipper/printer_data/config/3dwox1_board_trinamic.cfg              home/klipper/printer_data/config/3dwox1_board_allegro.cfg home/klipper/printer_data/config/printer_3dwox1.cfg; do
-        has 3 /$f || no "partition 3: no /$f"
-    done
-    # the 3DWOX 1's printer.cfg takes the board file the start script makes
-    [ "$(debugfs -R "cat /home/klipper/printer_data/config/printer_3dwox1.cfg" $W/p3 2>/dev/null | grep -c '^\[include 3dwox1_board')" = 1 ] &&
-        debugfs -R "cat /home/klipper/printer_data/config/printer_3dwox1.cfg" $W/p3 2>/dev/null | grep -q '^\[include 3dwox1_board.cfg\]' &&
-        ok "partition 3: the 3DWOX 1 printer.cfg includes 3dwox1_board.cfg only" || no "partition 3: printer_3dwox1.cfg board include"
-    has 3 /home/klipper/printer_data/config/3dwox1_board.cfg && no "partition 3: 3dwox1_board.cfg must not be in the image (made per printer)"
-    debugfs -R "cat /dp200/dp200-start.sh" $W/p3 2>/dev/null | grep -q 'DP200_RUN' && ok "partition 3 start script knows DP200_RUN" || no "partition 3: dp200-start.sh without DP200_RUN"
-    for f in etc/dp200/on_nand etc/dp200/model; do has 3 /$f && no "partition 3: /$f must not be there"; done
-    ok "partition 3 files looked at"
-fi
-has 4 /printers && ok "partition 4 has printers/" || no "partition 4: no printers/"
-[ -z "$(debugfs -R 'ls -p /printers' $W/p4 2>/dev/null | awk -F/ '$6 != "." && $6 != ".." && $6 != ""')" ] && ok "no printer folder in the image" || no "partition 4 holds a printer folder"
+for f in KLIPPER_USB dp200/dp200-start.sh dp200/dp200-mounts.sh dp200/dp200-netd.sh dp200/dp200-wifi.sh dp200/dp200-powerkey.sh dp200/upctool \
+         etc/dp200/rc.dp200 usr/bin/python3 opt/dp200/fm.bin opt/dp200/io.bin usr/local/bin/upctool usr/local/bin/upctool.dp200 usr/local/bin/printer_name.py usr/sbin/e2fsck usr/sbin/resize2fs \
+         home/klipper/klipper/klippy/klippy.py home/klipper/moonraker/moonraker/moonraker.py \
+         home/klipper/printer_data/config/printer.cfg home/klipper/printer_data/config/dp200_printer.cfg \
+         home/klipper/printer_data/config/dp200_macros.cfg home/klipper/printer_data/config/dp200_model_dp200.cfg \
+         home/klipper/printer_data/config/dp200_model_dp201.cfg home/klipper/printer_data/config/printer_dp201.cfg              home/klipper/printer_data/config/3dwox1_printer.cfg home/klipper/printer_data/config/3dwox1_board_trinamic.cfg              home/klipper/printer_data/config/3dwox1_board_allegro.cfg home/klipper/printer_data/config/printer_3dwox1.cfg; do
+    has 2 /$f || no "partition 2: no /$f"
+done
+# the 3DWOX 1's printer.cfg takes the board file the start script makes
+[ "$(debugfs -R "cat /home/klipper/printer_data/config/printer_3dwox1.cfg" $W/p2 2>/dev/null | grep -c '^\[include 3dwox1_board')" = 1 ] &&
+    debugfs -R "cat /home/klipper/printer_data/config/printer_3dwox1.cfg" $W/p2 2>/dev/null | grep -q '^\[include 3dwox1_board.cfg\]' &&
+    ok "partition 2: the 3DWOX 1 printer.cfg includes 3dwox1_board.cfg only" || no "partition 2: printer_3dwox1.cfg board include"
+has 2 /home/klipper/printer_data/config/3dwox1_board.cfg && no "partition 2: 3dwox1_board.cfg must not be in the image (made per printer)"
+debugfs -R "cat /dp200/dp200-start.sh" $W/p2 2>/dev/null | grep -q 'DP200_RUN' && ok "partition 2 start script knows DP200_RUN" || no "partition 2: dp200-start.sh without DP200_RUN"
+for f in etc/dp200/on_nand etc/dp200/model; do has 2 /$f && no "partition 2: /$f must not be there"; done
+ok "partition 2: the DP200 family and 3DWOX 1 start files looked at"
+# the DP200 family's own upctool is kept beside the one the 6270 start replaces
+[ "$(debugfs -R 'cat /usr/local/bin/upctool' $W/p2 2>/dev/null | md5sum)" = "$(debugfs -R 'cat /usr/local/bin/upctool.dp200' $W/p2 2>/dev/null | md5sum)" ] &&
+    ok "partition 2: upctool.dp200 is the payload's upctool" || no "partition 2: upctool.dp200 differs from usr/local/bin/upctool"
+has 3 /printers && ok "partition 3 has printers/" || no "partition 3: no printers/"
+[ -z "$(debugfs -R 'ls -p /printers' $W/p3 2>/dev/null | awk -F/ '$6 != "." && $6 != ".." && $6 != ""')" ] && ok "no printer folder in the image" || no "partition 3 holds a printer folder"
 
-# nothing of an owner in the systems
-for p in 2 3; do
-    [ "$p" = 3 ] && [ "$ONLY" = 6270 ] && continue
+has 2 /printers && no "partition 2: /printers must not be in the image (made when partition 3 cannot be used)"
+# nothing of an owner in the system
+for p in 2; do
     mkdir $W/x$p
     debugfs -R "rdump / $W/x$p" $W/p$p > /dev/null 2>&1 || true
     c=$(find $W/x$p -type f | wc -l)

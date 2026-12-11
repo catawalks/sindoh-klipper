@@ -36,8 +36,9 @@ echo "mount $*" >> $F/calls
 for a; do last=$a; done
 case "$*" in
 *"-o bind"*) echo "$last bound" >> $F/proc/mounts; exit 0 ;;
-*part3*) C=$last/home/klipper/printer_data/config
+*part2*) C=$last/home/klipper/printer_data/config
         mkdir -p $last/dp200 $last/etc/dp200 $last/var/log $C $last/home/klipper/printer_data/gcodes $last/tmp $last/proc $last/usr/sbin
+        mkdir -p $last/usr/local/bin; echo "6270 build" > $last/usr/local/bin/upctool; echo "dp200 build" > $last/usr/local/bin/upctool.dp200
         printf '#!/bin/sh\n' > $last/usr/sbin/e2fsck; cp $last/usr/sbin/e2fsck $last/usr/sbin/resize2fs; chmod 755 $last/usr/sbin/*
         echo "test system" > $last/KLIPPER_USB
         printf '#!/bin/sh\necho "dp200-start stub: RUN=$DP200_RUN" >> %s/calls\n' "$F" > $last/dp200/dp200-start.sh
@@ -49,7 +50,7 @@ case "$*" in
         printf '[include 3dwox1_printer.cfg]\n[include 3dwox1_board.cfg]\n' > $C/printer_3dwox1.cfg
         echo "template printer.cfg" > $C/printer.cfg
         echo " $last " >> $F/proc/mounts ;;
-*part4*) mkdir -p $last; cp -a $F/data/. $last/ 2>/dev/null; echo " $last " >> $F/proc/mounts ;;
+*part3*) mkdir -p $last; cp -a $F/data/. $last/ 2>/dev/null; echo " $last " >> $F/proc/mounts ;;
 esac
 exit 0
 EOF
@@ -65,7 +66,7 @@ exit 0
 EOF
 # a device node: a copy of the stand-in file for that partition
 printf '#!/bin/sh\necho "mknod ${1##*/} $3:$4" >> $F/calls\ncp $F/dev/sda$4 $1\n' > $T/bin/mknod
-# fdisk w: the kernel takes the size in the table (entry 4, offset 506)
+# fdisk w: the kernel takes the size in the table (entry 3, offset 490)
 # hexdump (not on every PC), in the two forms the script uses:
 # -v -e '1/4 "%u"' and -v -e '2/1 "%02x"'
 cat > $T/bin/hexdump <<'EOF'
@@ -78,7 +79,7 @@ EOF
 cat > $T/bin/fdisk <<'EOF'
 #!/bin/sh
 echo "fdisk $*" >> $F/calls
-dd if=$1 bs=1 skip=506 count=4 2>/dev/null | PATH=$(dirname $0):$PATH hexdump -v -e '1/4 "%u"' > $F/sys/block/sda/sda4/size
+dd if=$1 bs=1 skip=490 count=4 2>/dev/null | PATH=$(dirname $0):$PATH hexdump -v -e '1/4 "%u"' > $F/sys/block/sda/sda3/size
 EOF
 for s in chown umount sync; do printf '#!/bin/sh\necho "%s $*" >> $F/calls\n' $s > $T/bin/$s; done
 printf '#!/bin/sh\nexit 0\n' > $T/bin/ps
@@ -89,7 +90,7 @@ cat > $T/bin/sleep <<'EOF'
 [ "$1" = 1 ] && [ -e $F/unmount1 ] && sed -i '/sda1 /d' $F/proc/mounts
 if [ "$1" = 2 ] && [ -e $F/watching ]; then
     n=$(( $(cat $F/watching) + 1 )); echo $n > $F/watching
-    [ $n -ge 3 ] && rm -rf $F/sys/block/sda/sda3
+    [ $n -ge 3 ] && rm -rf $F/sys/block/sda/sda2
 fi
 exit 0
 EOF
@@ -98,22 +99,23 @@ chmod 755 $T/bin/*
 run() {     # $1 = case, $2 = model ID, $3 = firmware line, $4 = kernel, $5 = keep (the same printer again)
     F=$T/$1; export F
     if [ -z "$5" ]; then
-        mkdir -p $F/sys/class/net/eth0 $F/sys/block/sda/sda3 $F/proc $F/dev $F/tmp $F/mnt/sda1 $F/app $F/data/printers $F/etc
+        mkdir -p $F/sys/class/net/eth0 $F/sys/block/sda/sda2 $F/proc $F/dev $F/tmp $F/mnt/sda1 $F/app $F/data/printers $F/etc
         echo "00:11:22:aa:bb:cc" > $F/sys/class/net/eth0/address
         : > $F/app/upc.ko; mkdir -p $F/app/nvram; : > $F/app/nvram/karas.db
         printf '#!/bin/sh\necho "tinydebug $*" >> %s/calls\n' "$F" > $F/app/tinydebug; chmod 755 $F/app/tinydebug
     else
         rm -rf $F/tmp/k_usb/started $F/tmp/k_usb/root
-        mkdir -p $F/sys/block/sda/sda3
+        mkdir -p $F/sys/block/sda/sda2
         rm -rf $F/data; cp -a $F/tmp/k_usb/data $F/data; rm -rf $F/tmp/k_usb/data
     fi
+    [ -n "$NODATA" ] && rm -rf $F/data/printers
     echo "$2" > $F/tli
     : > $F/dev/mem
     echo "-15|20|30|50" > $F/offsets
     echo "export VER='$3'" > $F/snapshot_version.sh
     printf '#!/bin/sh\necho %s\n' "$4" > $T/bin/uname; chmod 755 $T/bin/uname
-    : > $F/dev/sda3; [ -e $F/dev/sda4 ] || : > $F/dev/sda4
-    echo 8:3 > $F/sys/block/sda/sda3/dev; mkdir -p $F/sys/block/sda/sda4; echo 8:4 > $F/sys/block/sda/sda4/dev
+    : > $F/dev/sda2; [ -e $F/dev/sda3 ] || : > $F/dev/sda3
+    echo 8:2 > $F/sys/block/sda/sda2/dev; mkdir -p $F/sys/block/sda/sda3; echo 8:3 > $F/sys/block/sda/sda3/dev
     echo "$F/dev/sda1 $F/mnt/sda1 vfat rw 0 0" > $F/proc/mounts
     echo 0 > $F/watching
     sed -e "s#/sys/#$F/sys/#g" -e "s#/proc/mounts#$F/proc/mounts#g" -e "s#^W=/tmp/k_usb#W=$F/tmp/k_usb#" \
@@ -138,11 +140,12 @@ check "DP200: MODEL written" "grep -q '^3DP200Q RODIN_200730_2' $P/MODEL"
 check "DP200: folder bound onto printer_data" "grep -q 'mount -o bind .*printers/001122aabbcc/printer_data .*root/home/klipper/printer_data' $F/calls"
 check "DP200: model file and model ID" "grep -q 'dp200_model_dp200.cfg' $C/dp200_model.cfg && grep -q '^model=3DP200Q' $F/tmp/k_usb/root/etc/dp200/model"
 check "DP200: settings folder has the start files and is bound over etc/dp200" "[ -x $P/etc_dp200/rc.dp200 ] && grep -q 'mount -o bind .*printers/001122aabbcc/etc_dp200 .*root/etc/dp200' $F/calls"
+check "DP200: its own upctool back in usr/local/bin (the 6270 start leaves another build there)" "grep -q 'dp200 build' $F/tmp/k_usb/root/usr/local/bin/upctool"
 check "DP200: on_nand removed" "[ ! -e $F/tmp/k_usb/root/etc/dp200/on_nand ]"
 # X -15: (100 - 15) * 255 / 200 = 108.375 -> 109 -> 109.25 / 255 = 0.4284; E 50: 191.25 -> 192 -> 0.7539
 check "DP200: motor currents from the database" "grep -A2 'motor_current_x' $C/dp200_machine.cfg | grep -q 'value: 0.4284' && grep -A2 'motor_current_e' $C/dp200_machine.cfg | grep -q 'value: 0.7539'"
 check "DP200: stock stopped in order, then our start with RAM run files" "[ \"\$(grep -n -e tinydebug -e 'dp200-start stub' $F/calls | cut -d: -f2- | tr '\n' ';')\" = 'tinydebug wdt disable;dp200-start stub: RUN=$F/tmp/k_usb/run;' ]"
-check "DP200: an image-sized stick is not grown" "grep -q 'grow: partition 4 is not our data partition' $L && ! grep -q -e fdisk -e e2fsck $F/calls"
+check "DP200: an image-sized stick is not grown" "grep -q 'grow: partition 3 is not our data partition' $L && ! grep -q -e fdisk -e e2fsck $F/calls"
 check "DP200: stick pulled: cores held from the RAM copy" "grep -q 'the stick is gone' $L && grep -q '^upctool --force stop' $F/calls"
 # ---- the same printer again, with a newer system and an owner's change
 echo "owner edit" > $F/tmp/k_usb/data/printers/001122aabbcc/printer_data/config/printer.cfg
@@ -155,36 +158,39 @@ check "again: no new folder" "! grep -q 'new printer folder' $F/out && grep -q '
 check "again: the owner's printer.cfg kept" "grep -q 'owner edit' $P/printer_data/config/printer.cfg"
 check "again: the system's files brought along" "grep -q 'v2' $P/printer_data/config/dp200_macros.cfg"
 # ---- a larger stick: the table first, then the file system from our system
-fakestick() {    # $1 = case, $2 = partition 4 sectors in the table, $3 = file system blocks (4 KiB), $4 = stick sectors
-    F=$T/$1; mkdir -p $F/dev $F/sys/block/sda/sda4
+fakestick() {    # $1 = case, $2 = partition 3 sectors in the table, $3 = file system blocks (4 KiB), $4 = stick sectors
+    F=$T/$1; mkdir -p $F/dev $F/sys/block/sda/sda3
     python3 - $F $2 $3 <<'PYEOF'
 import struct, sys
 f, size, blocks = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-mbr = bytearray(512); struct.pack_into('<I', mbr, 506, size); open(f + '/dev/sda', 'wb').write(mbr)
+mbr = bytearray(512); struct.pack_into('<I', mbr, 490, size); open(f + '/dev/sda', 'wb').write(mbr)
 sb = bytearray(2048); struct.pack_into('<I', sb, 1028, blocks); struct.pack_into('<I', sb, 1048, 2)
-sb[1080:1082] = b'\x53\xef'; sb[1144:1153] = b'klip-data'; open(f + '/dev/sda4', 'wb').write(sb)
+sb[1080:1082] = b'\x53\xef'; sb[1144:1153] = b'klip-data'; open(f + '/dev/sda3', 'wb').write(sb)
 PYEOF
-    echo $4 > $F/sys/block/sda/size; echo 2048000 > $F/sys/block/sda/sda4/start; echo $2 > $F/sys/block/sda/sda4/size
+    echo $4 > $F/sys/block/sda/size; echo 2048000 > $F/sys/block/sda/sda3/start; echo $2 > $F/sys/block/sda/sda3/size
     : > $F/unmount1
 }
 # 1000 MB partition and file system on a stick with 3000 MB after its start
 fakestick big 2048000 256000 8192000
 run big 3DP200Q RODIN_200730_2 $K
-check "larger stick: table entry rewritten to the end of the stick" "grep -q 'grow: partition 4 from 1000 MB to 3000 MB' $L && [ \"\$(dd if=$F/dev/sda bs=1 skip=506 count=4 2>/dev/null | PATH=$T/bin:\$PATH hexdump -v -e '1/4 \"%u\"')\" = 6144000 ]"
-check "larger stick: the table before our system is mounted, the file system before partition 4 is" "[ \"\$(grep -n -e '^fdisk' -e 'mount .*part3' -e 'chroot .*e2fsck -fy /tmp/klip_part4' -e 'chroot .*resize2fs /tmp/klip_part4' -e 'mount .*part4' $F/calls | cut -d: -f2 | cut -d' ' -f1 | tr '\n' ' ')\" = 'fdisk mount chroot chroot mount ' ]"
-check "larger stick: grown, /proc mounted for it and released, node removed, then started" "grep -q 'grow: file system from 1000 MB to 3000 MB' $L && grep -q 'grow: done' $L && grep -q 'mount -t proc proc' $F/calls && [ ! -e $F/tmp/k_usb/root/tmp/klip_part4 ] && grep -q 'dp200-start stub' $F/calls"
+check "larger stick: table entry rewritten to the end of the stick" "grep -q 'grow: partition 3 from 1000 MB to 3000 MB' $L && [ \"\$(dd if=$F/dev/sda bs=1 skip=490 count=4 2>/dev/null | PATH=$T/bin:\$PATH hexdump -v -e '1/4 \"%u\"')\" = 6144000 ]"
+check "larger stick: the table before our system is mounted, the file system before partition 3 is" "[ \"\$(grep -n -e '^fdisk' -e 'mount .*part2' -e 'chroot .*e2fsck -fy /tmp/klip_part3' -e 'chroot .*resize2fs /tmp/klip_part3' -e 'mount .*part3' $F/calls | cut -d: -f2 | cut -d' ' -f1 | tr '\n' ' ')\" = 'fdisk mount chroot chroot mount ' ]"
+check "larger stick: grown, /proc mounted for it and released, node removed, then started" "grep -q 'grow: file system from 1000 MB to 3000 MB' $L && grep -q 'grow: done' $L && grep -q 'mount -t proc proc' $F/calls && [ ! -e $F/tmp/k_usb/root/tmp/klip_part3 ] && grep -q 'dp200-start stub' $F/calls"
 # the table was grown at an earlier start, the file system was not
 fakestick half 6144000 256000 8192000
 run half 3DP200Q RODIN_200730_2 $K
 check "table already grown: only the file system" "! grep -q '^fdisk' $F/calls && grep -q 'grow: file system from 1000 MB to 3000 MB' $L && grep -q 'grow: done' $L"
 # the table disagrees with the kernel
-fakestick odd4 2048000 256000 8192000; echo 2000000 > $F/sys/block/sda/sda4/size
+fakestick odd4 2048000 256000 8192000; echo 2000000 > $F/sys/block/sda/sda3/size
 run odd4 3DP200Q RODIN_200730_2 $K
 check "table and kernel disagree: not grown, still started" "grep -q 'partition table does not match the kernel' $L && ! grep -q '^fdisk' $F/calls && grep -q 'dp200-start stub' $F/calls"
 # partition 1 stays mounted
 fakestick busy 2048000 256000 8192000; rm $F/unmount1
 run busy 3DP200Q RODIN_200730_2 $K
 check "stick still mounted: not grown, still started" "grep -q 'the stick is still mounted: not grown' $L && ! grep -q '^fdisk' $F/calls && grep -q 'dp200-start stub' $F/calls"
+# ---- no usable data partition: the printer's folder in the system partition
+NODATA=1 run nodata 3DP200Q RODIN_200730_2 $K
+check "no data partition: the folder is made in the system partition and bound" "grep -q 'folder is made in the system partition' $L && [ -f $F/tmp/k_usb/root/printers/001122aabbcc/printer_data/config/printer.cfg ] && grep -q 'mount -o bind .*root/printers/001122aabbcc/printer_data .*root/home/klipper/printer_data' $F/calls && grep -q 'dp200-start stub' $F/calls"
 # ---- a DP201: its own printer.cfg at the first start
 run dp201 3DP201K RODIN_200730_2 $K
 check "DP201: model and its printer.cfg" "grep -q 'model: 3DP201K -> dp201' $L && grep -q 'printer_dp201.cfg' $C/printer.cfg"

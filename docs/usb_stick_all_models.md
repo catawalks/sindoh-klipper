@@ -13,29 +13,40 @@ out, power off and on: stock again.
 
 ## The stick
 
-An MBR disk image (the DP200's 3.2 kernel reads no GPT) with four
-partitions:
+An MBR disk image (the DP200's 3.2 kernel reads no GPT) with three
+partitions (four, with a system per chip family, until 2026-12-11):
 
 | # | Format, label | Size in the image | Holds |
 |---|---|---|---|
 | 1 | FAT32, `KLIPPER` | 64 MB | One folder per model line, each with the start file packed with that line's key, and the README. This is all stock ever looks at |
-| 2 | ext4, `klip-6270` | about 1.7 GB | The system for the 88PA6270 machines (1X, 2X, 7X, 5X): Debian trixie armhf, as on the 1X stick |
-| 3 | ext3, `klip-6170` | about 0.6 GB | The system for the 88PA6170 machines (DP200 family, 3DWOX 1): Debian trixie armel, the stick installer's payload |
-| 4 | ext3, `klip-data` | 1000 MB; grown to the end of the stick at the first start on a 1X, 2X, 7X or 5X | Everything that belongs to a printer or its owner: one folder per printer, named by its wired MAC address |
+| 2 | ext3, `klip-root` | 600 MB | The system for every model: Debian trixie armel, the DP200 stick installer's payload, with the 1X/2X/7X/5X start folder (`stage/`) added |
+| 3 | ext3, `klip-data` | 1000 MB; grown to the end of the stick at the first start | Everything that belongs to a printer or its owner: one folder per printer, named by its wired MAC address |
 
 Why it is cut this way:
 
-- **Two systems, not one.** The 3.2 kernel has no Thumb support, so
-  the DP200 family needs armel; the 1X family's root, firmware build
-  and Python environment are armhf and proven. armel would run on the
-  newer machines too, and one root for all is the better end state, but
-  it means rebuilding and re-testing the 1X/2X side: later, not for the
-  first stick.
-- **ext3 for partitions 3 and 4.** ext3 is built into the 3.2 kernel;
-  ext4 there is a module that stock loads at boot, one more thing to
-  depend on. The 4.2 kernel mounts ext3 through its ext4 driver.
-  Partition 2 stays ext4 without `metadata_csum`, `64bit` and
-  `orphan_file`, as on the 1X stick.
+- **One system** (since 2026-12-11; two before). The 3.2 kernel has no
+  Thumb support, so the DP200 family needs armel, and armel runs on the
+  newer machines too. Tried that day on the owner's printers: the 1X
+  was stopped and started from the armel payload root with its own
+  `stage/` folder added (Klipper ready on the pinned firmware,
+  temperatures read, Moonraker, Mainsail, a camera picture, the screen
+  app; then back to its installed root), and on the 2X the root's
+  Python, Klipper helper, both Python environments, nginx and ustreamer
+  ran under its kernel (nothing was stopped there). The Klipper host
+  code was the same in both systems already (the payload has fork
+  `5fcaf77e3`, whose host code is the pin's). Not done: a print, or
+  any move, from the armel root on a 1X or 2X. What the two sides
+  share and must not spoil for each other:
+  - `usr/local/bin/upctool`: the 6270 start installs its own build
+    there (`stage/bin/upctool`); the image keeps the DP200 family's as
+    `upctool.dp200` and that family's start puts it back.
+  - `printer_data` and `etc/dp200`: always a printer's own folder bound
+    over them (below), on the data partition or, without a usable one,
+    in `printers/` on the system partition; never one shared folder.
+  - The screen app and its helpers are this checkout's for every model.
+- **ext3 for both.** ext3 is built into the 3.2 kernel; ext4 there is a
+  module that stock loads at boot, one more thing to depend on. The
+  4.2 kernel mounts ext3 through its ext4 driver.
 - **Data apart from the systems** (PROJECTS #13, point 4). A new image
   or an update replaces partitions 2 and 3 and never touches a
   printer's calibration, print files or history. A stick moved to
@@ -48,7 +59,8 @@ Why it is cut this way:
   (2026-12-11, not run on a printer) does the table step with stock's
   tools before anything of the stick is mounted, and the file system
   step with our armel system's `e2fsck` and `resize2fs` through
-  `chroot`, after partition 3 is mounted and before partition 4 is.
+  `chroot`, after the system partition is mounted and before the data
+  partition is.
   Those two tools grew an ext3 test image with the build's options on
   the dev DP200. The image carries 1000 MB there (empty space packs to
   almost nothing in the download).
@@ -73,7 +85,7 @@ differ too much to share one:
 the survey stick's table (`sindoh_model_survey/pack.py`), never from
 this repository.
 
-### Partition 4: a printer's own folder
+### Partition 3: a printer's own folder
 
 ```
 printers/<wired MAC, lower case, no colons>/
@@ -98,10 +110,10 @@ in it is the printer's and is kept.
    Sindoh update, starts a background job and returns at once (stock's
    boot waits for it).
 2. The job finds the stick's device from the mount point it was called
-   with, and partitions 2 to 4 by number, checked by label.
-3. First start on a larger stick (6270 machines): partition 4 is
-   stretched and its file system grown, before anything is mounted.
-4. It mounts the family's system partition and partition 4 under `/tmp`
+   with, and partitions 2 and 3 by number, checked by label.
+3. First start on a larger stick: partition 3 is stretched and its
+   file system grown.
+4. It mounts the system partition and partition 3 under `/tmp`
    (RAM mount points), binds the printer's folder in, and hands over to
    the family's normal start script with the root set to that mount
    point.
@@ -174,20 +186,20 @@ stock's programs. What the portable start adds:
   - **TMC2224 set-up:** none from us. The drivers keep what stock gave
     them at this boot, since stock always starts first on a stick run.
   - A refusal after the stick's system is mounted copies the log to
-    partition 3 (`var/log/k_usb_last.log`), so the owner can send it.
+    the system partition (`var/log/k_usb_last.log`), so the owner can
+    send it.
   Nobody here has a unit.
 
 ## What the systems are made of
 
-- **armhf system (partition 2):** a clean archive of the owner's 1X
-  root (`make_stick_root.sh`, read on the idle printer, passed by
-  `check_stick_root.py`), so it is the Klipper host code the 1X and 2X
-  run today (the two printers' `klippy` trees are file for file the
-  same, checked 2026-12-08). That is checkout `9b174ab` with three
-  modules copied in (`feed_encoder.py`, `feed_until.py`,
-  `sindoh_sound.py`, each the same file as in the fork pin): the pin's
-  host code except for one comment line in `upc_stats.py`). Over it the builder puts this checkout's start scripts, every
-  model's configs and the screen app.
+- **The 6270 start folder (`stage/`):** taken from a clean archive of
+  the owner's 1X root (`make_stick_root.sh`, passed by
+  `check_stick_root.py`); nothing else of that archive is used since
+  2026-12-11. Over it the builder puts this checkout's start scripts
+  and every model's configs. (The 1X and 2X themselves run checkout
+  `9b174ab` with three modules copied in, the pin's host code except
+  for one comment line in `upc_stats.py`; the stick's system has fork
+  `5fcaf77e3`, the same host code.)
 - **Firmware, one pair from the fork pin for every 6270 model**
   (`install/x1/build_fw_6270.sh`): `klipper_x1_io.bin` and
   `klipper_x1_fm.bin`. The 7X and 5X have their extruder and feed
@@ -197,10 +209,10 @@ stock's programs. What the portable start adds:
   of 2026-12-08 carried three pairs (the 1X's and the 2X's own files
   and a 7X build): one firmware at three ages, with identical commands
   and only pin names added between them.
-- **armel system (partition 3):** the stick installer's payload as it
+- **The system (partition 2):** the stick installer's payload as it
   was built (`35db222` of 2026-11-30, the v0.1.2 test payload), with
-  only its stock-side start scripts (`dp200/`) replaced by this
-  checkout's, which know `DP200_RUN`.
+  its stock-side start scripts (`dp200/`) and the screen app replaced
+  by this checkout's, and the 3DWOX 1's config files added.
 
 ## Build and check
 
@@ -234,7 +246,7 @@ partition and may offer to format the others: do not.
 Then, with the owner at the printer (TODO, "Owner at a printer"):
 the 1X (its own installed start set to a stock boot first), the 2X,
 and on each: our screen and Mainsail, the printer's folder on
-partition 4, WiFi carried over from Sindoh's settings, the stick pulled
+partition 3, WiFi carried over from Sindoh's settings, the stick pulled
 while idle, and nothing new on the printer afterward.
 
 ## Not in the first stick
@@ -269,7 +281,7 @@ while idle, and nothing new on the printer afterward.
 | This design | written 2026-12-08 |
 | Pack tool: all five folders | done (`install/x1/usb/pack_usb.py --model all`) |
 | 6270 start script: 2X, four-partition layout, printer folders | written (`install/x1/usb/unmistakable_klipper_usb.sh`, `x1_boot.sh` takes the 2X from a stick) |
-| Image builder: four partitions, two systems | written (`install/x1/usb/build_stick_image.sh`) |
+| Image builder: three partitions, one system | written (`install/x1/usb/build_stick_image.sh`) |
 | 6170 start script | written for the DP200 family and the 3DWOX 1 (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
 | Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |

@@ -4,12 +4,12 @@
 # /dev under a work folder, and stub programs for what needs a kernel
 # (mount, mknod, fdisk, chown, nc, ps). Real: dd, the label and table
 # reads, the arithmetic of the grow step, e2fsck and resize2fs on the copy
-# of partition 4, the printer folder.
+# of partition 3, the printer folder.
 #
 #   bash test_usb_start.sh OUT.img
 #
 # The "stick" is a copy of the image made 1 GB longer, so the first start
-# must stretch partition 4 and grow its file system. Cases: a 1X, a 2X
+# must stretch partition 3 and grow its file system. Cases: a 1X, a 2X
 # (board TOC), a 7X with and without KLIPPER_FULL.txt, an unknown board, a
 # second call in the same power cycle. Needs: od, dd, e2fsprogs
 # (e2fsck, resize2fs, dumpe2fs, debugfs), truncate. About 2 GB of disk.
@@ -42,9 +42,9 @@ echo "mknod $*" >> $F/calls
 EOF
 cat > $T/bin/fdisk <<'EOF'
 #!/bin/sh
-# "w": the kernel reads the table again: partition 4's size from the table
+# "w": the kernel reads the table again: partition 3's size from the table
 cat > /dev/null
-od -An -tu4 -j506 -N4 "$1" | tr -d ' ' > $F/sys/block/sda/sda4/size
+od -An -tu4 -j490 -N4 "$1" | tr -d ' ' > $F/sys/block/sda/sda3/size
 echo "fdisk $*" >> $F/calls
 EOF
 cat > $T/bin/mount <<'EOF'
@@ -59,8 +59,8 @@ case "$*" in
          printf '#!/bin/sh\necho "# machine stub" > $1\n' > $last/stage/x1_machine_cfg.sh
          echo "skeleton" > $last/home/klipper/printer_data/config/moonraker.conf
          echo "$last ext4 " >> $F/proc/mounts ;;
-*part4*) [ "$2" = ext4 ] && exit 1            # the script falls back to ext3
-         debugfs -R "rdump / $last" $(echo "$*" | tr ' ' '\n' | grep part4) > /dev/null 2>&1
+*part3*) [ "$2" = ext4 ] && exit 1            # the script falls back to ext3
+         debugfs -R "rdump / $last" $(echo "$*" | tr ' ' '\n' | grep part3) > /dev/null 2>&1
          echo " $last " >> $F/proc/mounts ;;
 esac
 exit 0
@@ -104,7 +104,7 @@ run() {     # $1 = case name, $2 = board, $3 = 1: KLIPPER_FULL.txt on partition 
     sed -e "s#/sys/#$F/sys/#g" -e "s#/proc/mounts#$F/proc/mounts#g" -e "s#/proc/uptime#/proc/uptime#" \
         -e "s#^W=/tmp/x1_usb#W=$F/tmp/x1_usb#" -e "s#/dev/sd#$F/dev/sd#g" -e 's#\[ -x /usr/bin/nc \]#[ -z "$NO_NC" ]#' -e "s#/usr/bin/nc#nc#" \
         -e "s#/updating_#$F/updating_#g" -e "s#/snapshot_version.sh#$F/snapshot_version.sh#" \
-        -e "s#/tmp/x1_boot.log#$F/tmp/x1_boot.log#g" -e 's#\[ ! -b \$P2 \]#[ ! -e $P2 ]#' -e 's#\[ -b \$W/part4 \]#[ -e $W/part4 ]#' \
+        -e "s#/tmp/x1_boot.log#$F/tmp/x1_boot.log#g" -e 's#\[ ! -b \$P2 \]#[ ! -e $P2 ]#' -e 's#\[ -b \$W/part3 \]#[ -e $W/part3 ]#' \
         -e 's#^job < /dev/null > /dev/null 2>&1 &#job < /dev/null#' -e 's#^D=${P1%1}; N=.*#D=${P1%1}; N=sda#' \
         -e "s#grep -q \"^\${D}1 \" $F/proc/mounts#false#" -e "s#grep -q \"^\$D\" $F/proc/mounts#false#" \
         $HERE/unmistakable_klipper_usb.sh > $F/script.sh
@@ -116,12 +116,12 @@ run() {     # $1 = case name, $2 = board, $3 = 1: KLIPPER_FULL.txt on partition 
 
 # ---- a 1X: grows, makes the printer folder, runs x1_boot.sh, stops when the stick goes
 run 1x 1X_r1 "" _update_rodin_1x
-Z4=$(sfdisk -d "$IMG" | grep 'start=' | sed -n '4s/.*size= *\([0-9]*\).*/\1/p')
-check "1X: grew the table" "grep -q 'grow: partition 4 from $((Z4 / 2048)) MB to $((Z4 / 2048 + 1024)) MB' $L"
-check "1X: table entry 4 holds the new size" "[ \"\$(od -An -tu4 -j506 -N4 $F/dev/sda | tr -d ' ')\" = $((Z4 + 1024 * 2048)) ]"
-check "1X: the other table entries are untouched" "cmp -s <(dd if=\"$IMG\" bs=1 count=506 2>/dev/null) <(dd if=$F/dev/sda bs=1 count=506 2>/dev/null)"
+Z3=$(sfdisk -d "$IMG" | grep 'start=' | sed -n '3s/.*size= *\([0-9]*\).*/\1/p')
+check "1X: grew the table" "grep -q 'grow: partition 3 from $((Z3 / 2048)) MB to $((Z3 / 2048 + 1024)) MB' $L"
+check "1X: table entry 3 holds the new size" "[ \"\$(od -An -tu4 -j490 -N4 $F/dev/sda | tr -d ' ')\" = $((Z3 + 1024 * 2048)) ]"
+check "1X: the other table entries are untouched" "cmp -s <(dd if=\"$IMG\" bs=1 count=490 2>/dev/null) <(dd if=$F/dev/sda bs=1 count=490 2>/dev/null)"
 check "1X: file system grown" "grep -q 'grow: done' $L"
-check "1X: grown file system is clean and fills the partition" "e2fsck -fn $F/tmp/x1_usb/part4 > /dev/null 2>&1 && [ \"\$(dumpe2fs -h $F/tmp/x1_usb/part4 2>/dev/null | awk '/^Block count:/{b=\$3} /^Block size:/{s=\$3} END{print b * s / 512}')\" = $((Z4 + 1024 * 2048)) ]"
+check "1X: grown file system is clean and fills the partition" "e2fsck -fn $F/tmp/x1_usb/part3 > /dev/null 2>&1 && [ \"\$(dumpe2fs -h $F/tmp/x1_usb/part3 2>/dev/null | awk '/^Block count:/{b=\$3} /^Block size:/{s=\$3} END{print b * s / 512}')\" = $((Z3 + 1024 * 2048)) ]"
 check "1X: printer folder named by the MAC, lower case" "[ -d $F/tmp/x1_usb/data/printers/001122aabbcc/printer_data/config ]"
 check "1X: skeleton copied into the folder" "[ -f $F/tmp/x1_usb/data/printers/001122aabbcc/printer_data/config/moonraker.conf ]"
 check "1X: MODEL written" "grep -q '^1X_r1 ROD1X_200916_2' $F/tmp/x1_usb/data/printers/001122aabbcc/MODEL"

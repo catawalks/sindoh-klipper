@@ -70,7 +70,7 @@ Take the stick out, switch the printer off and on. That is all.
 
 One stick, several printers
 ---------------------------
-Each printer gets its own folder on the stick (partition 4, printers/,
+Each printer gets its own folder on the stick (partition 3, printers/,
 named by the printer's wired network address) with its settings,
 calibration, print files and history. The stick can go from one printer to
 another; each finds its own folder again.
@@ -99,11 +99,10 @@ print ("Before the first print" above).
 
 If our screen does not appear
 -----------------------------
-Switch off, put the stick into a PC. The logs are on the Linux partitions
-(Windows cannot read them; a Linux PC or live system can):
-  1X, 2X, 7X, 5X: partition 2, var/log/x1_usb_last.log and
-                  var/log/x1_boot_last.log
-  DP200 family and 3DWOX 1: partition 3, var/log/k_usb_last.log and
+Switch off, put the stick into a PC. The logs are on the stick's second
+partition (Windows cannot read it; a Linux PC or live system can):
+  1X, 2X, 7X, 5X: var/log/x1_usb_last.log and var/log/x1_boot_last.log
+  DP200 family and 3DWOX 1: var/log/k_usb_last.log and
                   var/log/dp200-start.log
 Send them to the person who gave you this stick.
 
@@ -113,8 +112,7 @@ Partition 1 (FAT32): one folder per printer line (_update_rodin,
   _update_rodin_up, _update_rodin_1x, _update_rodin_prime,
   _update_rodin_h), each with unmistakable_klipper_usb.she, the start file
   Sindoh's own software runs when it sees a stick, and this text.
-Partition 2 (ext4): our system for the 1X, 2X, 7X and 5X.
-Partition 3 (ext3): our system for the DP200 family and the 3DWOX 1.
-Partition 4 (ext3): the printers' folders.
+Partition 2 (ext3): our system, the same one for every printer.
+Partition 3 (ext3): the printers' folders.
 
 Do not put a Sindoh firmware update (update.she) on this stick.

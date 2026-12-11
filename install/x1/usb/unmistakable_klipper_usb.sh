@@ -2,9 +2,10 @@
 # 3DWOX 1X, 2X, 7X and 5X: run our system from a USB stick ("portable",
 # PROJECTS #13; the stick: docs/usb_stick_all_models.md).
 # NOTHING is written to the printer: no file on its eMMC or NAND is created
-# or changed. Our system lives on the stick's second partition (ext4); what
-# belongs to a printer (settings, print files, logs) is on the stick's
-# fourth, in a folder named by the printer's wired MAC address (print
+# or changed. Our system lives on the stick's second partition (ext3, the
+# same system for every model); what belongs to a printer (settings, print
+# files, logs) is on the stick's third, in a folder named by the printer's
+# wired MAC address (print
 # files, calibration, and the network settings made on our screen). Take the
 # stick out and switch the printer off and on: it is a stock printer again.
 #
@@ -17,7 +18,7 @@
 # background job and returns.
 #
 # The background job mounts the second partition at /tmp/x1_usb/root and
-# the fourth at /tmp/x1_usb/data (RAM directories as mount points), binds
+# the third at /tmp/x1_usb/data (RAM directories as mount points), binds
 # this printer's folder onto the system's printer_data, reads the printer's
 # own values from Sindoh's database (read only) into a config file ON THE
 # STICK, and hands over to our normal start script, x1_boot.sh, which
@@ -41,8 +42,8 @@ TOC|Prime_r1|Prime_r2) FOLDER=_update_rodin_prime ;;
 H_r1)  FOLDER=_update_rodin_h ;;
 *) say "not a 1X, 2X, 7X or 5X board ($BOARD): nothing done"; exit 0 ;;
 esac
-SYSLABEL=klip-6270      # partition 2, our system (ext4)
-DATALABEL=klip-data     # partition 4, the printers' folders (ext3)
+SYSLABEL=klip-root      # partition 2, our system (ext3; every model's)
+DATALABEL=klip-data     # partition 3, the printers' folders (ext3)
 STICK=${1:-/mnt/sda1/$FOLDER}
 [ -e $W/started ] && { say "already started in this power cycle: nothing done"; exit 0; }
 for f in /updating_usb /updating_network; do
@@ -69,7 +70,7 @@ FULL=
 # The kernel's re-read of a changed partition table makes the printer's
 # device manager drop the stick's partition entries in /dev and not make
 # them again (first test, 2026-11-30), so this script uses its own device
-# nodes, made from the numbers in /sys: $W/part2 and $W/part4.
+# nodes, made from the numbers in /sys: $W/part2 and $W/part3.
 D=${P1%1}; N=${D#/dev/}
 node() {    # $1 = partition number
     rm -f $W/part$1
@@ -83,7 +84,7 @@ ours() {    # $1 = device node, $2 = label (9 characters)
         [ "$(dd if=$1 bs=1 skip=1144 count=9 2>/dev/null)" = "$2" ]
 }
 
-# First start on a stick larger than the image: partition 4 (the last one)
+# First start on a stick larger than the image: partition 3 (the last one)
 # is stretched to the end of the stick and its file system grown, once.
 # Only on our own partition (label klip-data), with the printer's own fdisk
 # (it has the kernel read the table again), e2fsck and resize2fs, before
@@ -91,33 +92,33 @@ ours() {    # $1 = device node, $2 = label (9 characters)
 # left as it is and runs at its size. A stick whose table was grown but
 # whose file system was not is finished on the next start.
 grow() {
-    PD=$W/part4
-    node 4 || { say "grow: no partition 4 in /sys"; return; }
-    ours $PD $DATALABEL || { say "grow: partition 4 is not our data partition: not grown"; return; }
-    s=$(cat /sys/block/$N/${N}4/start 2>/dev/null); z=$(cat /sys/block/$N/${N}4/size 2>/dev/null)
+    PD=$W/part3
+    node 3 || { say "grow: no partition 3 in /sys"; return; }
+    ours $PD $DATALABEL || { say "grow: partition 3 is not our data partition: not grown"; return; }
+    s=$(cat /sys/block/$N/${N}3/start 2>/dev/null); z=$(cat /sys/block/$N/${N}3/size 2>/dev/null)
     t=$(cat /sys/block/$N/size 2>/dev/null)
     [ -n "$s" ] && [ -n "$z" ] && [ -n "$t" ] || { say "grow: sizes not readable"; return; }
     new=$(( (t - s) / 2048 * 2048 ))         # whole MB, to the end of the stick
     if [ $new -gt $((z + 204800)) ]; then    # 100 MB or more to gain: the table first
-        # the size field of partition entry 4 (446 + 3 * 16 + 12) must hold
+        # the size field of partition entry 3 (446 + 2 * 16 + 12) must hold
         # the size the kernel shows
-        [ "$(le32 $D 506)" = "$z" ] ||
+        [ "$(le32 $D 490)" = "$z" ] ||
             { say "grow: the partition table does not match the kernel: not grown"; return; }
         n=0                                  # Sindoh's update script unmounts partition 1 after us
         while grep -q "^${D}1 " /proc/mounts; do n=$((n+1)); [ $n -gt 30 ] && break; sleep 1; done
         grep -q "^$D" /proc/mounts && { say "grow: the stick is still mounted: not grown"; return; }
-        say "grow: partition 4 from $((z / 2048)) MB to $((new / 2048)) MB"
+        say "grow: partition 3 from $((z / 2048)) MB to $((new / 2048)) MB"
         o=$(printf '\%03o\%03o\%03o\%03o' $((new & 255)) $((new >> 8 & 255)) $((new >> 16 & 255)) $((new >> 24 & 255)))
-        printf "$o" | dd of=$D bs=1 seek=506 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
+        printf "$o" | dd of=$D bs=1 seek=490 count=4 conv=notrunc 2>> $LOG || { say "grow: table write failed"; return; }
         sync
         printf 'w\n' | fdisk $D >> $LOG 2>&1 # writes the same table back and has the kernel read it
         n=0
-        while [ "$(cat /sys/block/$N/${N}4/size 2>/dev/null)" != $new ]; do
+        while [ "$(cat /sys/block/$N/${N}3/size 2>/dev/null)" != $new ]; do
             n=$((n+1)); [ $n -gt 10 ] && { say "grow: the kernel did not take the new size: next start"; return; }
             sleep 1
         done
         z=$new
-        sleep 2; node 4 || { say "grow: partition 4 gone after the re-read"; return; }
+        sleep 2; node 3 || { say "grow: partition 3 gone after the re-read"; return; }
     fi
     # the file system: blocks (superblock +4) of 1024 << log size (+24) bytes
     bc=$(le32 $PD 1028); lg=$(le32 $PD 1048)
@@ -130,28 +131,39 @@ grow() {
     resize2fs $PD >> $LOG 2>&1 && say "grow: done" || say "grow: resize2fs failed: runs at the old size"
 }
 
-# This printer's own folder on partition 4, bound onto the system's
-# printer_data: settings, print files and logs of one printer stay
-# together, and a new system image does not touch them. Without a usable
-# partition 4 the system's own printer_data is used (nothing is lost, it
-# is only not kept apart).
+# This printer's own folder, bound onto the system's printer_data:
+# settings, print files and logs of one printer stay together, and a new
+# system image does not touch them. It is on partition 3; without a usable
+# one it is made in the system partition (printers/ there), so that
+# printers of different models never share one printer_data.
 printer_folder() {
-    [ -e /sys/block/$N/${N}4 ] || { say "no partition 4: printer_data stays in the system partition"; return; }
-    [ -b $W/part4 ] || node 4
-    ours $W/part4 $DATALABEL || { say "partition 4 is not our data partition: printer_data stays in the system partition"; return; }
-    mkdir -p $W/data
-    grep -q " $W/data " /proc/mounts || mount -t ext4 -o noatime $W/part4 $W/data >> $LOG 2>&1 ||
-        mount -t ext3 -o noatime $W/part4 $W/data >> $LOG 2>&1 ||
-        { say "could not mount partition 4: printer_data stays in the system partition"; return; }
+    K=$R/home/klipper/printer_data
     MAC=$(cat /sys/class/net/eth0/address 2>/dev/null | tr -d ':' | tr 'A-F' 'a-f')
     case "$MAC" in
     [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;;
-    *) say "no wired MAC address: printer_data stays in the system partition"; return ;;
+    *) say "no wired MAC address: the folder is named nomac"; MAC=nomac ;;
     esac
-    P=$W/data/printers/$MAC
-    K=$R/home/klipper/printer_data
+    PB=
+    if [ -e /sys/block/$N/${N}3 ]; then
+        [ -b $W/part3 ] || node 3
+        if ours $W/part3 $DATALABEL; then
+            mkdir -p $W/data
+            if grep -q " $W/data " /proc/mounts || mount -t ext4 -o noatime $W/part3 $W/data >> $LOG 2>&1 ||
+                mount -t ext3 -o noatime $W/part3 $W/data >> $LOG 2>&1; then
+                PB=$W/data/printers
+            else
+                say "could not mount partition 3"
+            fi
+        else
+            say "partition 3 is not our data partition"
+        fi
+    else
+        say "no partition 3"
+    fi
+    [ -n "$PB" ] || { say "this printer's folder is made in the system partition"; PB=$R/printers; }
+    P=$PB/$MAC
     if [ ! -d $P/printer_data ]; then
-        mkdir -p $P/printer_data
+        mkdir -p $P/printer_data || { say "could not make the printer folder: printer_data stays in the system partition"; return; }
         # the system's skeleton (folders, no settings of anyone)
         cp -a $K/. $P/printer_data/ 2>> $LOG
         chown 1000:1000 $P/printer_data
