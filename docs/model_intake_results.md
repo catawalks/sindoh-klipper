@@ -557,6 +557,14 @@ firmware's values. Batch mode passes with either board.
   stored value (30 by default, so equal to stock at rest and above it
   during those moves); the TMC2224 file held 99 and holds 30 since
   2026-12-08 (owner: follow stock), without the drop to 0.
+  The database names the same thing (read 2026-12-11): the program's
+  defaults write `MOTOR_PWM_ZOFFSET_DOWN` 0 beside `MOTOR_PWM_ZOFFSET`
+  30 (and `..._12PHASE` 30 / `..._12PHASE_DOWN` 0, and
+  `MOTOR_PWM_EOFFSET_UNLOAD` 90), but the DP200 program never reads
+  those four columns back: the 0 and 30 it uses are constants, and
+  nothing in it raises the extruder current for an unload. Both DP200
+  databases we hold have Z 30, so on no unit we know does the stored Z
+  differ from stock's resting 30.
 - The current outputs can be read back from the registers: on the dev
   DP200 (our firmware, idle) blocks 27, 29, 30, 31 at
   `0xf9304000 + 0x100 * n` hold high/low counts 85/115, 120/80, 130/70,

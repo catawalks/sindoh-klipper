@@ -188,8 +188,8 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   TMC2224 file holds Z at 30 (was 99) with Z speeds at stock's 2 mm/s
   cap for that board, not run on a 3DWOX 1; the drop to 0 is in none
   of our configs, and the DP200 and A4982 configs hold the stored Z
-  value where stock holds 30 (the same unless a unit's stored Z
-  differs);
+  value where stock holds 30 (the same on every database we hold;
+  docs/model_intake_results.md, "Read later");
   (c) growing partition 4 on a DP200 or 3DWOX 1: written 2026-12-11
   (table step with stock's `fdisk`, file system step with our armel
   system's tools through `chroot`), PC-tested, not run on a printer;
