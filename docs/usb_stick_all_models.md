@@ -237,7 +237,7 @@ from there).
 
 The image of 2026-12-11 is `klipper_usb_all_20261211.img.xz` in the
 build folder (56 MB; the unpacked image is 1.7 GB, md5
-`bafb34dd8238ddc30226d358f2ef53c5`, in the `.md5` file beside it; the
+`bee83d939cab0145cc3af6926b326425`, in the `.md5` file beside it; the
 last two-system image, of 2026-12-08, is kept in
 `image_two_systems_20261208\` there). Any
 stick of 4 GB or more; everything on it is overwritten. On Windows, a
@@ -287,7 +287,7 @@ while idle, and nothing new on the printer afterward.
 | 6170 start script | written for the DP200 family and the 3DWOX 1 (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
 | Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |
-| Image built | 2026-12-11, port `8175833` (fifth build: one system, three partitions): 1.7 GB (56 MB packed), from the v0.1.2 test payload and the `stage/` folder of the 1X archive of 2026-12-08; `klipper_usb_all_20261211.img.xz` with its md5 in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`) |
+| Image built | 2026-12-11, port `506d409` (sixth build: one system, three partitions): 1.7 GB (56 MB packed), from the v0.1.2 test payload and the `stage/` folder of the 1X archive of 2026-12-08; `klipper_usb_all_20261211.img.xz` with its md5 in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`) |
 | Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
 | The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (21 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (46 checks: partition growth, the folder in the system partition when the data partition cannot be used, DP200, the same printer again with a newer system, DP201, a 3DWOX 1 on each driver board and with readings that disagree, and every refusal) |
 | First run on the 1X and 2X | waits for a stick |
