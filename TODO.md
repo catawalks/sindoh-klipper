@@ -216,22 +216,28 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   hold no 88PA6270 documentation). Left on the 7X: its filtering block
   (two parts) is not loaded, and what the 16 words its FM core reads
   from `machine_Constraints` in command 54 are.
-- 62. **1X Z against stock** (trip 3.1 mm above zero, 6.9 mm down; we
-  measured about 1.5 and 7.24). Found 2026-12-11, arithmetic only: the
-  owner's 1X database has `HomeZOffset_NZ2` 763 and `gapAdjust_NZ2`
-  1792 pulses, together 0.998 mm at 2560 per mm, and 3.1 - 0.998 =
-  2.102 mm, where our paper test gave `position_endstop` 2.100. So
-  stock's trip height and ours agree once those two offsets are taken
-  off, and a 1X's Z switch height could come from its database
-  (`x1_machine_cfg.sh`) instead of a paper test. Not read: how the
-  program applies the two offsets (signs, and `MachineZOffset` with
-  its +640 on load, which is not in this sum), and it is one printer.
-  The 2X does not confirm it: its backup database has `HomeZOffset`
-  3915 / `_NZ2` 3787 and no gap adjust, which gives 1.57 / 1.62 mm
-  against our 1.420. That was the backup file of 2018: the printer's
-  own database of 2026-11-28 has 3213 / 3249, which gives 1.845 /
-  1.831 mm, further off (the 2X program's trip height is not read). A change is the
-  owner's call.
+- 62. **1X Z against stock: the switch height can come from the
+  database.** Stock sets Z to 7936 pulses (3.1 mm) at the trip. Read
+  2026-12-11 in the 1X program: the loader copies `HomeZOffset_NZ2`
+  and `gapAdjust_NZ2` into the head-1 slots, and
+  `ENGINE_moveReadyPosition` moves Z to their sum (with active
+  leveling on, to the gap adjust plus the leveling routine's value for
+  that spot). On the owner's 1X that is 763 + 1792 = 2555 pulses, so
+  the ready height is 7936 - 2555 = 5381 pulses = 2.102 mm below the
+  trip; our paper test gave `position_endstop` 2.100. So
+  `x1_machine_cfg.sh` could write a 1X's Z switch height from its
+  database (3.1 mm minus the two offsets at 2560 per mm). Not in the
+  sum: `MachineZOffset` (0 here, +640 on a load). **The 2X does not
+  fit:** same program numbers (7936, then 17664 down), its database of
+  2026-11-28 has `HomeZOffset` 3213 / `_NZ2` 3249 and no gap adjust
+  (the 3915 / 3787 quoted here before were the backup file of 2018),
+  which gives 1.845 / 1.831 mm, and our paper test there put the trip
+  1.420 above zero: 0.43 mm apart. Either that printer's stored
+  calibration is off (it came used, with screws missing) or its ready
+  move differs (active leveling is off in its database; its routine is
+  not read). So: one printer agrees to 0.002 mm, one does not. Using
+  the database on a 1X is the owner's call, after a paper check on a
+  second 1X or an explanation of the 2X.
 - 67. **2X outputs found by the probe and not defined:** latch
   solenoids `pwm18` and `pwm8`. Read 2026-12-11: stock switches both
   together, on for a cartridge lock release and off for a lock, sleep
