@@ -990,6 +990,68 @@ scripts are now in `tools/intake/` (`blk.py`, `ioblk.py`,
 doubles, call by address), a routine view filter, a method for the
 screen app's page list.
 
+## The set-up blocks in the probe (2026-12-11, PC only)
+
+The two blocks the driver set-up copies from globals were zeros in the
+probe's preload until now. `paramblk.py --global=... --word=...`
+builds them from the unit's database, and the probe loads them with
+`--pre` (local files `1x_files/probe/setup_1x.txt`,
+`2x_files/probe/setup_2x.txt`). `--watch=OFFSET:LEN` says which words
+a core program reads.
+
+| | 1X | 2X | 7X |
+|---|---|---|---|
+| `machine_Constraints` in the shared memory | 0xa908, 144 B | 0xa908, 152 B | 0x15de8, 256 B |
+| Word +0: the model word | read by the FM core at start-up and in command 2 | at start-up | not read |
+| The board revision | none | **+4**, from `engine_checkBoardRevision`: 0 = "V01 NAND", else "V02 EMMC"; the FM core reads it in several commands and prints `FM-BRev` | none found |
+| `CONF_ENGINE_SPMODE.ifBedNotUsed` | +0x5c, read by the IO core on every timer pass: not 0 makes it ignore the bed commands ("Ignored BD01, by SC") and stop the bed PWM | +0x60, the same | not read |
+| Read by a core besides those | nothing | +0x90 once | +0x50 to +0x8c (16 words the motion program sets at run time, not from the database) in FM command 54 |
+| Filtering block (`MCONF_ENGINE_FILTERING`, rows 0 to 3, 24 B each: Timebase, Threshold, RPlus, RMinus, FPlus, FMinus) | `sindoh_Constraints`+0x98c at 0xabbc | +0xe50 at 0xac9c | (two parts, not run) |
+
+- **The filtering block** is read by the IO core at start-up; with it
+  loaded IO command 20 prints "Period: 816 Th.: 50 Raise: 1 Fall: 1"
+  for each extruder input (768 / 0 / 0 / 0 with zeros): it sets the
+  input filters of the extruder inputs. Nothing else in the surveys
+  changes.
+- **The model word** is not from the database: `engine_getMachineModel`
+  turns the model ID into it (the same table in the 1X and 2X
+  programs, the 1X's has the 1X line more): `3DP200...` 0x01000100,
+  `3DP200C` 0x01000200, `ST3000` 0x01000400, `3DP201...`/`3DP202`/
+  `RDPL` 0x02000100, `RDPH` 0x20000100, `3D2X...`/`3DP303`/`RDPR`
+  0x10000100, `LEON3D2XQ` 0x10000800, `B101500`/`RIZE2XCKH`
+  0x10002000 (2X program only), `3D1X...`/`3DP302`/`RD1X` 0x40000100;
+  anything else 0x10000100. Bits 24 to 30 are the family (the mask
+  0x73000000 the loader keeps), the low bits the brand. The database's
+  `ifDBInit` holds the family bits with the engine version, not this
+  word. On the 1X's FM core only the `RDPH` bit changes anything (one
+  PWM set-up word in command 2); the 1X and 2X bits change nothing in
+  either core.
+- **The 2X board flag in the probe:** revision 0 gives the extruder
+  sensors GPIO 134/135 and revision 1 GPIO 120/121 in the status map,
+  as the second blind run read from the motion program.
+- **The results of 2026-11-29 hold:** enable table, moves, fans,
+  heaters, status map and currents are byte for byte the same with the
+  blocks loaded, on both models (12 runs).
+
+**Reader faults found on the way (fixed):**
+- `fieldtst.py` and `blk.py` stopped at the first data word inside a
+  routine (a literal pool), so everything after it was missing: on the
+  1X's `machine_Constraints` 105 lines instead of 72 (all the loader's
+  stores among them), on the 7X's 149 instead of the blind run's 135.
+- `dbcalls.py` did not follow a row counter multiplied by a constant
+  (`mul`): 25 per-row stores of the 1X's loader printed as "?" (the fan
+  table, the plumb table, the filtering table).
+- `paramblk.py` read one-row tables (`INST_MACHINECOUNT`, row 1) at
+  row 4 and found nothing.
+
+**The fan command is read by the probe itself** (`--fans` without
+`--fan-cmd`): from `mech_fan_control_config`, on all five programs:
+1X and 2X 5 / +0x1c / +0x20, DP200 and 3DWOX 1 11 / +0x20 / +0x24, 7X
+105 / +0x1c / +0x20 (each agrees with `ioblk.py`). `runfn.py` runs
+routines of an 88PA6170 program (library calls return 0), but none of
+the three we hold has a ramp table routine: their tables are in the
+file.
+
 ## Other answers the procedure's steps used to carry
 
 - **Device trees:** the 2X's `mv6270-Prime-r2.dtb` is the 1X's

@@ -38,8 +38,10 @@ options:
                       of --moves are the 6270's. Use --survey and commands by number.
   --io                the IO core program (default: FM)
   --fan-cmd=C,N,P     for --fans: the fan command's number and the block offsets of the fan
-                      number and the percent (default 5,0x1c,0x20; read them from the motion
-                      program's fan function with ioblk.py or fn.py)
+                      number and the percent. Default: read from the motion program's fan
+                      routine (a function with "fan" and "config" in its name that clears a
+                      block, stores a constant in word 0 and sends it); the line "fan command:"
+                      says what was read. Check it against ioblk.py if a table looks wrong
   --block=0xac80      DTCM offset of the command block. Default: read from the motion program
                       (the routine that sends the block: upc_start_new, or extruder_send_config
                       with --io)
@@ -53,7 +55,9 @@ options:
                       (default: layout A, as one known 6270 program builds it)
   --pre=FILE          tables to put into the preload before the start-up, inside the checksum:
                       the ramp tables the motion program computes itself (same line format
-                      as --mem; tools/intake/runfn.py writes the file)
+                      as --mem; tools/intake/runfn.py writes the file), and the blocks the driver
+                      set-up copies from globals (machine_Constraints, the filtering block:
+                      paramblk.py --global ... --word ...). Several files: FILE,FILE
   --mem=FILE          parameter blocks to put into the shared memory after the start-up, as the
                       motion program does before the first filament command (lines: OFFSET
                       HEXBYTES; tools/intake/paramblk.py writes the file)
@@ -71,6 +75,9 @@ options:
                       N:MAX stops after MAX counts (the filament has left the encoder)
   --memreads          with --seq: the shared-memory words (offsets) a command reads most: where
                       it looks for a counter another core keeps
+  --watch=OFF:LEN,... report every read of these shared-memory ranges, in the start-up and in
+                      each command: offset and number of reads (does this program use a block
+                      the motion program puts there: machine_Constraints, the filtering block)
   --peek=A,...        print the words at these addresses after the start-up and each command
   --seq               list what a command does in order: console lines, moves (one line per
                       run of equal starts), lines switched, PWM writes
@@ -118,7 +125,7 @@ tog = {}                                 # register -> (mask, reads per half per
 for kv in filter(None, opts.get('--toggle', '').split(',')):
     k, m, n = kv.split('=')
     tog[int(k, 0)] = (int(m, 0), int(n, 0))
-FANCMD = [int(x, 0) for x in opts.get('--fan-cmd', '5,0x1c,0x20').split(',')]
+FANCMD = [int(x, 0) for x in opts['--fan-cmd'].split(',')] if '--fan-cmd' in opts else None   # None: read below
 sense = {}
 after = {}                               # register -> (read number, value from that read on)
 for kv in filter(None, opts.get('--after', '').split(',')):
@@ -219,16 +226,72 @@ def block_place(func):
     return (found[0][0], CORE['size']) if found else None
 
 
+def fan_fields():
+    """The fan command as the motion program's fan routine builds it: the constant it stores in
+    word 0 of its IO block (a stack buffer it clears with memset) and the two block offsets it
+    stores locals to (the fan number, then the percent). Returns (function, [cmd, N, P]) or None."""
+    from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM
+    md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
+    send = syms.get('extruder_send_config', (0, 0))[0] & ~1
+    setz = [v[0] & ~1 for n, v in syms.items() if n == 'memset']
+    plt = elf.get_section_by_name('.plt')
+    for name in sorted(n for n in syms if 'fan' in n.lower() and syms[n][1] and 'config' in n.lower()):
+        a0, size = syms[name][0] & ~1, syms[name][1]
+        code = rdm(a0, size)
+        base = pend = None
+        con, cmd, loc, sent, calls = {}, None, [], False, 0
+        for o in range(0, len(code) - 3, 4):
+            i = next(md.disasm(code[o:o + 4], a0 + o), None)
+            if i is None:
+                continue
+            m, ops = i.mnemonic, [x.strip() for x in i.op_str.split(',')]
+            if m == 'sub' and len(ops) == 3 and ops[1] == 'fp' and ops[2].startswith('#'):
+                pend = int(ops[2][1:], 0)
+            elif m == 'bl':
+                t = int(ops[0].lstrip('#'), 0)
+                calls += 1
+                if t == send:
+                    sent = True
+                elif base is None and pend and (t in setz or (plt is not None and plt['sh_addr'] <= t < plt['sh_addr'] + plt['sh_size'])):
+                    base = pend                              # the first cleared stack buffer: the block
+                con.clear()
+            elif m in ('mov', 'movw') and len(ops) == 2 and ops[1].startswith('#'):
+                con[ops[0]] = int(ops[1][1:], 0)
+            elif m == 'ldr' and len(ops) == 3 and ops[1] == '[fp':
+                con[ops[0]] = 'local'
+            elif m == 'str' and len(ops) == 3 and ops[1] == '[fp' and base:
+                d = base + int(ops[2].rstrip(']').lstrip('#'), 0)
+                if 0 <= d < 104:
+                    v = con.get(ops[0])
+                    if d == 0 and isinstance(v, int):
+                        cmd = v
+                    elif v == 'local':
+                        loc.append(d)
+            elif m in ('add', 'sub') and len(ops) == 3 and con.get(ops[1]) == 'local' and ops[2].startswith('#'):
+                con[ops[0]] = 'local'                        # the routine's number less one, sent on
+            elif ops and ops[0] in con and m not in ('cmp', 'str', 'push'):
+                con.pop(ops[0], None)
+        if sent and cmd is not None and len(loc) >= 2:
+            return name, [cmd] + sorted(loc)[:2]
+    return None
+
+
 _found = block_place('extruder_send_config' if IO else 'upc_start_new')
 BLOCK = int(opts['--block'], 0) if '--block' in opts else (_found[0] if _found else CORE['block'])
 if _found and '--block' not in opts:
     CORE['size'] = _found[1]
+if FANCMD is None:
+    _fan = fan_fields() if '--fans' in opts else None
+    FANCMD = _fan[1] if _fan else [5, 0x1c, 0x20]
+    if '--fans' in opts:
+        print('fan command: %d, fan number at +%#x, percent at +%#x (%s)'
+              % (FANCMD[0], FANCMD[1], FANCMD[2], 'read from %s' % _fan[0] if _fan else 'the default: no fan routine found'))
 fm = sym(CORE['prog'])
 tb = bytearray(0x40000)                  # the whole shared memory (the 7X's preload is 0x16820 bytes)
 for off, name, size, soff in LAYOUT:
     tb[off:off + size] = rdm(syms[name][0] + soff, size)
 if '--pre' in opts:                      # tables the motion program computes at start-up (not in the file)
-    for line in open(opts['--pre'], encoding='utf-8'):
+    for line in (l for fn in opts['--pre'].split(',') for l in open(fn, encoding='utf-8')):   # FILE[,FILE...]
         f = line.split('#')[0].split()
         if len(f) == 2:
             b = bytes.fromhex(f[1])
@@ -316,6 +379,12 @@ def on_unmapped(u, access, addr, size, value, ud):
 
 
 uc.hook_add(UC_HOOK_MEM_UNMAPPED, on_unmapped)
+watched = collections.Counter()
+for _r in filter(None, opts.get('--watch', '').split(',')):
+    from unicorn import UC_HOOK_MEM_READ as _HW
+    _o, _l = (int(x, 0) for x in _r.split(':'))
+    uc.hook_add(_HW, lambda u, ac, addr, size, value, ud: watched.update([addr & ~3]),
+                begin=0x04000000 + _o, end=0x04000000 + _o + _l - 1)
 try:
     uc.emu_start(0, 0xffffffff, count=6000000)
 except UcError as e:
@@ -324,7 +393,7 @@ idle = uc.reg_read(UC_ARM_REG_PC)
 print('start-up (%s): idle at %#x, console %r'
       % ('IO' if IO else 'FM', idle, bytes(uart).decode('ascii', 'replace')[-60:]))
 if '--mem' in opts:
-    for line in open(opts['--mem'], encoding='utf-8'):
+    for line in (l for fn in opts['--mem'].split(',') for l in open(fn, encoding='utf-8')):
         f = line.split('#')[0].split()
         if len(f) == 2:
             uc.mem_write(0x04000000 + int(f[0], 0), bytes.fromhex(f[1]))
@@ -361,6 +430,10 @@ if '--memreads' in opts:                 # which shared-memory words a command k
 
 
 def peek():
+    if '--watch' in opts:
+        print('   watched reads: ' + (', '.join('%#x x%d' % (a - 0x04000000, n) for a, n in sorted(watched.items()))
+                                      or 'none'))
+        watched.clear()
     if memreads:
         top = [(a, n) for a, n in memreads.most_common(14) if n > 2]
         print('   shared memory reads: ' + ', '.join('%#x x%d' % (a - 0x04000000, n) for a, n in top))
@@ -618,11 +691,14 @@ if '--survey' in opts:
     nt = int(opts.get('--tick', '4' if IO else '0'), 0)
     for cmd in range(last + 1):
         restore(snap)
+        watched.clear()
         out, polled, stopped, text = run(cmd, {}, ticks=nt)
         line = brief(out)
-        if line != '-' or text.strip() or stopped:
+        if line != '-' or text.strip() or stopped or watched:
             print('cmd %2d: %s%s%s' % (cmd, line, (' | console %r' % text.strip()[:70]) if text.strip() else '',
                                       ' |' + stopped if stopped else ''))
+        if watched:
+            print('   watched reads: ' + ', '.join('%#x x%d' % (a - 0x04000000, n) for a, n in sorted(watched.items())))
 elif '--currents' in opts:
     snap = snapshot()
 

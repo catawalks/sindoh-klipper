@@ -945,13 +945,17 @@ on the printer we compare with.
   - the filament sequences run in the probe (step 14), with the
     inputs stepped by hand: a model of the filament path that
     steps them by itself is not built;
-  - `machine_Constraints` and the filtering block are still zero
-    in the probe's preload (`paramblk.py` lists both).
+  - `machine_Constraints` and the filtering block: build them with
+    `paramblk.py --global=machine_Constraints@OFF:SIZE,sindoh_Constraints+SRC@OFF:SIZE
+    --word=OFF=MODELWORD` (places from the layout; the model word from
+    `engine_getMachineModel`) and load the file with `--pre`. Run
+    `--survey --watch=OFF:SIZE` on both cores to see which words a
+    core reads, then one run per value of each such word (a board
+    revision, a "not used" switch). Results page, "The set-up blocks".
   - on 88PA6170 programs the readers and the probe work
-    (`--soc=6170`; the block places are read from the program). The
-    fan command's number and fields still come from `fn.py` on the
-    fan function (`--fan-cmd=`); `runfn.py` is not tried there (the
-    one program seen has its ramp tables in the file).
+    (`--soc=6170`; the block places and the fan command are read from
+    the program). `runfn.py` runs there too; the three programs seen
+    have their ramp tables in the file.
 - Some tools carry a known model's values as defaults or in comments
   (`gen_thermistors.py`'s table sizes; `tools/README.md` has bring-up
   notes per model). A blind session reports what it saw.

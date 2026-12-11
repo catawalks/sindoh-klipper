@@ -68,6 +68,11 @@ for fn in sys.argv[2:]:
         elif m == 'add' and len(ops) == 3 and ops[1] in ex and ops[2] in ex and bool(ex[ops[1]][0]) != bool(ex[ops[2]][0]):
             x, y = ex[ops[1]], ex[ops[2]]
             ex[ops[0]] = (x[0] or y[0], x[1] + y[1], x[2] + y[2])
+        elif m == 'mul' and len(ops) == 3 and any(x in ex and not ex[x][0] for x in ops[1:]) \
+                and any(isinstance(cur.get(x), int) for x in ops[1:]):
+            row = [x for x in ops[1:] if x in ex and not ex[x][0]][0]     # row counter times a constant
+            k = [cur[x] for x in ops[1:] if isinstance(cur.get(x), int)][0]
+            ex[ops[0]] = (None, ex[row][1] * k, ex[row][2] * k)
         elif m == 'mov' and len(ops) == 2 and ops[1] in ex:
             ex[ops[0]] = ex[ops[1]]
         elif m == 'bl':

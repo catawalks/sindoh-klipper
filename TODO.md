@@ -211,10 +211,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   tester. Intake tool feedback left: an effort note for
   step 14, the parser code list for step 15, `--heads` in the probe,
   `--help` in `x1_ucode_probe.py`, `--strings` in `kodis.py`.
-- 59. **Command probe:** the bit-to-pad rule of the UPC input register;
-  `machine_Constraints` and the filtering block in the 6270 preload; the
-  fan command's fields read automatically on the 88PA6170; `runfn.py`
-  on an 88PA6170 program; the 7X's programs.
+- 59. **Command probe:** the bit-to-pad rule of the UPC input register
+  stays fitted (five lines; the device tree does not name it and we
+  hold no 88PA6270 documentation). Left on the 7X: its filtering block
+  (two parts) is not loaded, and what the 16 words its FM core reads
+  from `machine_Constraints` in command 54 are.
 - 62. **1X Z against stock** (trip 3.1 mm above zero, 6.9 mm down; we
   measured about 1.5 and 7.24). Found 2026-12-11, arithmetic only: the
   owner's 1X database has `HomeZOffset_NZ2` 763 and `gapAdjust_NZ2`
@@ -227,8 +228,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   its +640 on load, which is not in this sum), and it is one printer.
   The 2X does not confirm it: its backup database has `HomeZOffset`
   3915 / `_NZ2` 3787 and no gap adjust, which gives 1.57 / 1.62 mm
-  against our 1.420 (the 2X program's trip height is not read, and the
-  backup may be older than the printer's calibration). A change is the
+  against our 1.420. That was the backup file of 2018: the printer's
+  own database of 2026-11-28 has 3213 / 3249, which gives 1.845 /
+  1.831 mm, further off (the 2X program's trip height is not read). A change is the
   owner's call.
 - 67. **2X outputs found by the probe and not defined:** latch
   solenoids `pwm18` and `pwm8`. Read 2026-12-11: stock switches both
@@ -238,12 +240,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   which energize hardware: with the owner. Which drivers get the 2X
   program's three TMC writes is not read.
 - 69. **Readers:** `--moves`/`--heaters` use one program's fields;
-  `blk.py` and conditional stores;
-  `xrefpc.py`: a GOT-slot search (its missed references were a wrong
-  instruction match, fixed 2026-12-11); `calls.py` on jump tables and calls by
-  address (`sites.py` now says which named routine an unnamed caller
-  follows); the screen app's page list; the factory test and the move
-  planner are not read.
+  `calls.py` on jump tables and calls by address (`sites.py` says
+  which named routine an unnamed caller follows); the screen app's
+  page list; the factory test and the move planner are not read.
 - 45. **3DWOX 1: Fredrik's changes to `dp200_printer.cfg`**, gone
   through 2026-12-11 (his repository `klipper-sindoh`, commit
   `80445b1`, the only one that changes the shared file):

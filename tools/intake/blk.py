@@ -28,11 +28,18 @@ for fn in sys.argv[2:]:
         continue
     a, sz = fs[fn]; code = rd(a, sz)
     print('==== %s' % fn)
-    reg = {}; slot = {}; base = None; nargs = 0
-    for i in md.disasm(code, a):
+    reg = {}; slot = {}; base = None; nargs = 0; stores = {}
+    for i in (j for o in range(0, len(code) - 3, 4) for j in md.disasm(code[o:o + 4], a + o)):   # word by word: a literal pool must not end the pass
         ops = i.operands; m = i.mnemonic
         def rn(o): return i.reg_name(o.reg)
+        cond = ''
+        if i.cc not in (ARM_CC_AL, ARM_CC_INVALID) and m not in ('b', 'bl') and not m.startswith('b'):
+            cond = m[-2:]; m = m[:-2]                                  # strne, movge: executed on a condition
         try:
+            if cond and m in ('mov', 'movw', 'mvn', 'movt', 'add', 'sub', 'ldr', 'ldrb', 'ldrh', 'orr', 'and', 'bic'):
+                old = reg.get(rn(ops[0]), rn(ops[0]))
+                reg[rn(ops[0])] = 'if-%s(%s else %s)' % (cond, i.op_str.split(', ', 1)[1], ('0x%x' % old) if isinstance(old, int) else old)
+                continue
             if m in ('mov', 'movw') and ops[1].type == ARM_OP_IMM: reg[rn(ops[0])] = ops[1].imm & 0xffffffff
             elif m == 'mvn' and ops[1].type == ARM_OP_IMM: reg[rn(ops[0])] = (~ops[1].imm) & 0xffffffff
             elif m == 'movt': reg[rn(ops[0])] = ((reg.get(rn(ops[0]), 0) if isinstance(reg.get(rn(ops[0])), int) else 0) & 0xffff) | (ops[1].imm << 16)
@@ -57,7 +64,10 @@ for fn in sys.argv[2:]:
                         v = 'arg%s' % rn(ops[0])[1]
                     slot[d] = v
                 elif reg.get(b) == 'BLOCK' or (isinstance(reg.get(b), str) and reg.get(b).startswith('BLOCK')):
-                    print('  %x: %-4s block[0x%x] = %s' % (i.address, m, d, ('0x%x' % v) if isinstance(v, int) else v))
+                    vs = ('0x%x' % v) if isinstance(v, int) else v
+                    print('  %x: %-4s block[0x%x] = %s%s%s' % (i.address, m, d, vs, ' (only if %s)' % cond if cond else '',
+                                                              '   <- word 0: the command number' if d == 0 and base == b else ''))
+                    stores.setdefault(d, []).append(vs) if base == b else None
             elif m == 'bl':
                 t = ops[0].imm; n = byaddr.get(t, 'sub_%x' % t)
                 if n.startswith('upc_start'):
@@ -77,3 +87,8 @@ for fn in sys.argv[2:]:
                 pass
         except Exception as e:
             pass
+    many = sorted(d for d, v in stores.items() if len(set(v)) > 1)
+    if many:                                                          # one store per branch: the value depends on a test
+        print('  stored more than once with different values (a branch picks one; read the compares with calls.py -b): '
+              + ', '.join('block[0x%x] = %s' % (d, ' | '.join(dict.fromkeys(stores[d]))) for d in many))
+

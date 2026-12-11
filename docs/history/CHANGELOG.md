@@ -7,6 +7,18 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-11
 
+- **Command probe: the set-up blocks, the fan command, a read watch**
+  (TODO 59): `machine_Constraints` and the filtering block are built
+  from the database and loaded; the 2X's board revision word and the
+  "bed not used" switch found; the model ID to model word table read;
+  earlier 1X and 2X results unchanged with the blocks loaded. `--fans`
+  reads the fan command from the motion program on all five programs.
+  Results page, "The set-up blocks in the probe".
+- **Readers** (TODO 69): `fieldtst.py` and `blk.py` stopped at the
+  first literal pool in a routine; `dbcalls.py` follows a row counter
+  times a constant; `paramblk.py` reads one-row tables; `blk.py` marks
+  conditional stores and word 0; `xrefpc.py` also finds references
+  through the GOT and by absolute address.
 - **The stick has one system for every model** (`8175833`): the armel
   payload root with the 6270 start folder added started the owner's 1X
   (Klipper ready, sensors, Mainsail, camera, screen app; then back to

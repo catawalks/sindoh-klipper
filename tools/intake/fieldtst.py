@@ -24,7 +24,7 @@ for a, sz, name in fs:
     code = rd(a, sz)
     if not want and not any(struct.pack('<I', g) in code for g in goff): continue
     reg = {}; last = None
-    for i in md.disasm(code, a):
+    for i in (j for o in range(0, len(code) - 3, 4) for j in md.disasm(code[o:o + 4], a + o)):   # word by word: a literal pool must not end the pass
         ops = i.operands; m = i.mnemonic
         try:
             if m.startswith('ldr') and ops[1].type == ARM_OP_MEM:

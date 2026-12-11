@@ -8,8 +8,12 @@
 #      (dbcalls.py on the loader), one value or one per row of a table;
 #   4. the values, from DATABASE: a unit's SQLite file (read only) or the text
 #      sqldefaults.py writes.
-#   --global=SYMBOL@OFFSET:SIZE,...  also build a block the driver set-up copies from a
-#      global (machine_Constraints: offset and size from the layout), from the same stores
+#   --global=SYMBOL[+SRC]@OFFSET:SIZE,...  also build a block the driver set-up copies from a
+#      global (machine_Constraints: offset and size from the layout; SRC is the offset inside
+#      the global the copy starts at), from the same stores
+#   --word=OFFSET=VALUE,...  32-bit words to add to the --out file (a word the program sets
+#      itself and not from the database: the model bits at the start of machine_Constraints)
+#   A table with one row is read at that row whatever its NO is (the counters table).
 # It prints each block with its fields and, with --out, writes a file the command probe
 # loads with --mem=FILE (lines: OFFSET HEXBYTES). No vendor code runs.
 import sys, struct, os, re, subprocess, sqlite3
@@ -153,6 +157,9 @@ if head.startswith(b'SQLite format 3'):
         if col.upper() not in cols:
             return None
         r = db.execute('select "%s" from "%s" where NO=?' % (cols[col.upper()], t), (no,)).fetchone()
+        if not r:
+            allr = db.execute('select "%s" from "%s"' % (cols[col.upper()], t)).fetchall()
+            r = allr[0] if len(allr) == 1 else None
         return r[0] if r else None
 
     def rows(table):
@@ -174,8 +181,10 @@ NO = int(opts.get('--no', '4'))           # the row the plain lookups read (the 
 
 for spec in filter(None, opts.get('--global', '').split(',')):
     g, rest = spec.split('@')
-    writers['set-up copy of ' + g] = (int(rest.split(':')[0], 0), int(rest.split(':')[1], 0))
-    sources['set-up copy of ' + g] = {(g, 0, 'driver set-up')}
+    g, src = (g.split('+') + ['0'])[:2]
+    name = 'set-up copy of %s+%#x' % (g, int(src, 0))
+    writers[name] = (int(rest.split(':')[0], 0), int(rest.split(':')[1], 0))
+    sources[name] = {(g, int(src, 0), 'driver set-up')}
 lines = []
 for name in sorted(writers, key=lambda n: writers[n][0]):
     off, size = writers[name]
@@ -211,6 +220,8 @@ for name in sorted(writers, key=lambda n: writers[n][0]):
         print('     %d values placed; the rest of the block is zero unless another routine fills it' % known)
         if len(gl) == 1 and known:
             lines.append('%#x %s  # %s from %s+%#x' % (off, blk.hex(), name, g, k))
+for kv in filter(None, opts.get('--word', '').split(',')):
+    lines.append('%#x %s  # --word' % (int(kv.split('=')[0], 0), struct.pack('<I', int(kv.split('=')[1], 0) & 0xffffffff).hex()))
 if '--out' in opts:
     open(opts['--out'], 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
     print('written: %s (%d blocks)' % (opts['--out'], len(lines)))

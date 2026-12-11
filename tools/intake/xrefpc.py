@@ -1,4 +1,9 @@
-# xrefpc.py ENGINE.elf sym|0xADDR[:len] ... : functions with pc-relative (ldr lit; add pc) references into the range
+# xrefpc.py ENGINE.elf sym|0xADDR[:len] ... : functions that reference the range, three ways:
+#   pc   a literal added to pc (ldr lit; add rd, pc, rm): strings and data of the same file
+#   got  a literal used as an index into the GOT (ldr lit; ldr rd, [rn, rm]) whose slot holds
+#        an address in the range: globals of the position-independent programs (88PA6270)
+#   abs  a literal that is an address in the range: the absolute programs (88PA6170)
+# Each place is printed with its kind when it is not pc.
 import sys, struct, bisect, collections
 import os, sys                                   # modules: see tools/intake/README.md
 sys.path[:0] = [p for p in os.environ.get('SINDOH_PYLIBS', r'D:\DP200\backup\tools_ext\pylibs').split(os.pathsep) if p]
@@ -26,14 +31,35 @@ for i, w in enumerate(W):
                 if 0 <= k < len(W):
                     refs.append((t0 + i * 4, (W[k] + t0 + i * 4 + 8) & 0xffffffff))
                 break
+gsec = f.get_section_by_name('.got'); g0 = gsec['sh_addr']; gd = gsec.data()
+gotrefs, absrefs = [], []
+for j, v in enumerate(W):
+    if (v & 0x0f7f0000) != 0x051f0000 or (v >> 28) != 0xe:        # ldr rt, [pc, #imm]
+        continue
+    imm = v & 0xfff
+    if not (v & 0x00800000): imm = -imm
+    k = (j * 4 + 8 + imm) // 4
+    if not 0 <= k < len(W):
+        continue
+    lit, rt = W[k], (v >> 12) & 0xf
+    absrefs.append((t0 + j * 4, lit))
+    if lit < len(gd) - 3 and not lit & 3:
+        for i in range(j + 1, min(j + 5, len(W))):
+            w = W[i]
+            if (w & 0x0ff00ff0) == 0x07900000 and (w & 0xf) == rt and (w >> 28) == 0xe:   # ldr rd, [rn, rm]
+                gotrefs.append((t0 + j * 4, struct.unpack_from('<I', gd, lit)[0]))
+                break
+            if ((w >> 12) & 0xf) == rt and (w & 0x0c000000) != 0x08000000:
+                break                                               # the literal's register is overwritten
 for a in sys.argv[2:]:
     if a.startswith('0x'):
         p = a.split(':'); lo = int(p[0], 16); n = int(p[1], 0) if len(p) > 1 else 4
     else:
         lo, n = syms[a]; n = max(n, 1)
     c = collections.defaultdict(list)
-    for at, tg in refs:
-        if lo <= tg < lo + n:
-            k = bisect.bisect_right(funcs, (at, 1 << 30, '')) - 1
-            c[funcs[k][2]].append('%x' % at)
-    print('== %s: %s' % (a, ', '.join('%s(%s)' % (k, ' '.join(v[:6])) for k, v in sorted(c.items()))))
+    for kind, lst in (('', refs), (' got', gotrefs), (' abs', absrefs)):
+        for at, tg in lst:
+            if lo <= tg < lo + n:
+                k = bisect.bisect_right(funcs, (at, 1 << 30, '')) - 1
+                c[funcs[k][2]].append('%x%s' % (at, kind))
+    print('== %s: %s' % (a, ', '.join('%s(%s%s)' % (k, ' '.join(v[:6]), ' +%d more' % (len(v) - 6) if len(v) > 6 else '') for k, v in sorted(c.items()))))
