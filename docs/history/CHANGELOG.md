@@ -7,6 +7,10 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-11
 
+- **Corner speed 14 on the 1X and 2X** (owner's decision):
+  `square_corner_velocity: 14` in `x1_printer.cfg` and `x2_printer.cfg`,
+  stock's 90 degree corner speed, up from Klipper's default 5. Not
+  printed with yet (TODO 73).
 - **Command probe: the set-up blocks, the fan command, a read watch**
   (TODO 59): `machine_Constraints` and the filtering block are built
   from the database and loaded; the 2X's board revision word and the

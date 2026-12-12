@@ -82,11 +82,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - **Print settings:** Sindoh's "Normal" values (retract 6 mm, 40 mm/s,
   travel 130, `max_accel` 2500) are not printed with yet; then tune
   toward 60 mm/s. `PRIME_LINE` was never drawn (`prime_y` 1.0).
-- 73. **Corner speed:** stock takes a 90 degree corner at 14.1 mm/s
-  (jerk XY 20); ours at Klipper's default 5
-  (`square_corner_velocity` unset in the 1X and 2X configs). Raising
-  it toward 14 prints faster, as stock does, with more ringing risk.
-  Owner's decision, then a test print.
+- 73. **Corner speed 14, test print:** `square_corner_velocity` is 14
+  in the 1X and 2X configs (stock's 90 degree corner speed; owner
+  2026-12-11). Not printed with yet: look for ringing after corners
+  on the first print, and go back toward 5 if it shows.
 - 74. **Active leveling:** stock on the 1X touches the three notches
   before each print and tilts Z along that plane during every X/Y
   move (results page, "Stock's move planner"). Ours levels by the
