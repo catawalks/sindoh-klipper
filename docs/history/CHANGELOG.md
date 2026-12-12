@@ -7,6 +7,27 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-11
 
+- **1X tilt correction** (stock's "active leveling"; owner's request):
+  `[bed_tilt]` in `x1_printer.cfg`; `PRINT_START` touches the three
+  notches before each print and `_LEVEL_TILT` sets the plane, zero at
+  the bed center, refused over 0.5 mm. Fork `7d2202c22` adds
+  `SET_BED_TILT` (pin moved). Deployed on the 1X; checked there without
+  motion (values set, limit, clear). First run with motion: TODO 74.
+- **A restart on the 1X with `X1_PC` set cut the PC off** (found and
+  undone the same hour): the start pins the PC's route to the wired
+  port, which is on another network now. Started again without it.
+  The old Klipper also has to be stopped first (`x1_stage4.sh stop`,
+  then `start`): `start` alone left two running.
+- **Long pause, weak layer: what is known** (owner's question; web
+  research, mostly abstracts and forum reports). For PLA a cold layer
+  by itself is not shown to weaken the bond (the new line reheats it;
+  one study found no effect of layer time). The reports point at the
+  bed cooling (part shrinks, lets go or sits lower), and at an empty
+  or cold nozzle on the first moves. Supported fixes: bed kept hot,
+  purge before resuming, the first layer hotter and slower. A hot pass
+  without extruding: one untested slicer script exists, no
+  measurements; heat from a pass is gone within about a second.
+  Proposal in TODO 75.
 - **Factory test mode has its own public page** (owner's request):
   `docs/factory_test_mode.md` in the sindoh repository: entry, serial
   protocol, every mode and command, lines, persistent writes,

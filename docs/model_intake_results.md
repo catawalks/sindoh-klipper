@@ -1151,10 +1151,8 @@ the program's defaults are the same).
   20 mm/s, the corner speed is scaled down by 20 / change.
 - So a 90 degree corner is taken at 14.1 mm/s, and a corner under
   about 6 degrees at 197 mm/s is not slowed at all.
-- **Ours:** `square_corner_velocity` is not set, so Klipper's 5 mm/s
-  applies: we take corners at about a third of stock's speed. Raising
-  it toward 14 would print as stock does; it is a print quality
-  choice (TODO 73).
+- **Ours:** `square_corner_velocity: 14` since 2026-12-11 (owner's
+  decision; Klipper's default is 5). Not printed with yet (TODO 73).
 - Look-ahead: a block goes out when 14 are waiting.
 - `AccelE` / `DecelE` (both 0 in the database) do nothing: the setter
   stores nothing and the getters return 1.0.
@@ -1174,8 +1172,12 @@ planner but in `printing_thread`, per block:
   between the block's start and end, so the bed follows the tilt
   while X and Y move. Layer changes go out unchanged. There is no
   mesh. Off in spiral mode.
-- **Ours:** `BED_LEVEL` measures the same three notches and reports
-  wheel turns; a print gets no tilt correction (TODO 74).
+- **Ours** (since 2026-12-11): `PRINT_START` measures the same three
+  notches before every print and Klipper's `bed_tilt` follows the
+  plane, set by `_LEVEL_TILT` with the fork's `SET_BED_TILT`. Unlike
+  stock, the correction is zero at the bed center and the 0.6 mm is
+  not used: the notches give the tilt only, never Z zero. Not run with
+  motion yet (TODO 74).
 - `CONF_ENGINE_ACTIVELEVELING` (ten factors, all zero) has no reader
   that we found.
 

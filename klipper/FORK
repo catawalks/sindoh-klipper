@@ -2,4 +2,4 @@
 # Change COMMIT in the same commit as the port change that needs it.
 REPO=https://github.com/catawalks/klipper
 BRANCH=sindoh-dp200
-COMMIT=e3034b25dfab9e90631afae4c341e2084c91c906
+COMMIT=7d2202c222653886623d13353f7a14e1bae37bb8

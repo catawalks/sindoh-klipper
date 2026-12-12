@@ -86,12 +86,27 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   in the 1X and 2X configs (stock's 90 degree corner speed; owner
   2026-12-11). Not printed with yet: look for ringing after corners
   on the first print, and go back toward 5 if it shows.
-- 74. **Active leveling:** stock on the 1X touches the three notches
-  before each print and tilts Z along that plane during every X/Y
-  move (results page, "Stock's move planner"). Ours levels by the
-  wheels only. A tilt correction from `BED_LEVEL`'s three heights
-  (differences only, never Z 0) could be added; it means touches at
-  150 C before a print. Owner's decision.
+- 74. **Tilt correction, first run** (with the owner: it moves and
+  heats). `PRINT_START` now touches the three notches before every
+  print (bed at temperature, nozzle 150 C, wiped, no scrub) and
+  `bed_tilt` follows the plane, zero at the bed center. Checked without
+  motion only. To see: the touches from a print start (a dirty nozzle
+  that does not make contact ends the start with a probe error), the
+  "Bed tilt followed" line, then a first layer at the corners. Switches
+  in `_LEVEL`: `tilt` 0 = off, `at_start` 0 = use the last `BED_LEVEL`.
+- 74b. **The stick image needs the fork at `7d2202c22`** before it is
+  rebuilt with this config: its Klipper comes from the v0.1.2 payload,
+  which has no `SET_BED_TILT`, and a 1X print start would stop at that
+  command. The image of 2026-12-11 (`c345e0d`) has the old config and
+  is consistent.
+- 75. **A long pause and the layer after it** (owner's question
+  2026-12-11; research in CHANGELOG). Ours already keeps the bed on,
+  switches the nozzle off after 10 min, and reheats and re-primes on
+  RESUME; the bed goes off after 4 h. Proposed, owner's decision:
+  keep the bed on for the whole pause (or far longer than 4 h); the
+  first minutes after a long pause 10 C hotter and at half speed. The
+  hot pass over the old layer without extruding has no evidence for it
+  and would need a pull test of two parts to justify.
 - 70. **Y is 0.19 mm off stock's** (trip at 5.31, rest at -0.19; ours
   5.5 and 0). Proposed: `position_endstop: 5.31` plus the unit's
   `HomeYOffset`. Owner's decision, then a homing check.

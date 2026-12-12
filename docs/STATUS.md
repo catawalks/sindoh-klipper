@@ -34,8 +34,10 @@ off (ping, Moonraker, the SSH port).
 | Runs | Firmware of fork `5fcaf77e3` (fm `88257ce7`, io `7532ca0d`; one commit before the pin, the same code for this board), macros with the encoder watch | Test payload `0be1aace` (2026-11-25); `ea217a89` waits on the stick | `klipper/config/x1/`; host code equal to the fork pin's but for one comment line (`9b174ab` with three modules copied in), firmware = the pin since 2026-12-08 (not yet moved or heated with it) | `klipper/config/x2/`; the same host code and firmware as the 1X (the pin, since 2026-12-08; not yet moved or heated with it) |
 | Prints | Yes (full prints with pause, load, resume) | Yes | Yes (Benchy 2026-11-23; cold-start print 11-27) | Yes, both heads (first two-color print 2026-12-03) |
 
-**Fork pin:** `klipper/FORK` = `e3034b25d` (upstream Klipper v0.14.0
-merged, plus our board support). **The USB stick carries userspace
+**Fork pin:** `klipper/FORK` = `7d2202c22` (upstream Klipper v0.14.0
+merged, plus our board support; the step from `e3034b25d` is host
+code only, `SET_BED_TILT`, so the firmware files stay the `e3034b25d`
+build). **The USB stick carries userspace
 only**, never a kernel; kernel work reaches the work printer at the
 end-goal install ([end_goal_install_plan.md](end_goal_install_plan.md)).
 
