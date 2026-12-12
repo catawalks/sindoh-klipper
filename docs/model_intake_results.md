@@ -1177,7 +1177,8 @@ planner but in `printing_thread`, per block:
   plane, set by `_LEVEL_TILT` with the fork's `SET_BED_TILT`. Unlike
   stock, the correction is zero at the bed center and the 0.6 mm is
   not used: the notches give the tilt only, never Z zero. Not run with
-  motion yet (TODO 74).
+  motion yet (TODO 74). The 2X config has the same option, measured
+  with head 1, off by default as in its stock database (2026-12-12).
 - `CONF_ENGINE_ACTIVELEVELING` (ten factors, all zero) has no reader
   that we found.
 

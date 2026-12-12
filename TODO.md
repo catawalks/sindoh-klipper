@@ -94,16 +94,26 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   that does not make contact ends the start with a probe error), the
   "Bed tilt followed" line, then a first layer at the corners. Switches
   in `_LEVEL`: `tilt` 0 = off, `at_start` 0 = use the last `BED_LEVEL`.
+  **2X: the same option since 2026-12-12, off by default** (stock's
+  value for the 2X): `variable_tilt: 1` under `[gcode_macro _LEVEL]`
+  in its printer.cfg switches it on. Head 1 measures, also when only
+  head 2 prints (nozzle 1 is heated to 150 C for it, then switched
+  off). Checked without motion only; first run with the owner. Owner's
+  call: leave it off by default on the 2X or switch it on as on the 1X.
 - 74b. **The stick image needs the fork at `7d2202c22`** before it is
   rebuilt with this config: its Klipper comes from the v0.1.2 payload,
-  which has no `SET_BED_TILT`, and a 1X print start would stop at that
-  command. The image of 2026-12-11 (`c345e0d`) has the old config and
-  is consistent.
+  which has no `SET_BED_TILT`. With the old Klipper the 1X and 2X
+  configs still start and print, but every start shows
+  `Unknown command:"SET_BED_TILT"` and no tilt is followed (corrected
+  2026-12-12: the command is skipped, the start does not stop). The
+  image of 2026-12-11 (`c345e0d`) has the old config and is consistent.
 - 75. **A long pause and the layer after it** (owner's question
   2026-12-11; research in CHANGELOG). Ours already keeps the bed on,
   switches the nozzle off after 10 min, and reheats and re-primes on
-  RESUME; the bed goes off after 4 h. Proposed, owner's decision:
-  keep the bed on for the whole pause (or far longer than 4 h); the
+  RESUME. **The bed now stays on for 8 h of pause** (owner
+  2026-12-12; was 4 h; all four model configs, running on the 1X and
+  2X, the dev DP200 and the 7X get it with their next config). Still
+  open, owner's decision: the
   first minutes after a long pause 10 C hotter and at half speed. The
   hot pass over the old layer without extruding has no evidence for it
   and would need a pull test of two parts to justify.

@@ -5,6 +5,26 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-12
+
+- **2X tilt correction option** (owner: the same option as the 1X):
+  `[bed_tilt]`, `_LEVEL_MEASURE` and `_LEVEL_TILT` in `x2_printer.cfg`;
+  with `tilt` 1 in `_LEVEL`, `PRINT_START` makes head 1 the active
+  head, heats nozzle 1 to 150 C, wipes it and touches the three
+  notches before the nozzles go to print temperature. Off by default
+  (stock's database value for the 2X). The fork's `bed_tilt.py`
+  (`7d2202c22`) and the config are on the 2X; Klipper was stopped and
+  started there with the stage script. Checked without motion: lint,
+  the plane from sample heights, the 0.5 mm limit, clear, the start
+  sequence rendered for one head, head 2 only and both. Not run with
+  motion (TODO 74).
+- **Pause: the bed stays on 8 h** instead of 4 (owner), in the DP200,
+  1X, 2X and 7X configs. Running on the 1X and 2X.
+- 1X: a print start with `tilt` 0 now clears a tilt left from before.
+- Correction to 12-11: a config with `SET_BED_TILT` on a Klipper
+  without it does not stop a print start; the line is skipped with an
+  "Unknown command" message (TODO 74b).
+
 ## 2026-12-11
 
 - **1X tilt correction** (stock's "active leveling"; owner's request):
