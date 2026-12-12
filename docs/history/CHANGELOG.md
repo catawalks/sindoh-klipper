@@ -7,6 +7,11 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-11
 
+- **Factory test mode has its own public page** (owner's request):
+  `docs/factory_test_mode.md` in the sindoh repository: entry, serial
+  protocol, every mode and command, lines, persistent writes,
+  cautions. Only FTDI adapters trigger it (the stock kernel's one
+  USB serial driver).
 - **Corner speed 14 on the 1X and 2X** (owner's decision):
   `square_corner_velocity: 14` in `x1_printer.cfg` and `x2_printer.cfg`,
   stock's 90 degree corner speed, up from Klipper's default 5. Not

@@ -1191,7 +1191,12 @@ is E, and the 2X's tool change handler.
 Read from the 1X and 2X motion programs (source file name
 `engineJigFT.c`). The entry through a USB serial adapter, the mode
 list and FM commands 63 and 64 were checked a second time against the
-program.
+program. The full write-up, with every serial command and address, is
+public in the research repository:
+[factory_test_mode.md](https://github.com/catawalks/sindoh/blob/master/docs/factory_test_mode.md).
+The stock kernel has only the `ftdi_sio` USB serial driver, so the
+adapter that triggers the mode is an FTDI one (checked on both
+printers 2026-12-11).
 
 **Three things worth knowing.**
 - **A USB serial adapter in the printer at start puts stock into
