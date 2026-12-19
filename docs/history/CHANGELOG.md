@@ -5,6 +5,13 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-19
+
+- **2X tilt correction on by default** (owner), as on the 1X:
+  `variable_tilt: 1` in `x2_printer.cfg`. Every 2X print start now
+  measures the three notches with head 1. On the 2X; not run with
+  motion (TODO 74).
+
 ## 2026-12-12
 
 - **2X tilt correction option** (owner: the same option as the 1X):

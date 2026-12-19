@@ -94,12 +94,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   that does not make contact ends the start with a probe error), the
   "Bed tilt followed" line, then a first layer at the corners. Switches
   in `_LEVEL`: `tilt` 0 = off, `at_start` 0 = use the last `BED_LEVEL`.
-  **2X: the same option since 2026-12-12, off by default** (stock's
-  value for the 2X): `variable_tilt: 1` under `[gcode_macro _LEVEL]`
-  in its printer.cfg switches it on. Head 1 measures, also when only
-  head 2 prints (nozzle 1 is heated to 150 C for it, then switched
-  off). Checked without motion only; first run with the owner. Owner's
-  call: leave it off by default on the 2X or switch it on as on the 1X.
+  **2X: the same, on by default since 2026-12-19** (owner; stock's
+  database has it off there): `variable_tilt: 0` under
+  `[gcode_macro _LEVEL]` in its printer.cfg switches it off. Head 1
+  measures, also when only head 2 prints (nozzle 1 is heated to 150 C
+  for it, then switched off). Checked without motion only; first run
+  with the owner.
 - 74b. **The stick image needs the fork at `7d2202c22`** before it is
   rebuilt with this config: its Klipper comes from the v0.1.2 payload,
   which has no `SET_BED_TILT`. With the old Klipper the 1X and 2X

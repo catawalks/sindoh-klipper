@@ -1178,7 +1178,8 @@ planner but in `printing_thread`, per block:
   stock, the correction is zero at the bed center and the 0.6 mm is
   not used: the notches give the tilt only, never Z zero. Not run with
   motion yet (TODO 74). The 2X config has the same option, measured
-  with head 1, off by default as in its stock database (2026-12-12).
+  with head 1, on by default since 2026-12-19 (owner; its stock database
+  has it off).
 - `CONF_ENGINE_ACTIVELEVELING` (ten factors, all zero) has no reader
   that we found.
 
