@@ -5,6 +5,23 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-29
+
+- **Open filament on a DP201, traced in RODIN_200730_2** (owner's
+  question for a DP201 owner): the motion program has no model check
+  (`openCartridgeSupport` alone); the touch screen shows OPEN MATERIAL
+  on a DP201 only with `3DP201Q` / `AQ` / `CMQ` / `3DP202Q`, the
+  service switch `openCartridge` = 1 and the cloud off. Sindoh's
+  `tliQSet` lists DP200 IDs only. Written up in `sindoh`
+  `docs/dp200_family_models.md`; stick files in `DP201_Open_Filament/`
+  (`67dbf98`), PC-tested, not run on a DP201 (TODO 76).
+- **Model survey v1.3** (`sindoh-model-survey` `70d9d01`, released): a
+  3DWOX 1 owner got no file. Cause: the stick check used
+  `/sys/class/block`, absent on the 3.2 kernel of the DP200 family and
+  the 3DWOX 1 (`CONFIG_SYSFS_DEPRECATED`), so every run there stopped
+  at once. Fixed, plus a `survey_started.txt` note on the stick.
+  PC-tested per layout; full run on the 2X by hand (TODO 77).
+
 ## 2026-12-19
 
 - **2X tilt correction on by default** (owner), as on the 1X:

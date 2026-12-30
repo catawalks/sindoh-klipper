@@ -117,6 +117,21 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   first minutes after a long pause 10 C hotter and at half speed. The
   hot pass over the old layer without extruding has no evidence for it
   and would need a pull test of two parts to justify.
+- 76. **DP201 open filament: waiting for a DP201 owner's run.**
+  `sindoh` repo, `DP201_Open_Filament/` (2026-12-29): a stick file
+  that sets a listed Q ID, the service switch `openCartridge` and the
+  cloud setting off, and one that undoes it. Read against
+  RODIN_200730_2 and tested on the PC only. To hear back: does OPEN
+  MATERIAL appear in the settings, does a load and a print work, is
+  the cartridge lever in the way. Owner: on the converted Model 1
+  (`3DP200Q`), was open filament there right after the ID change, or
+  did the service menu have to switch it on? (The screen code says the
+  switch is needed; `docs/dp200_family_models.md` in `sindoh`.)
+- 77. **Model survey v1.3: waiting for a report from a 3.2 kernel
+  printer** (DP200 family or 3DWOX 1). v1.0 to v1.2 saved nothing
+  there (the stick check looked in `/sys/class/block`, which that
+  kernel does not have). Fixed and released 2026-12-29; run on the 2X
+  by hand only. Ask the 3DWOX 1 owner to try again with v1.3.
 - 70. **Y is 0.19 mm off stock's** (trip at 5.31, rest at -0.19; ours
   5.5 and 0). Proposed: `position_endstop: 5.31` plus the unit's
   `HomeYOffset`. Owner's decision, then a homing check.
