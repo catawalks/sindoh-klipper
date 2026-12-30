@@ -26,7 +26,7 @@ The numbers are stable; other documents refer to them.
 | 4 | Object-on-bed camera check | Planned, not started |
 | 5 | Faster stepping | Done 2026-11-03 |
 | 6 | Other Sindoh models | 1X and 2X print under Klipper on the owner's units; 7X/5X and 3DWOX 1 taken in from firmware (no unit); 30X blocked |
-| 7 | Spaghetti / failure detection | Idea: document an external host |
+| 7 | Spaghetti / failure detection | Documented (docs/failure_detection.md), not tried |
 | 8 | Cartridge chip read/write | Low priority; read-only so far |
 | 9 | JTAG | Parked |
 | 10 | Before a release | v0.1.0 beta pre-release out 11-20; v0.1.2 test payloads on the work printer; open: the checklist's hardware tests (docs/release_checklist.md) |
@@ -177,8 +177,11 @@ owner's print tests (TODO, "Owner at a printer").
 
 ## 7. Spaghetti / failure detection
 
-Not on the printer (CPU and RAM). To do: document how a separate host
-running Obico or similar watches this printer through its Moonraker.
+Not on the printer (CPU and RAM), but on another computer that reads
+Moonraker and the camera: [docs/failure_detection.md](docs/failure_detection.md)
+(written 2026-12-30; recommends PrintGuard, fully local). Nothing of it
+has been tried. Next: the owner's choice of a computer, then one print
+with "Alert only".
 
 ## 8. Cartridge chip read/write (low priority)
 

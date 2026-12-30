@@ -67,6 +67,7 @@ Rules that keep it tidy:
 | Testing on the dev printer: rules, switching Klipper builds, the standard tests, probe calibration | [dev_printer_testing.md](dev_printer_testing.md) |
 | Motion and stepping | [faster_stepping_plan.md](faster_stepping_plan.md), [input_shaping.md](input_shaping.md) |
 | Touch screen app | [touchscreen.md](touchscreen.md) |
+| Watching prints from another computer (failure detection) | [failure_detection.md](failure_detection.md) |
 | Other topics | [cartridge_chip.md](cartridge_chip.md), [sindoh: other_models.md](https://github.com/catawalks/sindoh/blob/main/docs/other_models.md), [sindoh: 3dwox1.md](https://github.com/catawalks/sindoh/blob/main/docs/3dwox1.md), [sindoh: 1x.md](https://github.com/catawalks/sindoh/blob/main/docs/1x.md), [sindoh: prime_sd.md](https://github.com/catawalks/sindoh/blob/main/docs/prime_sd.md), [sindoh-kernel: sd_boot_plan.md](https://github.com/catawalks/sindoh-kernel/blob/main/docs/sd_boot_plan.md), [sindoh-kernel: jtag_prep.md](https://github.com/catawalks/sindoh-kernel/blob/main/docs/jtag_prep.md), [sindoh-kernel: marvell_github.md](https://github.com/catawalks/sindoh-kernel/blob/main/docs/marvell_github.md) |
 | The 3DWOX 1 (and Mimaki 3DFF-222) | [3dwox1_install_plan.md](3dwox1_install_plan.md) (installer plan); facts in [sindoh: 3dwox1.md](https://github.com/catawalks/sindoh/blob/main/docs/3dwox1.md) |
 | The 2X port | [2x_port_plan.md](2x_port_plan.md) (plan and record; it prints, see STATUS); facts in [sindoh: 2x.md](https://github.com/catawalks/sindoh/blob/main/docs/2x.md) |
