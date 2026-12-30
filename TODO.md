@@ -100,13 +100,6 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   measures, also when only head 2 prints (nozzle 1 is heated to 150 C
   for it, then switched off). Checked without motion only; first run
   with the owner.
-- 74b. **The stick image needs the fork at `7d2202c22`** before it is
-  rebuilt with this config: its Klipper comes from the v0.1.2 payload,
-  which has no `SET_BED_TILT`. With the old Klipper the 1X and 2X
-  configs still start and print, but every start shows
-  `Unknown command:"SET_BED_TILT"` and no tilt is followed (corrected
-  2026-12-12: the command is skipped, the start does not stop). The
-  image of 2026-12-11 (`c345e0d`) has the old config and is consistent.
 - 75. **A long pause and the layer after it** (owner's question
   2026-12-11; research in CHANGELOG). Ours already keeps the bed on,
   switches the nozzle off after 10 min, and reheats and re-primes on
@@ -241,7 +234,7 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 - **One run-from-USB stick for all models** (PROJECTS #13, started
   2026-12-08; [docs/usb_stick_all_models.md](docs/usb_stick_all_models.md)).
-  The image is built and passes its offline checks. Agent, open:
+  The image of 2026-12-30 is built and passes its offline checks. Agent, open:
   The two start scripts pass their PC tests against stand-ins for the
   printer (`install/x1/usb/test_usb_start.sh` with the image, growth
   of partition 4 included; `install/usb/test_portable_start.sh`).
@@ -414,7 +407,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 ### Release and payload
 
 - 49. **Next stick release, v0.1.2.** Test payloads are in the release folder
-  on the PC (`kernel/out/release/v0.1.2`; on the owner's stick: `f190c61f`).
+  on the PC (`kernel/out/release/v0.1.2`; newest
+  `26c50d2c`, build `e899f22`, not run anywhere yet; on the owner's stick:
+  `f190c61f`).
   Before a release: the work-printer checks above, item 10, final release notes
   (the draft's build, md5 and open issues are placeholders). Checklist:
   [docs/release_checklist.md](docs/release_checklist.md).

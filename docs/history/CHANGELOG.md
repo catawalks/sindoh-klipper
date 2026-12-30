@@ -54,6 +54,14 @@ files in this folder; `git log` has the rest.
 - **Firmware reads written up** (`74762d4`): Z ready height, DP200 Z
   homing, heat limits, FM commands 63 and 64, M codes. The motor current
   rule of TODO 49 was done in `19f2541` already.
+- **New test payload `26c50d2c`** (port `e899f22`): Wi-Fi watch, upload
+  check, screen fixes; firmware, Klipper and Debian root as in `f190c61f`.
+  **All-models image rebuilt** with it (`klipper_usb_all_20261230`), so the
+  1X and 2X configs' `SET_BED_TILT` has its command (TODO 74b done). The
+  checker, 21 start checks and 46 portable checks pass; neither has run on a
+  printer.
+- **Slow flash writes found** (TODO 40): about 0.5 MB/s of G-code on the
+  dev DP200 with the CPU idle.
 - **Intake tools:** `--heads`, `--moves` from the program's own move
   routines, `--strings`, `--help`; two faults of the probe fixed.
 - **Failure detection guide** ([docs/failure_detection.md](../failure_detection.md)):
