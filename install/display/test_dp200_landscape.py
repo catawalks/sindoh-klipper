@@ -1,31 +1,25 @@
 """Offline test for the landscape layout of dp200_screen.py (3DWOX 7X / 5X):
 the frame's size and halves, the framebuffer write, and a tap on the
-status panel and on a scaled button. Nothing is sent to the printer; needs
-a running Moonraker for the read-only status query.
-    DP200_SCREEN_LANDSCAPE=1 /usr/bin/python3 test_dp200_landscape.py"""
+status panel and on a scaled button. Nothing is sent to a printer
+(testkit.py). Without --board it takes the 7X's board.
+    python3 test_dp200_landscape.py [--board NAME]"""
 import os, sys, tempfile
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-os.environ['DP200_SCREEN_LANDSCAPE'] = '1'
-import dp200_screen as S
+if '--board' not in sys.argv:
+    os.environ.setdefault('DP200_SCREEN_BOARD', 'H_r1')
+import testkit as K
+from testkit import S, check
 
-S.post = lambda path, body=None: None
-S.UI.emergency_stop = lambda self: None
-fails = 0
-
-def check(what, ok):
-    global fails
-    print('%s  %s' % ('ok  ' if ok else 'FAIL', what))
-    fails += not ok
+if not S.LANDSCAPE:
+    K.check('portrait: the frame is the page', K.new_ui().frame().size == (S.PW, S.PH))
+    K.skip('landscape layout and touch', 'a portrait panel')
+    K.finish()
 
 check('landscape mode, 1024 x 600, pages at x %d' % S.PAGE_X,
       S.LANDSCAPE and (S.FB_W, S.FB_H) == (1024, 600) and S.PAGE_X + S.PAGE_W == S.FB_W)
 
-ui = S.UI()
-ui.settings = {}
-ui.st = S.query()
+ui = K.new_ui()
 im = ui.frame()
 check('frame is %dx%d' % im.size, im.size == (S.FB_W, S.FB_H))
 check('status panel drawn (not background only)',
@@ -61,31 +55,15 @@ check('tap at %d,%d -> MOVE' % (x, y), ui.hit(u, v) == ('screen', 'move'))
 
 # touch events as the 7X's Goodix driver may send them, through the stock
 # calibration (CAL_LAND, tslib form)
-class FakeTouch(S.Touch):
-    def __init__(self):
-        self.r, self.w = os.pipe()
-        os.set_blocking(self.r, False)
-        self.fd = self.r
-        self.x = self.y = None
-        self.pos = self.up = False
-        self.samples, self.down, self.last = [], False, 0.0
+A, KEY, SYN = S.EV_ABS, S.EV_KEY, S.EV_SYN
+rx, ry = K.raw_panel(x, y)
+if os.path.exists('/etc/dp200/pointercal'):
+    K.skip('stock calibration', 'this printer has its own')
+else:
+    check('stock calibration: raw (0, 0) -> panel (1028, 606)',
+          (round(S.CAL_LAND[2] / S.CAL_LAND[6]), round(S.CAL_LAND[5] / S.CAL_LAND[6])) == (1028, 606))
 
-    def send(self, *evs):
-        os.write(self.w, b''.join(S.EVENT.pack(0, 0, t, c, v) for t, c, v in evs))
-
-def raw_for(x, y):
-    """Panel point -> raw controller values (the calibration solved back)."""
-    a, b, c, d, e, f, s = S.CAL_LAND
-    det = a * e - b * d
-    return (int(round((e * (x * s - c) - b * (y * s - f)) / det)),
-            int(round((a * (y * s - f) - d * (x * s - c)) / det)))
-
-A, K, SYN = S.EV_ABS, S.EV_KEY, S.EV_SYN
-rx, ry = raw_for(x, y)
-check('stock calibration: raw (0, 0) -> panel (1028, 606)',
-      (round(S.CAL_LAND[2] / S.CAL_LAND[6]), round(S.CAL_LAND[5] / S.CAL_LAND[6])) == (1028, 606))
-
-t = FakeTouch()          # protocol B: slots, only what changed
+t = K.FakeTouch()          # protocol B: slots, only what changed
 t.send((A, S.ABS_MT_TRACKING_ID, 1), (A, S.ABS_MT_X, rx), (A, S.ABS_MT_Y, ry), (SYN, S.SYN_REPORT, 0))
 t.send((A, S.ABS_MT_X, rx + 1), (SYN, S.SYN_REPORT, 0))
 t.send((A, 0x30, 9), (SYN, S.SYN_REPORT, 0))          # a size change only
@@ -96,14 +74,24 @@ kinds = [e[0] for e in evs]
 check('protocol B: down, up %s' % kinds, kinds == ['down', 'up'])
 check('protocol B: the tap lands on MOVE', ui.hit(*evs[0][1:]) == ('screen', 'move'))
 
-t = FakeTouch()          # protocol A with BTN_TOUCH (Goodix's default)
+t = K.FakeTouch()          # protocol A with BTN_TOUCH (Goodix's default)
 for i in range(3):
-    t.send((K, S.BTN_TOUCH, 1), (A, S.ABS_MT_X, rx), (A, S.ABS_MT_Y, ry), (SYN, 2, 0), (SYN, S.SYN_REPORT, 0))
-t.send((K, S.BTN_TOUCH, 0), (SYN, 2, 0), (SYN, S.SYN_REPORT, 0))
+    t.send((KEY, S.BTN_TOUCH, 1), (A, S.ABS_MT_X, rx), (A, S.ABS_MT_Y, ry), (SYN, 2, 0), (SYN, S.SYN_REPORT, 0))
+t.send((KEY, S.BTN_TOUCH, 0), (SYN, 2, 0), (SYN, S.SYN_REPORT, 0))
 evs = t.poll()
 kinds = [e[0] for e in evs]
 check('protocol A: down, move, up %s' % kinds, kinds == ['down', 'move', 'up'])
 check('protocol A: the tap lands on MOVE', ui.hit(*evs[-1][1:]) == ('screen', 'move'))
 
-print('%d failed' % fails)
-sys.exit(1 if fails else 0)
+# side names: on the 7X nozzle 1 is the left head (on the 2X the right one)
+drawn = []
+_text = S.ImageDraw.ImageDraw.text
+S.ImageDraw.ImageDraw.text = lambda self, xy, text, *a, **k: drawn.append(str(text)) or _text(self, xy, text, *a, **k)
+ui.screen = 'filament'
+ui.frame()
+S.ImageDraw.ImageDraw.text = _text
+side = [t for t in drawn if t.startswith('Nozzle') and '-' in t]
+page = [t for t in drawn if t.endswith(' head')]
+check('status panel and page name the same sides', side == ['Nozzle 1 - left', 'Nozzle 2 - right']
+      and page == ['left head', 'right head'], (side, page))
+K.finish()

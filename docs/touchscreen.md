@@ -56,7 +56,7 @@ the choice was made (KlipperScreen and the other options) is in
 | Home | Temperatures and state; JOB, LAMP, FILAMENT, PREHEAT, MOVE, MACROS, SYSTEM, COOL DOWN. A paused print shows RESUME and CANCEL here. |
 | Print (shown by itself during a print) | Progress, PAUSE / RESUME, CANCEL, Z baby-stepping in 0.025 mm steps, LAMP, OBJECTS (cancel one object of the print). |
 | Starting | The "bed empty?" question and the start of the print (heat, home, mesh, purge), with CANCEL. |
-| Filament | LOAD, UNLOAD, UNLOCK, DRYER, and GUIDE where the config has `FILAMENT_GUIDE` (DP200, 3DWOX 1, 1X, 2X): lit = Sindoh's clip-on filament guide is fitted and the opening-port switch pauses a print at runout; turning it on asks first, off is one tap. LOAD and UNLOAD ask for the material (it sets the nozzle temperature) or a CUSTOM temperature, show their steps while running, and on a stop (jam, filament not grabbed) offer TRY AGAIN or UNLOAD. |
+| Filament | LOAD, UNLOAD, UNLOCK, DRYER, and GUIDE where Klipper has the command `FILAMENT_GUIDE` (DP200, 3DWOX 1, 1X, 2X): lit = Sindoh's clip-on filament guide is fitted and the opening-port switch pauses a print at runout; turning it on asks first, off is one tap. LOAD and UNLOAD ask for the material (it sets the nozzle temperature) or a CUSTOM temperature, show their steps while running, and on a stop (jam, filament not grabbed) offer TRY AGAIN or UNLOAD. |
 | Bin | After the purge bin is emptied: DONE resets the count. |
 | Macros | Buttons for the owner's own macros; EDIT picks which macros get a button. Each asks before it runs. |
 | Preheat | Material presets and COOL DOWN. |
@@ -166,9 +166,16 @@ runs underneath:
   Sindoh's own `/app/powerkeyd` (it would shut down at once) while our
   programs run and lets it go on "stop"; if the screen app is not
   running, its helper shuts down on the first hold, as stock does.
-- **Text check:** `install/display/check_text_fit.py [--model 1x|dp200]`
-  renders every page off-screen and lists text that runs past the
-  panel's edges (on the printer, in the Klipper root).
+- **Tests:** `sh install/display/run_tests.sh` on a PC (Linux or WSL with
+  Python and Pillow) runs every `test_dp200_*.py` for the DP200, DP201,
+  1X, 2X and 7X, under 20 s; `-v` lists the checks that do not apply to a
+  model, `-b BOARD` takes one. `testkit.py` plays Moonraker from each
+  model's own Klipper config, so nothing can reach a printer.
+  `DP200_SCREEN_BOARD=1X_r1` (or `TOC`, `H_r1`, `DP200`) makes the app
+  take itself for that model; nothing sets it on a printer.
+- **Text check:** `check_text_fit.py [--board DP200|DP201|1X_r1|TOC|H_r1]`
+  (part of the tests) renders every page off-screen and lists text that
+  runs past the panel's edges.
 - **UPDATE:** Moonraker's updater for Mainsail, as on the DP200
   (`install/x1/x1_moonraker.conf`). Klipper and Moonraker are pinned to
   the commits on the card.

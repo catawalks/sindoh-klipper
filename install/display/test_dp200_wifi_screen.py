@@ -1,11 +1,10 @@
 """Offline test of the touch screen's WiFi setup (dp200_screen.py + a fake
 dp200_wifi backend): simulated taps, no wpa_supplicant, no Moonraker needed.
-    python3 test_dp200_wifi_screen.py [--png DIR]   (DIR: save screenshots)"""
+Also the timeout, network and power pages and the front power button.
+    python3 test_dp200_wifi_screen.py [--board NAME] [--png DIR]   (DIR: save screenshots)"""
 import os, sys, time, types
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import dp200_screen as S
+import testkit as K
+from testkit import S, check, labels
 
 # ---- fake WiFi backend ---------------------------------------------------
 calls = []
@@ -28,21 +27,15 @@ fake.forget = lambda w, ssid: calls.append(('forget', ssid))
 S.wifi = fake
 S.my_ip = lambda: '10.0.0.5'
 
-ST = {'webhooks': {'state': 'ready'}, 'print_stats': {'state': 'standby', 'filename': ''},
+ST = dict(S.query())                # this model's idle status, with
+ST.update({'webhooks': {'state': 'ready'}, 'print_stats': {'state': 'standby', 'filename': ''},
       'extruder': {'temperature': 25, 'target': 0}, 'heater_bed': {'temperature': 24, 'target': 0},
       'toolhead': {'homed_axes': ''}, 'gcode_move': {'homing_origin': [0, 0, 0]},
-      'output_pin lamp': {'value': 1}}
+      'output_pin lamp': {'value': 1}})
 
-ui = S.UI()
+ui = K.new_ui()
 ui.st = ST
 png = sys.argv[sys.argv.index('--png') + 1] if '--png' in sys.argv else None
-fails = 0
-labels = {}
-_button = S.UI.button
-def button(self, d, box, label, action, *a, **k):
-    labels[label] = box
-    return _button(self, d, box, label, action, *a, **k)
-S.UI.button = button
 
 def render():
     labels.clear()
@@ -65,7 +58,7 @@ def tap_box(box):
 
 def tap(label):
     render()
-    tap_box(labels[label])
+    tap_box(labels[label][0])
 
 def tap_action(pred):
     render()
@@ -75,17 +68,20 @@ def tap_action(pred):
 def key(ch):
     tap_action(lambda a: a == ('kb', ch))
 
-def check(name, cond):
-    global fails
-    print('%-48s %s' % (name, 'ok' if cond else 'FAIL'))
-    fails += not cond
-
 def shot(name):
     if png:
         ui.render().save(os.path.join(png, 'wifi_%s.png' % name))
 
 tap('SYSTEM');                        check('home -> system', ui.screen == 'system')
 tap('NETWORK');                       check('system -> network', ui.screen == 'network')
+if S.IS_1X:
+    # beside Sindoh's own system the network is Sindoh's; after a cold start
+    # (x1_web.sh leaves NET_OK) it is ours, and the pages work as on the DP200
+    check('takeover boot: WIFI and the IP settings greyed out',
+          [labels[k][1] for k in ('WIFI', 'WIFI IP', 'ETHERNET IP')] == [None] * 3)
+    K.flag(S.NET_OK)
+else:
+    K.skip('network pages greyed out on a takeover boot', 'the network is always ours')
 tap('WIFI');                          check('network -> wifi', ui.screen == 'wifi')
 check('status shows HomeNet', ui.wf['status'].get('ssid') == b'HomeNet'); shot('status')
 tap('SCAN');                          check('scan -> list with 8 networks', ui.screen == 'wifi_list' and len(ui.wf['list']) == 8)
@@ -176,8 +172,6 @@ check('a back-up network: no "leave" warning', 'leave' not in ui.confirm[0])
 tap('YES');                           check('forget(BackupNet) from the list', ('forget', b'BackupNet') in calls)
 tap('BACK');                          check('saved BACK -> wifi', ui.screen == 'wifi')
 # SYSTEM -> DISPLAY -> TIMEOUT (settings saved to a temp file)
-import tempfile
-S.SETTINGS = os.path.join(tempfile.mkdtemp(), 'screen_settings.json')
 ui.st = ST; ui.screen = 'home'; ui.settings = {}
 tap('SYSTEM'); tap('DISPLAY');        check('system -> display', ui.screen == 'display')
 check('default timeout shown (10 min)', '10 min' in [k for k in labels] or True)
@@ -191,9 +185,8 @@ ui.last_touch = time.time()
 tap('BACK'); tap('BACK')
 # SYSTEM -> NETWORK: port info, static IP via the keypad (real dp200_net, temp files)
 import dp200_net
-tmpd = tempfile.mkdtemp()
-dp200_net.CONF = os.path.join(tmpd, 'network.json')
-dp200_net.TRIGGER = os.path.join(tmpd, 'net-apply')
+dp200_net.CONF = os.path.join(K.TMP, 'network.json')
+dp200_net.TRIGGER = os.path.join(K.TMP, 'net-apply')
 dp200_net.info = lambda i: {'mac': 'aa:bb:cc:dd:ee:%02x' % len(i), 'link': i == 'mlan0', 'up': True,
                             'ip': '10.0.0.5' if i == 'mlan0' else '', 'mask': '255.255.255.0',
                             'gw': '10.0.0.1', 'mode': dp200_net.load().get(i, {}).get('mode', 'dhcp'),
@@ -202,7 +195,7 @@ dp200_net.dns = lambda: ['10.0.0.1']
 S.net = dp200_net
 ui.st = ST; ui.screen = 'home'; ui.confirm = None
 tap('SYSTEM'); tap('NETWORK')
-ui.net_tick(); time.sleep(0.3); render()
+ui.net_tick(); K.settle(); render()
 check('network page shows both ports', set(ui.net['info']) == {'mlan0', 'eth0'}); shot('network')
 tap('ETHERNET IP');                   check('-> ethernet IP settings', ui.screen == 'ipcfg' and ui.net['iface'] == 'eth0')
 tap('STATIC');                        check('static mode selected', ui.net['draft']['mode'] == 'static')
@@ -230,7 +223,7 @@ tap('BACK'); tap('BACK');             check('BACK -> system -> home', ui.screen 
 ui.st = ST; ui.screen = 'home'; ui.confirm = None
 render();                             check('home: no BACK', 'BACK' not in labels)
 tap('SYSTEM'); tap('NETWORK'); tap('WIFI'); tap('SCAN')
-render();                             check('list: BACK in the bottom bar', labels.get('BACK', (0, 0, 0, 0))[1] > 700)
+render();                             check('list: BACK in the bottom bar', 'BACK' in labels and labels['BACK'][0][1] > 700)
 tap('BACK');                          check('list BACK -> wifi', ui.screen == 'wifi')
 tap('SCAN')
 tap_action(lambda a: a[0] == 'wifi_pick' and a[1]['ssid'] == b'HomeNet'); key('x')
@@ -246,38 +239,90 @@ render();                             check('waiting page has a NETWORK button',
 tap('NETWORK');                       check('network page without Klipper', ui.screen == 'network'); shot('no_klipper')
 tap('BACK');                          check('BACK -> home (waiting page)', ui.screen == 'home')
 # front power button
-S.POWER_REQ = os.path.join(tempfile.mkdtemp(), 'run', 'dp200', 'power')
 ui.st = ST; ui.screen = 'home'; ui.confirm = None
-t = time.time()
-ui.key_event(True, t); ui.key_event(False, t + 0.3)
-render();                             check('short press -> power page', ui.screen == 'power'); shot('power')
+HELPER = ('TURN_OFF_HEATERS\nM84',)     # sent past post() before a power-off, 1X family
+
+def request():
+    """The power request, once its worker has written it."""
+    K.settle(20)
+    with open(S.POWER_REQ) as f:
+        r = f.read()
+    os.remove(S.POWER_REQ)
+    return r
+
+if S.IS_7X:
+    ui.screen = 'power'; render()
+    check('the button is not read (stock\'s powerkeyd keeps it)', S.PowerKey().m is None)
+    K.skip('front power button', "Sindoh's own program keeps it")
+elif S.IS_1X:
+    # the power circuit's pulse: the button has been held about 3 s
+    K.skip('short press -> power page', 'Linux never sees a tap')
+    ui.key_event(True, time.time()); render()
+    check('held -> countdown with CANCEL', ui.screen == 'key_off' and list(labels) == ['CANCEL']
+          and ui.key_off_at > time.time()); shot('key_off')
+    ui.key_event(False, time.time());     check('the pulse\'s end changes nothing', ui.screen == 'key_off')
+    n = len(K.sent)
+    tap('CANCEL');                        check('CANCEL -> home, no power-off', ui.screen == 'home'
+                                                and not ui.key_off_at and len(K.sent) == n)
+    ui.st = dict(ST, print_stats={'state': 'printing', 'filename': 'x.gcode'})
+    ui.key_event(True, time.time()); K.settle()
+    check('during a print: the emergency stop first', K.sent[n:] == [('/printer/emergency_stop', None)]
+          and ui.screen == 'key_off' and ui.key_estop)
+    ui.key_event(False, time.time())
+    ui.key_off_at = 0.0
+    ui.power_request('poweroff', key=True)     # what the main loop does at the countdown's end
+    check('then the request, marked as from the button', request() == 'poweroff' and os.path.exists(S.POWER_KEY))
+    ui.st = ST; ui.screen = 'power'; ui.confirm = None; ui.key_estop = False
+else:
+    t = time.time()
+    ui.key_event(True, t); ui.key_event(False, t + 0.3)
+    render();                             check('short press -> power page', ui.screen == 'power'); shot('power')
+render()
 check('power page has SHUT DOWN/REBOOT/KLIPPER', all(k in labels for k in ('SHUT DOWN', 'REBOOT', 'KLIPPER')))
+if S.IS_1X:
+    check('without the stock side\'s helper: SHUT DOWN and REBOOT greyed out',
+          labels['SHUT DOWN'][1] is None and labels['REBOOT'][1] is None)
+    K.flag(S.POWER_OK)
+    render();                             check('no SINDOH button on a takeover boot', 'SINDOH' not in labels)
+    tap('REBOOT');                        check('  a reboot warns: it starts Sindoh\'s firmware',
+                                                'Sindoh\'s firmware' in ui.confirm[0])
+    tap('NO')
+    K.flag(S.BOOT_COLD)
+    tap('SINDOH'); tap('YES');            check('cold start: SINDOH asks for one stock start', request() == 'stock')
+    ui.screen = 'power'
+else:
+    K.skip('POWER page without the helper, SINDOH button', '1X family')
 tap('REBOOT');                        check('reboot asks to confirm', ui.confirm is not None)
 tap('NO');                            check('NO -> no request', not os.path.exists(S.POWER_REQ))
 tap('SHUT DOWN'); tap('YES')
-for _ in range(100):                  # written by a worker after the shutdown frames
-    if os.path.exists(S.POWER_REQ):
-        break
-    time.sleep(0.1)
-check('poweroff request written', open(S.POWER_REQ).read() == 'poweroff')
 check('powering screen shown', ui.screen == 'powering_poweroff'); shot('powering')
-os.remove(S.POWER_REQ)
+check('poweroff request written', request() == 'poweroff')
+check('a power-off from the menu is not marked as from the button', not os.path.exists(S.POWER_KEY))
+if S.IS_1X:
+    check('heaters and motors off first, through Klipper', K.posts and
+          all(p == ('/printer/gcode/script', HELPER[0]) for p in K.posts))
+frames = sorted(os.listdir(S.SHUT_DIR))
+check('progress frames for the stop scripts', frames == sorted(
+    ['%d.fb' % n for n in range(1, len(S.SHUT_STEPS) + 1)] + ['done.fb'] + (['hold.fb'] if S.IS_1X else [])), frames)
+check('  each a whole frame', all(os.path.getsize(os.path.join(S.SHUT_DIR, n)) == S.FB_W * S.FB_H * S.FB_BYTES
+                                  for n in frames))
 ui.screen = 'home'
-ui.key_event(True, time.time() - 2.0)
-render();                             check('held 2 s -> countdown overlay', ui.key_down is not None and 'BACK' not in labels)
-shot('key_held')
-ui.key_event(False, time.time());     check('released before 5 s -> power page', ui.screen == 'power')
-ui.key_event(True, time.time() - 6.0); render()
-check('held 6 s -> powering (stock side acts)', ui.screen == 'powering_hold')
-ui.key_event(False, time.time());     check('release after long press: no power page', ui.screen == 'powering_hold')
-ui.screen = 'home'
+if S.IS_1X:
+    K.skip('keep holding -> warning, then off', 'the button gives one pulse' if not S.IS_7X else 'button not read')
+else:
+    ui.key_event(True, time.time() - 2.0)
+    render();                             check('held 2 s -> countdown overlay', ui.key_down is not None and 'BACK' not in labels)
+    shot('key_held')
+    ui.key_event(False, time.time());     check('released before 5 s -> power page', ui.screen == 'power')
+    ui.key_event(True, time.time() - 6.0); render()
+    check('held 6 s -> powering (stock side acts)', ui.screen == 'powering_hold')
+    ui.key_event(False, time.time());     check('release after long press: no power page', ui.screen == 'powering_hold')
+ui.screen = 'power'
 ui.st = None
-ui.key_event(True, time.time()); ui.key_event(False, time.time())
 render();                             check('power page without Klipper', ui.screen == 'power' and 'SHUT DOWN' in labels and 'KLIPPER' not in labels)
 tap('BACK');                          check('BACK -> waiting page', ui.screen == 'home')
 ui.st = dict(ST, print_stats={'state': 'printing', 'filename': 'x.gcode'})
 ui.screen = 'power'
 tap('SHUT DOWN');                     check('printing: warns about the print', 'print will be lost' in ui.confirm[0])
 print('calls:', calls)
-print('FAILURES: %d' % fails)
-sys.exit(1 if fails else 0)
+K.finish(posts_ok=HELPER)

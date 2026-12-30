@@ -1,25 +1,28 @@
 """Offline test of the screen app's back-to-stock popup (stick_tick ->
 two confirmations -> marker + reboot). Nothing is mounted, written or
 rebooted: the stick probe, the marker path and the power request are
-stubbed. Runs anywhere with Pillow:  python3 test_dp200_revert_popup.py"""
-import os, sys, tempfile, time
+stubbed. The recovery set and the kernel it needs exist on the DP200 only.
+Runs anywhere with Pillow:  python3 test_dp200_revert_popup.py [--board NAME]"""
+import os, time
+import testkit as K
+from testkit import S, check
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import dp200_screen as S
+if S.IS_1X:                               # the way back to stock is theirs, not this app's
+    ui = K.new_ui()
+    ui.screen = 'power'
+    ui.render()
+    check('no TO STOCK button', 'TO STOCK' not in K.labels)
+    S.usb_disks = lambda: ['sdb']
+    ui.stick_tick()
+    check('a stick asks nothing', ui.confirm is None and not ui.stk['busy'])
+    K.skip('back-to-stock popup', 'no recovery set in NAND, no nandwdt kernel')
+    K.finish()
 
-T = tempfile.mkdtemp()
+T = K.TMP
 S.OUR_KERNEL = T                          # "our kernel": the path exists
-S.REVERT_MARK = os.path.join(T, 'mark')
 disks, sindoh, powered = [], set(), []
 S.usb_disks = lambda: list(disks)
 S.sindoh_stick = lambda d: d in sindoh
-fails = 0
-
-def check(name, cond):
-    global fails
-    fails += not cond
-    print('%-52s %s' % (name, 'ok' if cond else 'FAIL'))
 
 def tick(ui):
     ui.stk['checked'] = 0
@@ -112,5 +115,4 @@ disks[:] = ['sdb']
 tick(ui)
 check('stock kernel: never asks', ui.confirm is None)
 
-print('all ok' if not fails else '%d FAILED' % fails)
-sys.exit(1 if fails else 0)
+K.finish()

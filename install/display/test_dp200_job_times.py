@@ -1,18 +1,9 @@
 """Offline test of the print pages' time line (TODO 65): progress and time
 left are computed as Mainsail computes its "Estimate", from Moonraker's
 metadata of the file (get() is stubbed; nothing reaches a printer).
-Runs anywhere with Pillow:  python3 test_dp200_job_times.py"""
-import os, sys
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import dp200_screen as S
-
-fails = []
-def check(what, ok, got=None):
-    print('%s  %s%s' % ('ok  ' if ok else 'FAIL', what, '' if ok else '   got %r' % (got,)))
-    if not ok:
-        fails.append(what)
+Runs anywhere with Pillow:  python3 test_dp200_job_times.py [--board NAME]"""
+import testkit as K
+from testkit import S, check
 
 def status(pos, size, el, used, m73=None):
     return {'print_stats': {'state': 'printing', 'filename': 'part.gcode', 'print_duration': el,
@@ -72,5 +63,4 @@ S._META['sub dir/broken.gcode'] = (None, 0)          # 30 s later
 S.job_line(st)
 check('and is retried later', len(asked) == 3, asked)
 
-print('\n%s' % ('ALL PASS' if not fails else '%d FAILED: %s' % (len(fails), fails)))
-sys.exit(1 if fails else 0)
+K.finish()

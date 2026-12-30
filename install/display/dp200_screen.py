@@ -42,13 +42,18 @@ def _read(path, default=''):
 # Which printer this is. The 3DWOX 1X (and 2X) say so in the stock kernel's
 # /sys/kernel/board_name ("1X_r1"); its panel is the DP200's (800x480,
 # mounted the same way, same touch controller) but 24 bits per pixel.
-BOARD = _read('/sys/kernel/board_name')
+# For the tests on a PC (testkit.py, run_tests.sh), DP200_SCREEN_BOARD=1X_r1
+# (or TOC, H_r1, DP200) takes the place of that file and of the other
+# hardware checks below, as DP200_SCREEN_LANDSCAPE does for the layout.
+# Nothing sets it on a printer.
+BOARD_TEST = os.environ.get('DP200_SCREEN_BOARD')
+BOARD = BOARD_TEST or _read('/sys/kernel/board_name')
 # The 2X is the same machine with a second head. Its older board (stock's
 # "Prime_r1": NAND, no eMMC) names itself after Marvell's reference card,
 # "TOC" (surveyed 2026-11-28); the device tree tells it from anything
 # else that might say so. Its eMMC board would say "Prime_r2" (not seen).
 IS_2X = BOARD.startswith(('2X', 'Prime')) or (
-    BOARD == 'TOC' and 'mv6270' in _read('/proc/device-tree/compatible'))
+    BOARD == 'TOC' and (bool(BOARD_TEST) or 'mv6270' in _read('/proc/device-tree/compatible')))
 # The 7X and 5X (board H_r1): run from the USB stick beside Sindoh's own
 # system, as the 1X runs; their power button stays stock's (PowerKey).
 IS_7X = BOARD == 'H_r1'
@@ -63,7 +68,8 @@ MODEL = '2X' if IS_2X else '7X' if IS_7X else '1X' if IS_1X else 'DP200'
 # The pages stay 480 x 800 and are scaled into the right-hand 360 x 600; a
 # status panel fills the left (UI.frame).
 LANDSCAPE = (BOARD == 'H_r1' or os.environ.get('DP200_SCREEN_LANDSCAPE') == '1'
-             or _read('/sys/class/graphics/fb0/virtual_size').split(',')[0] == '1024')
+             or (not BOARD_TEST and
+                 _read('/sys/class/graphics/fb0/virtual_size').split(',')[0] == '1024'))
 if LANDSCAPE:
     FB_W, FB_H = 1024, 600
     MODEL = '7X'                      # the 5X looks the same to the app
@@ -90,6 +96,9 @@ MANUAL_PROBE_CMDS = ('TESTZ', 'ACCEPT', 'ABORT')
 # 7X and 5X: the middle of stock's print area, X 10-380, Y 0-390 (CHECK).
 ZEND_MOVE = ('G90\nG1 Z10 F600\n' + ('T0 CLEAN=0\n' if IS_2X else '') +
              ('G1 X195 Y195' if IS_7X else 'G1 X114 Y100') + ' F6000\nG1 Z3 F600\n') if IS_1X else ''
+# Which side nozzle 1 and nozzle 2 are on, two-head printers: 2X stock's
+# X1 is the right head, 7X stock's X1 the left one (docs/7x_port_plan.md).
+HEAD_SIDES = ('left', 'right') if IS_7X else ('right', 'left')
 # 1X bring-up: it runs beside Sindoh's own system, which still owns the
 # network set-up (the NETWORK page shows the ports; joining a WiFi network
 # and the IP settings stay on Sindoh's side) and the power button. SHUT
@@ -307,8 +316,7 @@ OBJECTS = ('webhooks', 'print_stats', 'virtual_sdcard', 'display_status', 'extru
            'exclude_object', 'save_variables', 'gcode_macro PRINT_START',
            'filament_switch_sensor bay', 'filament_switch_sensor extruder_entry',
            'filament_switch_sensor bay_head1', 'filament_switch_sensor extruder_entry_head1',
-           'filament_switch_sensor bay_head2', 'filament_switch_sensor extruder_entry_head2',
-           'gcode_macro FILAMENT_GUIDE')
+           'filament_switch_sensor bay_head2', 'filament_switch_sensor extruder_entry_head2')
 if LANDSCAPE:
     OBJECTS += ('heater_generic chamber',)
 
@@ -617,13 +625,14 @@ def query():
     if 'state' not in st.get('print_stats', {}) or 'target' not in st.get('extruder', {}):
         raise RuntimeError('Klipper runs a bring-up config (no printer yet)')
     # The DP201 has no heated bed (klipper/config/dp200_model_dp201.cfg):
-    # Klipper then reports no heater_bed. A cold, idle stand-in keeps the
-    # pages simple; NO_BED hides the bed's buttons and readings.
-    if 'heater_bed' not in st and st.get('webhooks', {}).get('state') == 'ready':
+    # Klipper then answers {} for heater_bed (as for every object it does
+    # not have). A cold, idle stand-in keeps the pages simple; NO_BED hides
+    # the bed's buttons and readings.
+    if not st.get('heater_bed') and st.get('webhooks', {}).get('state') == 'ready':
         NO_BED = True
         if not IS_1X:
             MODEL = 'DP201'
-    if 'heater_bed' not in st:
+    if not st.get('heater_bed'):
         st['heater_bed'] = {'temperature': 0.0, 'target': 0.0, 'power': 0.0}
     return st
 
@@ -998,9 +1007,8 @@ class UI:
 
     def cmds_tick(self):
         """Read Klipper's command list once it is ready (again after a
-        restart). Only used on models other than the DP200."""
-        if not IS_1X:
-            return
+        restart). `unavailable` uses it on models other than the DP200; the
+        GUIDE button and MOTORS OFF on every model."""
         ready = self.st is not None and self.st['webhooks']['state'] == 'ready'
         if not ready:
             self.cmds = None
@@ -1973,7 +1981,7 @@ class UI:
         if n['dns']:
             d.text((20, y), 'DNS: %s' % ', '.join(n['dns'][:2]), font=font(17), fill=C_DIM)
             y += 26
-        if IS_1X:
+        if IS_1X and not os.path.exists(NET_OK):       # (cold start: the network is ours)
             d.text((20, y), 'Set up on Sindoh\'s own screen for now.', font=font(17), fill=C_DIM)
         self.grid(d, [('WIFI', ('screen', 'wifi'), C_BTN, 28, 'networks'),
                       ('WIFI IP', ('net_cfg', 'mlan0'), C_BTN, 24, 'DHCP / static'),
@@ -2324,12 +2332,13 @@ class UI:
 
     def head_bar(self, d, top, h=58):
         """Two nozzles (2X): which head the page's buttons act on. Stock's
-        names: nozzle 1 is the right head, nozzle 2 the left one."""
+        names: nozzle 1 is the right head, nozzle 2 the left one (7X: the
+        other way round)."""
         w = (PW - 60 - 20) // 2
-        for i, side in enumerate(('right head', 'left head')):
+        for i, side in enumerate(HEAD_SIDES):
             x = 30 + i * (w + 20)
             self.button(d, (x, top, x + w, top + h), 'NOZZLE %d' % (i + 1), ('head', i + 1),
-                        C_ON if self.head == i + 1 else C_BAR, 22, side)
+                        C_ON if self.head == i + 1 else C_BAR, 22, side + ' head')
 
     def grid(self, d, items, top, rows_h=110, cols=2):
         w = (PW - 30 * 2 - 20 * (cols - 1)) // cols
@@ -2852,7 +2861,9 @@ class UI:
                                  ('gcode', 'CARTRIDGE_RELEASE', 'Cartridge release')), C_BTN, 28, 'cartridge'))
         items.append(('DRYER', None if NO_BED else ('screen', 'dryer'), C_BTN, 28,
                       'no heated bed' if NO_BED else 'spool on bed'))
-        if 'gcode_macro FILAMENT_GUIDE' in st:
+        if self.cmds and 'FILAMENT_GUIDE' in self.cmds:
+            # (from the command list: the status query answers {} both for a
+            # macro without variables and for one the config does not have)
             # Sindoh's clip-on filament guide (owner 2026-12-02): with it the
             # bay switch / inlet lever is a runout sensor; FILAMENT_GUIDE
             # keeps the setting in the printer's variables file
@@ -3140,7 +3151,7 @@ class UI:
         items = [('NOZZLE %d' % n,
                   ('confirm', 'Heat, purge and wipe nozzle %d (the %s head)?' % (n, side),
                    ('gcode', 'CLEAN_NOZZLE HEAD=%d' % n, 'Clean nozzle %d' % n)),
-                  C_BTN, 30, side + ' head') for n, side in ((1, 'right'), (2, 'left'))]
+                  C_BTN, 30, side + ' head') for n, side in enumerate(HEAD_SIDES, 1)]
         self.grid(d, items, top=250)
 
     def bl_view(self, d, top, w, live):
@@ -3436,10 +3447,16 @@ class UI:
             items.append((name, None if printing else act, C_BTN, 30, '%d°C' % t))
         self.grid(d, items, top=300)
         if self.cal.get('pid_done'):
-            names = [PID_NAMES.get(h, h) for h in self.cal['pid_done']]
-            d.text((20, 430), 'Tuned: %s. SAVE to keep it.' % ', '.join(names),
-                   font=font(20), fill=C_ON)
-            self.button(d, (30, 470, PW - 30, 560), 'SAVE',
+            # below the buttons: a second row of them with two nozzles
+            rows = (len(items) + 1) // 2
+            y = 300 + rows * 126
+            names = [PID_NAMES.get(h, h) for h in dict.fromkeys(self.cal['pid_done'])]
+            t = 'Tuned: %s. SAVE to keep it.' % ', '.join(names)
+            size = 20
+            while size > 14 and d.textlength(t, font=font(size)) > PW - 40:
+                size -= 1
+            d.text((20, y + 4), t, font=font(size), fill=C_ON)
+            self.button(d, (30, y + 44, PW - 30, y + (134 if rows == 1 else 122)), 'SAVE',
                         ('confirm', 'Save the new PID values? Klipper restarts.', ('cal_save',)),
                         C_ON, 30, 'restarts Klipper')
 

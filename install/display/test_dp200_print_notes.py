@@ -7,23 +7,14 @@ status (no Moonraker, nothing sent: post() and get() are stubbed):
   6  a print that is starting (bed question, PRINT_START): not "paused"
   7  a long request that errors, times out or never answers: the screen
      is never left busy (dev printer 11-12: LOAD stopped, screen stuck)
-Runs anywhere with Pillow:  python3 test_dp200_print_notes.py
+Runs anywhere with Pillow:  python3 test_dp200_print_notes.py [--board NAME]
     python3 test_dp200_print_notes.py --demo DIR   also saves the pages as PNGs"""
-import io, json, os, socket, sys, tempfile, threading, time, urllib.error
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import dp200_screen as S
+import io, json, os, socket, sys, threading, time, urllib.error
+import testkit as K
+from testkit import S, check, sent
 
 DEMO = sys.argv[sys.argv.index('--demo') + 1] if '--demo' in sys.argv else None
-if not os.path.exists(S.FONT):            # a PC: any bold TrueType font for the PNGs
-    for f in ('C:/Windows/Fonts/arialbd.ttf', '/Library/Fonts/Arial Bold.ttf'):
-        if os.path.exists(f):
-            S.FONT = f
-            S.font.__defaults__ = (f,)
-            break
-
-sent, refuse = [], {}
+refuse = {}
 slow = {'delay': 0.0, 'hang': None, 'timeout': False}   # how the next requests behave
 def post(path, body=None):
     script = (body or {}).get('script')
@@ -41,28 +32,16 @@ def post(path, body=None):
                                          io.BytesIO(json.dumps({'error': {'message': msg}}).encode()))
     return {'result': 'ok'}
 S.post = post
-# the STOP button sends on its own connection (not through post): never let
-# a test reach the printer with it
-S.UI.emergency_stop = lambda self: sent.append(('/printer/emergency_stop', None))
-gstore = []                               # Moonraker's G-code log: {'message', 'time'}
+gstore = K.gstore                         # Moonraker's G-code log: {'message', 'time'}
 def get(path):
     if path.startswith('/server/gcode_store'):
         return {'gcode_store': list(gstore)}
     return {'objects': ['gcode_macro PRINT_START', 'gcode_macro _DP200', 'gcode_macro MY_PURGE',
                         'gcode_macro PARK_REAR', 'extruder', 'gcode_macro LAMP_TOGGLE']}
 S.get = get
-T = tempfile.mkdtemp()
-S.MACROS_FILE = os.path.join(T, 'dp200_screen_macros.json')
-S.SETTINGS = os.path.join(T, 'screen_settings.json')
-fails = 0
-
-def check(name, cond):
-    global fails
-    fails += not cond
-    print('%-56s %s' % (name, 'ok' if cond else 'FAIL'))
-
 def status(state='standby', homed='xyz', z=30.0, bins=3):
-    return {'webhooks': {'state': 'ready', 'state_message': ''},
+    st = dict(K.OBJECTS)                  # what this model's config has, and:
+    st.update({'webhooks': {'state': 'ready', 'state_message': ''},
             'print_stats': {'state': state, 'filename': 'benchy_pla_0.2mm.gcode' if state != 'standby' else '',
                             'print_duration': 1800.0},
             'virtual_sdcard': {'progress': 0.42}, 'display_status': {'progress': 0.42},
@@ -76,18 +55,31 @@ def status(state='standby', homed='xyz', z=30.0, bins=3):
             'filament_motion_sensor filament_encoder': {'enabled': True, 'filament_detected': True},
             'dp200_cartridge': {'present': False}, 'gcode_macro _DRY': {'active': 0},
             'gcode_macro BED_CLEAR': {'ok': 0, 'asking': 0}, 'manual_probe': {'is_active': False},
-            'exclude_object': {'objects': []}, 'save_variables': {'variables': {'bin_count': bins}}}
+            'exclude_object': {'objects': []}, 'save_variables': {'variables': {BIN_VAR: bins}}})
+    return st
 
-ui = S.UI()
-ui.settings = {}
+ui = K.new_ui()
+ui.cmds = K.CMDS | {'MY_PURGE', 'PARK_REAR'}   # with two macros of the user's own
+TWO = S.two_heads(ui.st)              # 2X and 7X
+HEAD = 'HEAD=1 ' if TWO else ''       # LOAD and UNLOAD name the head there
+BIN_VAR = 'bin_count_h1' if TWO else 'bin_count'
 ui.st = status()
 
 labels = {}
 _orig_button = S.UI.button
 def button(self, d, box, label, action, *a, **k):
-    labels[label] = action
+    labels[label] = None if self.unavailable(action) else action
     return _orig_button(self, d, box, label, action, *a, **k)
 S.UI.button = button
+
+def clean():
+    """MOVE -> CLEAN; with two heads it asks which one first."""
+    ui.screen = 'move'
+    tap('CLEAN')
+    if TWO:
+        tap('NOZZLE 1')
+
+CLEAN = 'CLEAN_NOZZLE HEAD=1' if TWO else 'CLEAN_NOZZLE'
 
 def render(name=None):
     labels.clear()
@@ -144,8 +136,9 @@ tap('NO')
 ui.st = status('paused', z=150.0); render()
 check('paused, bed already low: LOWER BED off', labels.get('LOWER BED') is None)
 ui.st = status('paused')
-tap('CLEAN'); check('paused CLEAN still asks (no homing)', ui.confirm is not None and 'EMPTY' not in ui.confirm[0])
+clean(); check('paused CLEAN still asks (no homing)', ui.confirm is not None and 'EMPTY' not in ui.confirm[0])
 tap('NO')
+ui.screen = 'move'
 n = len(sent); ui.run(('confirm', 'x', ('gcode', 'BED_CLEAR\nG28', 'Home all')))
 check('paused: a G28 confirm is refused', ui.confirm is None and len(sent) == n)
 ui.screen = 'bedlevel'; render(); check('paused: the bed level page is left', ui.screen == 'move')
@@ -187,11 +180,11 @@ check('  no "complete" flash', not (ui.msg and 'complete' in ui.msg[0]))
 tap('UNLOAD'); check('UNLOAD asks first', ui.confirm is not None)
 del refuse['LOAD_FILAMENT']
 tap('YES')
-check('UNLOAD sends UNLOAD_FILAMENT TEMP=230 (PLA)', sent[-1] == ('/printer/gcode/script', 'UNLOAD_FILAMENT TEMP=230'))
+check('UNLOAD sends UNLOAD_FILAMENT TEMP=230 (PLA)', sent[-1] == ('/printer/gcode/script', 'UNLOAD_FILAMENT ' + HEAD + 'TEMP=230'))
 check('  and says it finished', ui.msg and 'complete' in ui.msg[0] and ui.screen == 'filament')
 ui.screen = 'fil_error'
 tap('TRY AGAIN'); tap('YES')
-check('TRY AGAIN sends the same LOAD', sent[-1] == ('/printer/gcode/script', 'LOAD_FILAMENT TEMP=230'))
+check('TRY AGAIN sends the same LOAD', sent[-1] == ('/printer/gcode/script', 'LOAD_FILAMENT ' + HEAD + 'TEMP=230'))
 check('  ok this time: "complete", back to FILAMENT', ui.msg and 'Load PLA complete' in ui.msg[0]
       and ui.screen == 'filament')
 # TRY AGAIN leaves the error page at once: the running page while it runs
@@ -231,11 +224,12 @@ tap('OK'); check('  OK -> filament page', ui.screen == 'filament')
 ui.screen = 'fil_error'; tap('OK'); check('OK -> filament page', ui.screen == 'filament')
 ui.st = status(homed='')
 ui.screen = 'fil_mat'; tap('PETG'); tap('YES')
-check('unhomed LOAD: no BED_CLEAR (homes X/Y only)', sent[-1][1] == 'LOAD_FILAMENT TEMP=240')
-ui.screen = 'move'; tap('CLEAN')
+check('unhomed LOAD: no BED_CLEAR (homes X/Y only)', sent[-1][1] == 'LOAD_FILAMENT ' + HEAD + 'TEMP=240')
+clean()
 check('unhomed CLEAN: plain confirm, no bed question', ui.confirm is not None and 'EMPTY' not in ui.confirm[0]
-      and ui.confirm[1][1] == 'CLEAN_NOZZLE')
+      and ui.confirm[1][1] == CLEAN)
 tap('NO')
+ui.screen = 'move'
 tap('LOWER BED')
 check('unhomed LOWER BED still asks about the bed', 'EMPTY?' in ui.confirm[0]
       and ui.confirm[1][1].startswith('BED_CLEAR\n_SINDOH_ENSURE_HOMED'))
@@ -318,7 +312,7 @@ ui.screen = 'home'; tap('MACROS'); check('not JSON: error shown', ui.mac['error'
 # ---- 6: a print that is starting (Klipper: paused) ---------------------------
 def starting(pending='', start=0, **kw):
     st = status('paused', **kw)
-    st['gcode_macro PRINT_START'] = {'pending': pending, 'starting': start}
+    st['gcode_macro PRINT_START'] = dict(K.OBJECTS['gcode_macro PRINT_START'], pending=pending, starting=start)
     return st
 
 ui.screen, ui.confirm, ui.last_pstate = 'home', None, 'standby'
@@ -367,7 +361,7 @@ S.BUSY_MIN, S.IDLE_RELEASE = 0.3, 0.3
 
 def load_pla():
     ui.screen, ui.confirm, ui.fil_fail = 'fil_mat', None, None
-    ui.run(S.fil_confirm('load', 'PLA', 230))
+    ui.run(S.fil_confirm('load', 'PLA', 230, 1 if TWO else None))
     ui.run(ui.confirm[1]); ui.confirm = None
 
 def until(cond, secs=3.0, tick=True):
@@ -489,5 +483,4 @@ for page in ('fil_error', 'bin', 'macros', 'macros_edit', 'print'):
         ui.st = starting(start=1)
     ui.render()
     check('STOP on %s' % page, any(a == ('estop',) for _, a in ui.buttons))
-print('FAILURES: %d' % fails)
-sys.exit(1 if fails else 0)
+K.finish()
