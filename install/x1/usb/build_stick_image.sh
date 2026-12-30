@@ -127,7 +127,7 @@ $FR sh -c "
 
     # ---- both sides: the screen app and its helpers of this checkout (one
     # app for every model), and the DP200 family's stock-side start scripts
-    for f in printer_name.py check_text_fit.py; do cp $PORT/install/display/\$f $W/sys/usr/local/bin/\$f; chmod 755 $W/sys/usr/local/bin/\$f; done
+    for f in printer_name.py check_text_fit.py testkit.py; do cp $PORT/install/display/\$f $W/sys/usr/local/bin/\$f; chmod 755 $W/sys/usr/local/bin/\$f; done
     ROOTDIR=$W/sys sh $W/refresh.sh $W/sys/usr/local/bin $PORT/install/display
     ROOTDIR=$W/sys sh $W/refresh.sh $W/sys/dp200 $PORT/install/printer
     # the 6270 start puts its own build of upctool in usr/local/bin; the
