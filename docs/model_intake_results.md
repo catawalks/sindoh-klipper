@@ -292,7 +292,24 @@ maximum, P and I gain) are sent by the motion program from the
 database (`mech_ExtPWMParamCntl`, `mech_BedPWMParamCntl`; the model's
 row is set to 0, 1000, 18, 280 for the nozzle and 0, 1000, 80, 40 for
 the bed, over a first layer of 14 and 120 in every row; the owner's
-1X database has the former in the row the program reads).
+1X database has the former in the row the program reads). The 2X's
+program gives the same Err304, Err305, Err354 and Err355 limits
+(2026-12-29).
+
+**Heat limits above the IO program** (1X and 2X, read 2026-12-29, not
+tried on a machine):
+- Bed: the motion program passes a file's `M140` or `M190` on without a
+  limit. The screens have none either (only a service preheat field,
+  unchecked). Sindoh's slicer profiles allow 0 to 110 C (PLA 0 to 90).
+- Nozzle: the screen takes up to 250 C for open material; the slicer
+  profiles go up to 250, and to 270 for the material "ETC". The cut at
+  270 C is only in the "heater fully on" command: normal control still
+  heats at 276 C with a target of 290 (1X and 2X, in the emulator).
+- That the three numbers in a slicer profile are value, minimum and
+  maximum is our reading of the pattern.
+- Do not carry the bed figures over to the DP200: its program
+  (`RODIN_200730_2`) also has a message for a bed cut at 110 C, which
+  the 1X's and 2X's do not have. When it acts is not read.
 
 **Fans by number** (1X and 2X programs, from the fan function and the
 one-second thread's messages): 0 and 1 the nozzle (hot end) fans,
@@ -541,7 +558,8 @@ other:
   pin level is open;
 - Z travel 198.4 mm (stock's bottom move; his measurement 198-199; the
   DP200's 194 inherited by the config was short), Z min -8.4;
-- Z check move 6.26 mm (the "1.26" in his notes is not this program);
+- Z back-off at most 6.26 mm, ended when the switch releases (the
+  "1.26" in his notes is the January 2017 DP200 program's limit);
   nozzle low limit 0 C (not 8);
 - a second case fan, FAN_EX on PWM channel 2, missing from the config;
 - the Trinamic board is slower in stock: X/Y seek 100 mm/s (206 on
@@ -928,7 +946,7 @@ equals the probe's defaults.
 | Step engine and enable line of X, Y, Z, extruder, feed | right, all ten |
 | Home inputs X, Y, Z; leveling input | right (bits 31, 14, 15, 13; with the bit rule 99, 82, 83, 81) |
 | Steps per mm, X home and limits | right, as in run 1 |
-| Y home 5.31, Z home 3.1 | as in run 1: differ from our 5.5 and measured values (TODO 62) |
+| Y home 5.31, Z home 3.1 | as in run 1: differ from our 5.5 and measured values; both explained below ("Y home: explained", "Z home: stock's own numbers") |
 | Heater channels, their ADC inputs, limits | right |
 | Thermistor tables | right, with a method for the table base that needs no built-in sizes |
 | Part fan, exhaust fan (PWM), hot end fan and second exhaust (lines) | right |
@@ -1004,10 +1022,13 @@ Where it and we differ (TODO 69):
   equal; a config change, the owner's call.
 - **Z home: stock's own numbers, not a contradiction.** Stock sets
   Z to 7936 pulses (3.1 mm, its raw scale, not the print's zero) at
-  the trip and moves 17664 pulses (6.9 mm) down to rest. Our note
-  "runs on about 1.5 mm, then 7.24 mm down" is what a recorder saw of
-  the same move; the 0.34 mm between 6.9 and 7.24 is not explained.
-  Our Z zero comes from the Z offset, not from these numbers.
+  the trip and moves 17664 pulses (6.9 mm) down to rest. A recorder
+  saw 7.24 to 7.31 mm down for the same move. The difference is
+  overrun: the bed stops 0.35 to 0.40 mm past the trip, and stock
+  counts 7936 at the trip, not at the stop (inferred from the leveling
+  recording; how the FM core gives the overrun back is not read).
+  Our Z zero comes from a paper test, not from these numbers; why it
+  should not come from stock's database is the next section.
 - **Power supply fan rule:** it found no call that switches fan 12
   with a constant, so the rule "runs whenever a heater is on" is not
   confirmed from the firmware.
@@ -1025,6 +1046,63 @@ scripts are now in `tools/intake/` (`blk.py`, `ioblk.py`,
 `strs.py`). Still to do from its list: `calls.py` (jump-table cases,
 doubles, call by address), a routine view filter, a method for the
 screen app's page list.
+
+## Stock's ready height and print surface (2026-12-29, PC only)
+
+Read in the 1X and 2X motion programs and checked by a second reader;
+nothing was run on a printer. All heights in mm are Z distances below
+the sensor's trip: the larger the distance, the higher the bed. Stock's
+pulses run the other way: 7936 at the trip, fewer as the bed rises.
+2560 pulses are 1 mm.
+
+- `ENGINE_moveReadyPosition` is the same code in both programs. With
+  active leveling off, Z goes to `HomeZOffset` + `gapAdjust` + 640
+  pulses. The 640 (0.25 mm) is added to `gapAdjust` by the loader and
+  taken off again when it is saved. Nothing else is added:
+  `MachineZOffset` is not used there.
+- The sum **without** the 640 is where the database puts the print
+  surface; stock's ready position is 0.25 mm above it. That is the
+  number to hold against a paper test.
+
+| | 1X | 2X head 1 | 2X head 2 |
+|---|---|---|---|
+| `HomeZOffset` + `gapAdjust` (row 4) | 763 + 1792 | 3213 + 0 | 3249 + 0 |
+| Ready height, active leveling off | 1.852 mm | 1.595 mm | 1.581 mm |
+| Print surface by the database | 2.102 mm | 1.845 mm | 1.831 mm |
+| Print surface by our paper test | 2.100 mm | 1.420 mm | not done |
+
+- **With active leveling on, `HomeZOffset` is not used.** It is on in
+  the owner's 1X database (off in the 2X's), and a file can ask for it.
+  Stock then touches the notches again before the print and takes those
+  touches + 0.6 mm + the gap. So an ordinary stock print on that 1X
+  does not use the 763, and its ready height is not the 1.852.
+- **`HomeZOffset` is a leveling result.** Stock's bed leveling writes
+  it: the average of the three notch points plus 1536 pulses (0.6 mm,
+  "PEICoating"). Each point counts with the largest value of its three
+  tries (the shortest rise). Head 2 of the 2X has one point only. The
+  1X held 1233 before stock's leveling of 2026-11-22 and 763 after it;
+  the recording of that leveling gives 759.
+- **`gapAdjust` is a setting** ("MoveZ Offset"), not a calibration
+  result: 0.70 mm on the 1X, the default 0 on the 2X.
+- **Why the 2X does not fit:** its value is from another bed height.
+  3213 means touches 2.445 mm below the trip. Ours averaged 2.210
+  before the owner turned the wheels and 2.043 after, just before the
+  paper test. That is 0.40 of the 0.43 mm. Part of it may be the way
+  of measuring: on the 1X stock's touches read 0.05 to 0.10 mm deeper
+  than ours in the same bed state. When the 3213 was written is not
+  known.
+- **So `position_endstop` is not to be written from the database.** On
+  this 2X the old value would put Z 0 0.43 mm inside the bed; the 1X's
+  own earlier value (1233) would have put it 0.18 mm above the surface.
+  The 1X's 0.002 mm is partly luck; about 0.1 mm is the best to expect.
+- The G-code side: the parser starts with Z 0 at the ready position and
+  `G28` sets no Z, so a file's Z 0 is 0.25 mm above the assumed
+  surface. Sindoh's slicer can take 0.15 mm of that back with
+  `M206 Z-0.15`. By the settings in the headers of the 2X's 14 example
+  files, six of the seven ABS files use it with and without a raft; the
+  seventh and all PLA files only without one. All 14 print a raft, so
+  only those six carry the line. What `M206` does is in the planner
+  section below.
 
 ## The set-up blocks in the probe (2026-12-11, PC only)
 
@@ -1186,9 +1264,32 @@ planner but in `printing_thread`, per block:
 **1X only:** T0 is cartridge index 1 and T1 index 0
 (`swapExNoFor1X`); the parser starts at X -38.2.
 
-**Not read:** the handlers of the M codes that do not move, the
-comment kinds, what the FM core does with a block whose longest axis
-is E, and the 2X's tool change handler.
+**The other M codes** (2026-12-29, 1X program, read twice; not tried on
+a machine). On a 1X none of the first nine steps a motor:
+
+| Code | Handler | What it does |
+|---|---|---|
+| M2 | 0x1425c4 | end of file: every later line is refused |
+| M72 P1..4 | 0x13ebfc | plays a tune; P2 is empty, any other P or none plays four notes |
+| M104 S T | 0x13ee1c | nozzle target, no wait; above 0 it also sets that nozzle's fan to 100 % |
+| M109 S or R, T | 0x13fd94 | the same, then waits. R: until the heater core reports at temperature. S: until that, or until the reading is above S, whichever comes first. After about 300 s an emergency stop, error 308 |
+| M140 S | 0x140090 | bed target, no wait, no limit check |
+| M190 S or R | 0x140248 | bed target, then waits as M109 does, with no time limit |
+| M106 S T | 0x13f014 | part fan: S below 1 is a fraction, from 1 up it is out of 255; no S or a negative S is 100 %; 1 to 7 % becomes 8 % |
+| M107 T | 0x13fc40 | part fan off |
+| M135 T | 0x13f9c4 | the same as T; the engine ignores it on a 1X |
+| M206 X Y Z | 0x1420d0 | adds the values to the current position and moves there, but does not store the new position: all later moves are shifted by it |
+| M226 | 0x13f58c | pause; the pause itself moves |
+| M702 | 0x13fb88 | pause, then unloads the filament |
+| M605, M800 | 0x13f2e4 | S2 **or no S**: tandem mode and a move to the ready position, with no 1X check there; any other S only prints "Single MODE" |
+
+In the 2X program M2, M72, M140, M190, M206, M226, M605 and M702 are
+the same instructions; M104, M106, M107, M109 and M135 differ in size
+and are not read.
+
+**Not read:** the comment kinds, what the FM core does with a block
+whose longest axis is E, and the 2X's tool change handler; what M109 R
+does with a nozzle above its target.
 
 ## Stock's factory test (2026-12-11, PC only)
 
@@ -1209,9 +1310,29 @@ printers 2026-12-11).
 - The mode is otherwise `CONF_ENGINE_GENERAL.jigMode` (0 on both our
   printers). Stock's console command `jigset N` writes it, and the
   printer then starts in that mode at every boot.
-- FM commands 63 and 64 are the test's "rotate all" and "find home";
-  the motion program only sends a motor mask. What the FM core does
-  with them is not read (the probe can run them: TODO 69).
+- FM commands 63 and 64 are the test's "rotate" and "find home"; the
+  motion program only sends a motor mask. What the FM core does with
+  them was run in the command probe on 2026-12-29, twice, with the same
+  result on the 1X and 2X programs (table below). **Command 63 has no
+  sensor stop and must never run on an assembled printer.** Not tried
+  on a machine.
+
+| | Command 64, "find home" | Command 63, "rotate" |
+|---|---|---|
+| Moves | one pass, direction bit 1 | direction bit 1, then back |
+| Length | at most 3,200 pulses (C 1,536): X 40 mm, Y 39.8, Z 1.25, E and C 7.0 | 16,000 pulses (C 7,680): X 200 mm, Y 199, Z 6.25, E and C 35; half for E and C when all eight motors are in the mask |
+| Rate, no ramp | X, Y, Z 9,900 pulses/s, E 12,376, C 6,188 | 3,094 pulses/s |
+| Ends | at the first change, either way, of a masked motor's own input, or when one motor has gone its length; the first motor ends it for all | only when the length is done |
+| Result bytes | +1 for the motor whose input changed | changes on 10 inputs and 4 encoder counters, each counted after 11 passes away from the last accepted value; the bytes wrap at 255 |
+
+- The rates are upper limits: all masked motors step together, at the
+  pace of the slowest one.
+- By the direction bit (inferred from stock's homing and our configs)
+  X goes toward home, Y and Z go away from it, and E and C pull back.
+  So 64 is a bench check, not a homing move.
+- Command 64 with mask 0 never ends.
+- Neither switches a motor's enable line. The motion program does that
+  first with command 36; on the 1X that call leaves X1, E1 and C1 off.
 
 **Modes** (`engine_doJigJob` switches on the mode):
 
@@ -1289,9 +1410,10 @@ depends on the board (NAND or eMMC).
 stopped). Two cautions for a printer on stock: no USB serial adapter
 in its port at power-on, and never `jigset`.
 
-**Not read:** the FM core's side of commands 63, 64, 23, 24, 37 and
-18; the unit of the nozzle thermistor window (1.965 to 1.985); the
-names of fans 8, 9, 11, 12; the screen app's side of the jig pages.
+**Not read:** the FM core's side of commands 23, 24, 37 and 18; the
+extruder inputs of command 64 on the 2X's other board revision; the
+unit of the nozzle thermistor window (1.965 to 1.985); the names of
+fans 8, 9, 11, 12; the screen app's side of the jig pages.
 
 ## Other answers the procedure's steps used to carry
 
@@ -1362,8 +1484,8 @@ readers it wrote in `scripts/`).
 | Identity, model IDs, boards, storage, boot chain, guards | right; found the fuse write and the database's default code, which we had not |
 | Steps per mm | right: X 80, Y 80.4, Z 2560, E 458.83, feed 220.2 (ours 220.35) |
 | X home, soft limits | right: sensor at -17.85 mm, minimum -38.2, maximum 232.5 (our config, to the digit) |
-| Y home | sensor trips 5.31 mm before the rest point, then a 5.5 mm move; ours has 5.5 as the endstop position: to be looked at (TODO 62) |
-| Z home | trips 3.1 mm above the program's zero, then 6.9 mm down; ours measured "runs on about 1.5 mm, then 7.24 mm down": to be looked at (TODO 62) |
+| Y home | sensor trips 5.31 mm before the rest point, then a 5.5 mm move; ours has 5.5 as the endstop position: explained above ("Y home: explained") |
+| Z home | trips 3.1 mm above the program's zero, then 6.9 mm down; ours measured 7.24 mm down: explained above (overrun) |
 | Parked head in the sensor's zone | right, with stock's own move off (X 35 mm, Y 10, Z 10) |
 | Driver type and register set-up | right (TMC2224, values as in our set-up page) |
 | Database lookup | done for the motion program: 338 table and column pairs, the row rule, the defaults |

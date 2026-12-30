@@ -79,8 +79,12 @@ each line needs its own test with the owner at the printer:
 | Head 1 feed encoders | not known | |
 | Step generators | X1 its own (block 5, the one the 1X leaves unused); the two extruders share block 3 and the two feeds block 4, picked by the enable | six blocks, eight drivers; the engine always enables one head's extruder and feed together. To be shown by a test |
 
-Stock's X current setting on this printer is `MOTOR_PWM_XOFFSET` -15
-(X1) and `X2OFFSET` 0; Z is +30 (1X: +40).
+The database on this printer has `MOTOR_PWM_XOFFSET` -15 (X1) and
+`X2OFFSET` 0; Z is +30 (1X: +40). The X value never reaches the motors:
+the program overwrites it with the command number before it sends the
+offsets, so both X references stay at 100 counts of 200 (read and
+emulated 2026-12-29; it fits the idle 2X above). A cold start config
+needs 0.5029 for both, not the value for -15.
 
 ## The eMMC board (Prime_r2)
 
@@ -321,9 +325,12 @@ environment.
    center, after the leveling): the paper dragged at Z -0.065 with
    `position_endstop` 1.255, so 1.320 below the sensor's trip point;
    with the 1X's rule (the drag point is Z 0.1) `position_endstop`
-   is **1.420** (`klipper/config/x2/printer.cfg`; stock's database
-   says 1.255). The notches are about 0.6 mm below the print surface
-   on this printer (1X: about 1.2). Not printed with yet.
+   is **1.420** (`klipper/config/x2/printer.cfg`). Stock's database
+   puts the surface at 1.845, from an older bed height; its 1.255 is
+   `HomeZOffset` on stock's own scale, not a switch height
+   ([model_intake_results.md](model_intake_results.md), "Stock's ready
+   height and print surface"). The notches are about 0.6 mm below the
+   print surface on this printer (1X: about 1.2). Not printed with yet.
    **A faint whine under our system (owner, 2026-11-28), narrowed
    down, not solved.** Each fan alone: silent. Each axis motor
    powered and standing still: only head 1's X (driver 0, step

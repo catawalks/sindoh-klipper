@@ -80,7 +80,16 @@ program (`upc_driver_init` loads it to /dev/upc1). Extracted locally
 |---|---|---|
 | X (cmd 0x23 / 0x24) | **208 mm/s** (16.7k steps/s), ramped (~4500 mm/s²) | 10.4 mm/s, at most 22.6 mm |
 | Y (cmd 0x21 / 0x22) | **208 mm/s**, ramped | 10.4 mm/s, at most 12.3 mm |
-| Z (cmd 0x1f / 0x20) | **5.05 mm/s** (16.2k steps/s), ramped from 0.5 over ~0.3 mm | **0.39 mm/s** (1250 steps/s), at most 1.26 mm, then Z = 9920 steps (3.1 mm) |
+| Z (cmd 0x1f / 0x20) | **5.05 mm/s** (16.2k steps/s), ramped from 0.5 over ~0.3 mm | **0.39 mm/s** (1250 steps/s), at most 1.26 mm (this program, see below), then Z = 9920 steps (3.1 mm) |
+
+**Added 2026-12-29 (read in an emulator, not timed on a DP200):** the
+table is from the January 2017 program (`RODIN_170117_1`). There the Z
+back-off is at most 1.26 mm (4032 pulses); in `RODIN_171114_4`,
+`RODIN_200730_2` and the 3DWOX 1's program it is at most 6.26 mm
+(20032 pulses). In all of them it stops as soon as the switch releases,
+that point becomes 3.1 mm, and a switch that is still pressed at the
+end of the distance is error 506. There is no second approach. After it
+`RODIN_200730_2` lowers the bed another 6.9 mm.
 
 Z back-off: the code writes period 400 and **engine +0x50 = 200** (X/Y/E
 moves write 1; the probe's single Z steps, cmd 0x2a, also write 200). +0x50
