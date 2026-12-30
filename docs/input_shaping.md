@@ -26,20 +26,24 @@ printer, once for each axis, and saves an `[input_shaper]` setting.
 
 ## How the sensor is connected
 
-The vendor kernel (3.2) has no USB CDC-ACM driver, which Klipper's USB boards
-use. It does have the generic USB serial driver, and `dp200-start.sh` gives it
-Klipper's USB ID at boot:
+The board is a USB serial device (CDC-ACM), `/dev/ttyACM0`:
 
-    echo 1d50 614e > /sys/bus/usb-serial/drivers/generic/new_id
+- **Stock 3.2 kernel:** it has no CDC-ACM driver, so `dp200-start.sh`
+  loads our `cdc-acm.ko` (install/kernel_modules/README.md; loaded and
+  used with a FLY-ADXL345 on 2026-10-30). `dp200-mounts.sh` makes the
+  nodes in the chroot.
+- **Our kernel:** the driver is built in.
 
-so the board appears as `/dev/ttyUSB0` (`dp200-mounts.sh` creates the
-ttyUSB0-3 nodes in the chroot). If that turns out not to work with a real
-board, the fallback is `cdc-acm.ko`, built for this kernel and verified
-offline (install/kernel_modules/README.md; not loaded yet).
+After a replug the board can come back as `/dev/ttyACM1`. So the config
+uses **`/dev/klipper_adxl`**, a link that `dp200-netd.sh` keeps on
+whichever serial port belongs to a USB device with Klipper's ID
+(`1d50:614e`), checked every 3 s; it also gives that port to group
+klipper. Written 2026-12-30, tested on the PC with a made-up `/sys`
+(`tools/test_dp200_adxl_link.sh`); not yet with a sensor plugged in.
 
-To check by hand after plugging the board in (stock shell):
+To check by hand after plugging the board in:
 
-    dmesg | tail; ls -l /dev/ttyUSB0
+    dmesg | tail; ls -l /dev/klipper_adxl
 
 ## Config
 

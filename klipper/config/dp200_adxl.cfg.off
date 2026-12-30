@@ -8,10 +8,12 @@
 # The board must run Klipper firmware (RP2040 boards such as the BTT ADXL345
 # V2.0 or Mellow Fly-ADXL345 USB, or a Pico + ADXL345). The printer's kernel
 # has no USB CDC-ACM driver; dp200-start.sh loads our cdc-acm.ko (built for
-# the vendor kernel), so the board is /dev/ttyACM0.
+# the vendor kernel), so the board is /dev/ttyACM0, or ttyACM1 after a
+# replug. /dev/klipper_adxl always points at it (dp200-netd.sh, within 3 s
+# of plugging it in).
 
 [mcu adxl]
-serial: /dev/ttyACM0
+serial: /dev/klipper_adxl
 
 # Pins for the BTT ADXL345 V2.0 and the Mellow FLY-ADXL345 USB (the same
 # pins; the FLY was read with these on 2026-10-30: ID check OK, 1 g at

@@ -10,6 +10,8 @@
 # the stock tools, so it writes the file and touches <root>/run/dp200/net-apply;
 # this loop applies it within ~3 s. It also starts DHCP on Ethernet when a cable
 # is plugged in, and is used by dp200-wifi-action.sh on WiFi (re)connects.
+# The same loop keeps /dev/klipper_adxl pointing at the USB accelerometer
+# (see adxl_link).
 #
 #   dp200-netd.sh ROOT            run the loop (background)
 #   dp200-netd.sh ROOT apply IF   apply the settings of one interface now
@@ -64,10 +66,39 @@ if [ "$2" = apply ]; then
     exit
 fi
 
+# A fixed name for the USB accelerometer (docs/input_shaping.md): there is
+# no udev here, and after a replug the board can come back as ttyACM1. The
+# link follows the first tty of a USB device with Klipper's ID (1d50:614e),
+# and that tty is given to group klipper (devtmpfs makes it root's). On the
+# stock kernel the nodes are the ones dp200-mounts.sh made in the chroot.
+SYS=${DP200_SYS:-/sys}
+ADXL=$ROOT/dev/klipper_adxl
+adxl_link() {
+    now=
+    for t in $SYS/class/tty/ttyACM* $SYS/class/tty/ttyUSB*; do
+        [ -e $t/device ] || continue
+        d=$(cd -P $t/device 2>/dev/null && pwd)
+        while [ -n "$d" ] && [ ! -f "$d/idVendor" ]; do d=${d%/*}; done
+        [ -n "$d" ] || continue
+        [ "$(cat $d/idVendor):$(cat $d/idProduct)" = 1d50:614e ] || continue
+        now=${t##*/}
+        break
+    done
+    [ "$now" = "$ADXL_NOW" ] && return
+    ADXL_NOW=$now
+    rm -f $ADXL
+    [ -n "$now" ] || { echo "dp200-netd: accelerometer unplugged"; return; }
+    ln -s $now $ADXL
+    chown 0:$(grep '^klipper:' $ROOT/etc/group | cut -d: -f3) $ROOT/dev/$now && chmod 660 $ROOT/dev/$now
+    echo "dp200-netd: accelerometer on $now (/dev/klipper_adxl)"
+}
+ADXL_NOW=
+
 ip link set eth0 up 2>/dev/null
 LAST_CARRIER=
 NOIP=0
 while true; do
+    adxl_link
     if [ -f $TRIGGER ]; then
         rm -f $TRIGGER
         apply eth0
