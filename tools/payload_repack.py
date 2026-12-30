@@ -42,7 +42,7 @@ for n in ('./usr/bin/sudo', './etc/sudoers.d', './usr/local/sbin', './usr/sbin/d
 
 # ---- what goes in: name -> (bytes, mode, owner ref) ----
 new = {}
-for f in ('dp200_screen.py', 'dp200_wifi.py', 'dp200_net.py'):
+for f in ('dp200_screen.py', 'dp200_wifi.py', 'dp200_net.py', 'printer_name.py'):
     new['./usr/local/bin/' + f] = (port('install/display/' + f), 0o755, ref_root)
 FW_DIR = os.environ.get('FW_DIR')
 if FW_DIR:
