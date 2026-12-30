@@ -45,6 +45,11 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Scheme $scheme;
+        # hand uploads through as they come: nginx would first keep the whole
+        # file in /var/lib/nginx on the flash, so a G-code file needed its
+        # room twice, and a full flash gave nginx's error instead of ours
+        # (install/moonraker/dp200_storage.py)
+        proxy_request_buffering off;
     }
 
     location /webcam/ {

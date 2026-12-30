@@ -37,6 +37,7 @@ print('source members', len(members))
 ref_root = byname['./etc/dp200/rc.dp200']
 ref_k = byname['./home/klipper/printer_data/config/printer.cfg']
 ref_kk = byname['./home/klipper/klipper/klippy/klippy.py']
+ref_mr = byname['./home/klipper/moonraker/moonraker/moonraker.py']
 for n in ('./usr/bin/sudo', './etc/sudoers.d', './usr/local/sbin', './usr/sbin/dropbear'):
     print(n, 'present' if n in byname else 'MISSING')
 
@@ -81,6 +82,12 @@ for line in changed:
     assert st[0] in 'AM', line
     new[K + path] = (git(FORK, 'show', FORK_NEW + ':' + path), 0o644, ref_kk)
 new[K + 'klippy/.version'] = (git(FORK, 'describe', '--always', '--tags', '--long', FORK_NEW).strip() + b'\n', 0o644, ref_kk)
+# our Moonraker component (dp200_moonraker.conf, [dp200_storage]) and the
+# web server's site file
+new['./home/klipper/moonraker/moonraker/components/dp200_storage.py'] = (
+    port('install/moonraker/dp200_storage.py'), 0o644, ref_mr)
+new['./etc/nginx/sites-available/mainsail'] = (
+    port('install/rootfs/etc/nginx/sites-available/mainsail'), 0o644, ref_root)
 links = {'./usr/local/sbin/' + n: 'dp200-power-request' for n in ('reboot', 'poweroff', 'halt')}
 
 changes = []
@@ -149,6 +156,11 @@ for m in members:
                 else:
                     put_link(n, links[n])
                 done.add(n)
+# new files in a folder that has files but no entry of its own in the source
+# (./dp200: make_payload.sh lists its files one by one)
+for d in sorted({os.path.dirname(n) for n in (set(new) | set(links)) - done}):
+    if any(os.path.dirname(m) == d for m in byname):
+        add_missing_under(d + '/')
 left = (set(new) | set(links)) - done
 assert not left, left
 dst.close()

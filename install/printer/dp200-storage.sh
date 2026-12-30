@@ -19,6 +19,14 @@ STORAGE_DIRS=${DP200_STORAGE_DIRS:-/mnt/sd /mnt/sda1}
 
 dp200_storage_gcodes() { echo $ROOT/home/klipper/printer_data/gcodes; }
 
+# One line for the touch screen (dp200_screen.py): "used SD card" or
+# "unused SD card: REASON". No file: no card or stick opted in.
+dp200_storage_note() {
+    case $_mp in */sd) _what="SD card" ;; *) _what="USB stick" ;; esac
+    { mkdir -p $ROOT/run/dp200 && echo "$1 $_what$2" > $ROOT/run/dp200/storage; } 2>/dev/null
+    return 0
+}
+
 # "mountpoint device fstype" of the first card or stick that opted in
 dp200_storage_pick() {
     for _mp in $STORAGE_DIRS; do
@@ -34,6 +42,7 @@ dp200_storage_pick() {
 dp200_storage_setup() {
     _g=`dp200_storage_gcodes`
     grep -q " $_g " $PM && { echo "storage: already mounted"; return 0; }
+    rm -f $ROOT/run/dp200/storage
     # a card or stick that is present may still be on its way to a mount
     _i=0
     while [ $_i -lt 5 ]; do
@@ -51,10 +60,11 @@ dp200_storage_setup() {
     case $_fs in
     vfat|msdos)
         # the stock mount is writable by root only: mount it for klipper
-        umount $_mp || { echo "storage: $_mp is busy, not used"; return 0; }
+        umount $_mp || { echo "storage: $_mp is busy, not used"; dp200_storage_note unused ": busy"; return 0; }
         if ! mount -t vfat -o uid=$_uid,gid=$_gid,umask=002,iocharset=utf8 $_dev $_mp; then
             mount -t vfat -o iocharset=utf8 $_dev $_mp
             echo "storage: could not mount $_dev for klipper, not used"
+            dp200_storage_note unused ": mount failed"
             return 0
         fi
         mkdir -p $_mp/$STORAGE_MARK/gcodes
@@ -67,13 +77,16 @@ dp200_storage_setup() {
     # really writable? (a card with its lock switch on mounts read-only)
     if ! ( : > $_mp/$STORAGE_MARK/gcodes/.dp200_write_test ) 2>/dev/null; then
         echo "storage: $_mp is not writable, not used"
+        dp200_storage_note unused ": read-only"
         return 0
     fi
     rm -f $_mp/$STORAGE_MARK/gcodes/.dp200_write_test
     if mount --bind $_mp/$STORAGE_MARK/gcodes $_g; then
         echo "storage: G-code on $_mp ($_dev, $_fs), `df -k $_mp | awk 'END {print int($4 / 1024)}'` MB free"
+        dp200_storage_note used
     else
         echo "storage: bind mount failed, internal flash"
+        dp200_storage_note unused ": mount failed"
     fi
     return 0
 }
@@ -85,5 +98,6 @@ dp200_storage_release() {
     grep -q " $_g " $PM || return 0
     umount $_g 2>/dev/null || umount -l $_g 2>/dev/null
     grep -q " $_g " $PM && return 1
+    rm -f $ROOT/run/dp200/storage
     return 0
 }

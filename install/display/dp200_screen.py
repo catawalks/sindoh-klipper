@@ -747,6 +747,43 @@ def install_place():
     return build or 'not stamped', where
 RECOVERY_INFO = '/etc/dp200/recovery_info'     # the installer reads it from mtd5 once
 
+GCODES = '/home/klipper/printer_data/gcodes'
+# dp200-storage.sh writes this at boot when a card or stick holds a
+# dp200_storage folder: "used SD card" or "unused USB stick: read-only"
+STORAGE_NOTE = '/run/dp200/storage'
+GCODE_RESERVE = 15                             # MB: reserve_mb in dp200_moonraker.conf
+
+def storage_state():
+    """What the home page says about the G-code storage: (text, warning?),
+    or None when there is nothing to say (internal storage with room)."""
+    try:
+        with open(STORAGE_NOTE) as f:
+            word, _, what = f.readline().strip().partition(' ')
+    except OSError:
+        word = what = ''
+    if word == 'used':
+        try:
+            with open('/proc/mounts') as f:
+                dev = [p[0] for p in (l.split() for l in f) if len(p) > 1 and p[1].endswith(GCODES)][-1]
+            # the mount stays when the card is pulled, the device does not
+            # (/sys/block: Sindoh's 3.2 kernel has no /sys/class/block)
+            if dev.startswith('/dev/') and not any(dev[5:].startswith(b) for b in os.listdir('/sys/block')):
+                return '%s pulled: put it in, restart' % what, True
+        except (OSError, IndexError):
+            pass
+        return 'G-code is on the %s: leave it in' % what, False
+    if word == 'unused':
+        name, _, why = what.partition(': ')
+        return '%s not used (%s)' % (name, why), True
+    try:
+        v = os.statvfs(GCODES)
+        mb = v.f_bavail * v.f_frsize >> 20
+        if mb < GCODE_RESERVE:
+            return 'Only %d MB free: delete old G-code' % mb, True
+    except OSError:
+        pass
+    return None
+
 def read_kv(path):
     try:
         with open(path) as f:
@@ -785,7 +822,7 @@ def system_info(ip):
     # mounts it over the G-code folder): its own row; "Storage" stays the
     # internal flash
     gcode = None
-    gdir = '/home/klipper/printer_data/gcodes'
+    gdir = GCODES
     try:
         if os.stat(gdir).st_dev != os.stat('/').st_dev:
             v = os.statvfs(gdir)
@@ -979,6 +1016,8 @@ class UI:
         self.dry = {'mat': 'PLA', 'temp': 50, 'hours': 4}   # dryer page selection
         # LOAD/UNLOAD page: which one, and the CUSTOM temperature (remembered)
         self.info = None               # SYSTEM -> INFO rows
+        self.storage = None            # storage_state()
+        self.storage_at = 0.0          # when it was read (monotonic clock)
         self.upd = {}                  # SYSTEM -> UPDATE: versions from Moonraker
         self.fil = {'mode': 'load', 'temp': int(self.settings.get('fil_custom', 220))}
         self.head = 1                  # two nozzles (2X): the one the pages act on
@@ -1729,6 +1768,13 @@ class UI:
         nets = sorted(wifi.load_saved(), key=lambda n: -n['priority'])
         self.wf['saved_list'] = [(n['ssid'], n['priority']) for n in nets]
         self.wf['saved'] = len(nets)
+
+    def storage_tick(self):
+        """Every 10 s: is the G-code storage still there, and has it room?"""
+        if self.storage_at and time.monotonic() - self.storage_at < 10:
+            return
+        self.storage_at = time.monotonic()
+        self.storage = storage_state()
 
     def stick_tick(self):
         """Every 3 s: a newly plugged-in USB stick with a Sindoh update asks
@@ -2729,6 +2775,9 @@ class UI:
         elif n >= BIN_THRESHOLD:
             d.rectangle((0, 190, PW, 228), fill=C_BG)
             d.text((20, 196), 'Purge bin full (%d): MOVE -> EMPTY BIN' % n, font=font(20), fill=C_WARN)
+        elif self.storage and (self.storage[1] or not ps.get('filename')):
+            d.rectangle((0, 190, PW, 228), fill=C_BG)
+            d.text((20, 196), self.storage[0], font=font(20), fill=C_WARN if self.storage[1] else C_DIM)
 
     def page_print(self, d, st):
         if job_state(st) == 'starting':
@@ -4250,6 +4299,7 @@ def main():
         ui.check_hold()
         ui.busy_tick()
         ui.stick_tick()
+        ui.storage_tick()
         ui.wifi_tick()
         ui.net_tick()
         ui.shaper_tick()
@@ -4263,7 +4313,7 @@ def main():
         key = (time.strftime('%H:%M'), ui.busy, ui.msg and time.time() < ui.msg[1],
                bool(ui.dimmed()), ui.screen, ui.confirm is not None, view_key(ui), ui.err,
                ui.wf['rev'], ui.net['rev'], ui.shp['rev'], ui.bl['rev'], ui.con['rev'],
-               ui.cmds is None, ui.jog_key(),
+               ui.cmds is None, ui.jog_key(), ui.storage,
                ui.screen == 'key_off' and math.ceil(ui.key_off_at - time.time()), ui.lv['rev'],
                ui.screen == 'bedlevel' and ui.lv['mode'] == 'running' and ui.st and
                ((ui.st.get('display_status') or {}).get('message'), round(ui.st['extruder']['temperature'])))

@@ -130,6 +130,74 @@ NAND install should leave ~40 MB free. Tested on the test printer: the
 backup commands, then the remover's mtd5 fallback restoring WebKit
 (fingerprint identical, the stock browser starts).
 
+## Room for G-code, and a card or stick for it
+
+**Where G-code goes.** Into `printer_data/gcodes` on the internal flash
+(about 40 MB free after an install), or onto a microSD card or USB stick
+that has a `dp200_storage` folder (`dp200-storage.sh`, picked up at
+power-on only; for users: [INSTALL.md](INSTALL.md)). Only the stick
+install does this; our mainline root does not mount a card for G-code yet.
+
+**An upload that does not fit is refused** by a small Moonraker component
+of ours, `install/moonraker/dp200_storage.py` (section `[dp200_storage]` in
+`dp200_moonraker.conf`; `make_payload.sh` and `tools/payload_repack.py` put
+the file into Moonraker's `components` folder, Moonraker's own files stay
+as they are). Written 2026-12-30 and tested on a PC inside the real
+Moonraker of the v0.1.2 payload (`install/moonraker/test_dp200_storage.py`);
+**it has not run on a printer yet.**
+
+- *Moonraker by itself* has no setting for this (`max_upload_size` is a
+  fixed number, 1024 MB). It takes the whole file into `/tmp` first, which
+  on our root is a RAM disk of 64 MB, and moves it afterwards. When `/tmp`
+  or the flash is full, the connection breaks off without an answer, and
+  the part that arrived stays in `/tmp` until the next reboot; so does the
+  part of a canceled upload. By that a file above about 64 MB cannot be
+  uploaded at all, with a card in or not (from the code and the PC test,
+  not tried on a printer).
+- *With the component*, uploads are collected in `.upload_tmp` on the file
+  system that holds the G-code, so `/tmp` is no limit and the last step is
+  a rename. An upload is refused when it would leave less than `reserve_mb`
+  (15) free: before it starts when it cannot fit, otherwise while it is
+  written. The part that arrived is deleted, also after a cancel or a power
+  cut. Files up to 1 MB may use the reserve and always go through the
+  internal flash, so `printer.cfg` can still be saved when the flash is
+  nearly full or the card was pulled. Uploading a file again under the same
+  name needs room for both until the new one is complete.
+- *Any other write error* (a card that was pulled) is answered with HTTP 500
+  and its reason.
+- *G-code is stored compressed* on the internal flash (UBIFS: 29 to
+  38 % of its size, estimated on a PC with zlib on 4 KB blocks of the sliced
+  files we have; LZO, which the stock mount uses, takes somewhat more), and
+  UBIFS counts free space as if it were not. So a file larger than the free space
+  shown can fit; on the flash only the check during the upload decides,
+  after a sync.
+- *The message:* the answer is HTTP 507 with the reason (how each slicer
+  shows it was not checked). It comes when the file has been sent to its
+  end, because an earlier answer reaches a browser as a broken connection.
+  Mainsail 2.19 only says "Cannot upload file!" for any failed upload,
+  so the reason also goes out as a console error line: by its code,
+  Mainsail pops it up on every page but the dashboard and the console,
+  where it is in the console. It names the three G-code files that were not
+  used for the longest time.
+- *Nothing is deleted automatically.* `GET /server/dp200_storage/status`
+  gives the free space, the reserve and the files longest not used, without
+  the one being printed and those in the job queue.
+- *Not checked:* DUPLICATE and copies in Mainsail, and `.ufp` files, which
+  are unpacked after the upload.
+- *nginx* keeps an upload on the flash too (`/var/lib/nginx`) before it
+  passes it on, unless its site file says `proxy_request_buffering off`.
+  Without that line a file from Mainsail needs its room twice, and on a
+  full flash nginx answers with its own error.
+
+**Logs do not go to the card.** They are in RAM, with sets saved on the
+flash at every stop and Klipper error, so a card would only add the lines
+before a power cut or freeze, and the running Klipper and Moonraker would
+depend on a card that can be pulled.
+
+`dp200-storage.sh` leaves one line for the touch screen in
+`/run/dp200/storage`: `used SD card`, or `unused USB stick: read-only`
+(test: `install/moonraker/test_storage_mount.sh`).
+
 ## Our installer (install/usb/)
 
 | File | Role |

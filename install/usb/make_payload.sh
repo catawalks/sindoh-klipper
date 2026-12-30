@@ -30,7 +30,9 @@ for f in klipper/config/printer.cfg klipper/config/dp200_printer.cfg klipper/con
          klipper/config/dp200_model_dp201.cfg klipper/config/dp200_model_dp203.cfg \
          klipper/config/printer_dp201.cfg \
          install/rootfs/home/klipper/printer_data/config/moonraker.conf \
-         install/rootfs/home/klipper/printer_data/config/dp200_moonraker.conf install/nand/runtime.exclude; do
+         install/rootfs/home/klipper/printer_data/config/dp200_moonraker.conf \
+         install/moonraker/dp200_storage.py install/rootfs/etc/nginx/sites-available/mainsail \
+         install/nand/runtime.exclude; do
     [ -f "$PORT/$f" ] || { echo "missing $PORT/$f"; exit 1; }
 done
 mkdir -p "$OUT"
@@ -65,6 +67,13 @@ cp "$PORT"/install/nand/runtime.exclude $ROOT/$STAGE/runtime.exclude
 # the USB-serial module (accelerometer) for the stock kernel: usr/src, where
 # the SD build keeps it, is not in the runtime image
 cp "$PORT"/install/kernel_modules/cdc-acm.ko $ROOT/dp200/cdc-acm.ko
+# our Moonraker component (dp200_moonraker.conf, [dp200_storage]) and the web
+# server's site file: this repository's, not the state of the card's root
+MC=home/klipper/moonraker/moonraker/components
+cp "$PORT"/install/moonraker/dp200_storage.py $ROOT/$MC/dp200_storage.py
+chown $(grep '^klipper:' $ROOT/etc/passwd | cut -d: -f3,4) $ROOT/$MC/dp200_storage.py
+chmod 644 $ROOT/$MC/dp200_storage.py
+cp "$PORT"/install/rootfs/etc/nginx/sites-available/mainsail $ROOT/etc/nginx/sites-available/mainsail
 # Versions for the SYSTEM -> INFO page and Moonraker: the runtime image has
 # no .git, so Klipper and Moonraker fall back to their .version files; our
 # build is <commit date> from the PORT checkout's BUILD file (written by
