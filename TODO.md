@@ -125,9 +125,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   MATERIAL appear in the settings, does a load and a print work, is
   the cartridge lever in the way. Owner 12-29: on a DP200 the `Q`
   alone brings OPEN MATERIAL up, which our reading of the screen code
-  does not explain (it wants the service switch too). To settle: on a
-  stock `3DP200Q` (the work DP200), `select openCartridge from
-  CONF_ENGINE_SPMODE`; a survey v1.3 report from it has that table.
+  does not explain (it wants the service switch too). The dev
+  printer's stock settings of 11-07 (`nand_images\stage2\
+  stock_settings_20261107.tgz`) have the switch at 1, so the code fits
+  that printer; what set it is unknown. The work DP200's database
+  would be a second sample.
 - 77. **Model survey v1.3: waiting for a report from a 3.2 kernel
   printer** (DP200 family or 3DWOX 1). v1.0 to v1.2 saved nothing
   there (the stick check looked in `/sys/class/block`, which that
