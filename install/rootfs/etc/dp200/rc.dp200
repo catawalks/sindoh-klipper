@@ -11,8 +11,9 @@
 #                                       WEBCAM_RES=640x480 WEBCAM_FPS=15 WEBCAM_ENABLED=1
 #                                       WEBCAM_CTRLS="power_line_frequency=2 sharpness=3")
 #   rc.dp200 save-logs [reason]        (logs in RAM only: packs them into /var/lib/dp200/saved_logs
-#                                       on the flash, newest 5 kept; done at every stop and when
-#                                       Klipper goes to shutdown or error)
+#                                       on the flash, newest 5 kept; done at every stop, when
+#                                       Klipper goes to shutdown or error, and when Wi-Fi has been
+#                                       gone for 3 minutes (dp200-wifi-watch.sh))
 
 USER=klipper
 HOME_DIR=/home/$USER
@@ -29,14 +30,19 @@ chown $USER:$USER $DATA/logs $DATA/comms
 # They are gone at power-off, so a set is packed onto the flash at every
 # stop and when Klipper reports shutdown or error (logwatch-loop), and the
 # saved sets are copied back into $DATA/logs at start, where the web UI
-# lists them. Only files changed in the last two days are packed.
+# lists them. Only files changed in the last two days are packed, but our
+# own start, network, Wi-Fi and screen logs always, with the kernel log
+# (dev DP200 2026-12-29: the set after a Wi-Fi loss had neither the start
+# log nor a word from the kernel).
 SAVED=/var/lib/dp200/saved_logs
 logs_in_ram() { [ "$(stat -f -c %T /var/log 2>/dev/null)" = tmpfs ]; }
 save_logs() {
     logs_in_ram || return 0
     mkdir -p $SAVED || return 0
     f=$SAVED/logs_$(date +%Y%m%d_%H%M%S)_${1:-manual}.tgz
-    (cd / && find var/log ${DATA#/}/logs -type f -mtime -2 ! -name 'logs_*.tgz') \
+    { echo "==== $(date) up $(cut -d. -f1 /proc/uptime) s, set: ${1:-manual}"; dmesg; } > /var/log/dmesg.txt 2>/dev/null
+    (cd / && find var/log ${DATA#/}/logs -type f \
+        \( -mtime -2 -o -path 'var/log/dp200*' -o -name dmesg.txt \) ! -name 'logs_*.tgz') \
         | tar -czf $f.tmp -C / -T - 2>/dev/null
     [ -s $f.tmp ] && mv $f.tmp $f || { rm -f $f.tmp; return 0; }
     ls -1t $SAVED/logs_*.tgz 2>/dev/null | tail -n +6 | while read -r o; do rm -f "$o"; done

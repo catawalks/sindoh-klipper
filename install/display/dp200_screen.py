@@ -284,6 +284,7 @@ DRY_HOURS = (2, 4, 6, 8, 12)
 # macros provide"). The DP200's max_temp is 260, min_extrude_temp 170.
 FIL_PRESETS = (('PLA', 230), ('PETG', 240), ('ABS', 250),
                ('ASA', 250), ('TPU', 230), ('NYLON', 255))
+WIFI_GONE = 'WiFi module not working: turn the printer off, wait 10 s, turn it on'
 COOL_DOWN = 'TURN_OFF_HEATERS' if IS_1X else 'FILAMENT_DRY_STOP\nTURN_OFF_HEATERS'
 FIL_MIN, FIL_MAX = 180, 260
 FIL_STEPS = (-10, -5, 5, 10)
@@ -1683,6 +1684,13 @@ class UI:
             if wifi is None:
                 self.flash('WiFi support not installed')
             return
+        ms = wifi.module_state()
+        if ms != 'ok':                                 # wpa_supplicant can't be there
+            if label:
+                self.flash('WiFi is restarting, wait a minute' if ms == 'reloading' else WIFI_GONE)
+            wf['status'] = {}
+            wf['rev'] += 1
+            return
         wf['busy'] = label
         wf['rev'] += 1
 
@@ -2020,7 +2028,8 @@ class UI:
 
     def page_wifi(self, d, st):
         wf = self.wf
-        s = wf['status']
+        ms = wifi.module_state() if wifi is not None else 'ok'
+        s = wf['status'] if ms == 'ok' else {}
         d.text((20, 160), 'WiFi', font=font(28), fill=C_TXT)
         name = s.get('ssid', b'').decode('utf-8', 'replace') if s.get('wpa_state') == 'COMPLETED' else ''
         state = {'COMPLETED': 'connected', 'SCANNING': 'searching', 'DISCONNECTED': 'not connected',
@@ -2036,7 +2045,12 @@ class UI:
         for i, (k, v) in enumerate(lines):
             d.text((20, 204 + i * 32), k, font=font(20), fill=C_DIM)
             d.text((150, 204 + i * 32), v[:24], font=font(20), fill=C_TXT)
-        if wf['busy']:
+        if ms in ('missing', 'hung'):
+            d.text((20, 332), 'WiFi module %s. Turn the' % ('not found' if ms == 'missing' else 'hangs'), font=font(20), fill=C_WARN)
+            d.text((20, 356), 'printer off, wait 10 s, turn it on.', font=font(20), fill=C_WARN)
+        elif ms == 'reloading':
+            d.text((20, 340), 'Restarting the WiFi module...', font=font(22), fill=C_WARN)
+        elif wf['busy']:
             d.text((20, 340), wf['busy'], font=font(22), fill=C_WARN)
         items = [('SCAN', ('wifi_scan',), C_BTN, 30, 'choose network')]
         if name:

@@ -154,6 +154,12 @@ if ! { [ -f $RUN/dp200-netd.pid ] && kill -0 $(cat $RUN/dp200-netd.pid) 2>/dev/n
     sh $ROOT/dp200/dp200-netd.sh $ROOT </dev/null >> $ROOT/var/log/dp200-netd.log 2>&1 &
     echo $! > $RUN/dp200-netd.pid
 fi
+# a log line whenever the Wi-Fi link goes or comes back (it never touches
+# the driver on this kernel)
+if ! { [ -f $RUN/dp200-wifi-watch.pid ] && kill -0 $(cat $RUN/dp200-wifi-watch.pid) 2>/dev/null; }; then
+    sh $ROOT/dp200/dp200-wifi-watch.sh $ROOT </dev/null >/dev/null 2>&1 &
+    echo $! > $RUN/dp200-wifi-watch.pid
+fi
 # Clock: the stock app set it (hwclock); without it the printer thinks it's
 # 2013 (wrong log names, file dates, Moonraker history). One-shot NTP once
 # the network is up, then save it to the RTC (CR2032 on the board).

@@ -161,6 +161,8 @@ command -v iw >/dev/null && iw dev mlan0 set power_save $PS 2>/dev/null
 sh /dp200/dp200-wifi.sh / &
 sh /dp200/dp200-netd.sh / >> /var/log/dp200-netd.log 2>&1 &
 sh /dp200/dp200-powerkey.sh / >> /var/log/dp200-powerkey.log 2>&1 &
+# logs a lost Wi-Fi link and reloads the driver when the module has hung
+[ -f /dp200/dp200-wifi-watch.sh ] && sh /dp200/dp200-wifi-watch.sh / >/dev/null 2>&1 &
 # (Debian's busybox has no ntpd applet: dp200-sntp.py, Python only, also
 # saves the time to the RTC)
 ( sleep 10; python3 -I /dp200/dp200-sntp.py ) &

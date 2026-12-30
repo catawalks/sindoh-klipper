@@ -21,6 +21,8 @@ NETS = [{'ssid': b'HomeNet', 'level': -40, 'freq': 2412, 'secured': True, 'wep':
         for i in range(6)]
 fake.scan = lambda w, fresh=True: (calls.append(('scan',)) if fresh else None) or list(NETS)
 fake.watchdog = lambda w, state: None
+module = ['ok']                       # what dp200-wifi-watch.sh / the kernel say
+fake.module_state = lambda: module[0]
 fake.connect = lambda w, ssid, psk: calls.append(('connect', ssid, psk)) or (True, 'Connected')
 fake.forget = lambda w, ssid: calls.append(('forget', ssid))
 S.wifi = fake
@@ -55,6 +57,7 @@ def wait_idle():
 
 def tap_box(box):
     u, v = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+    ui.last_up = None            # a fast machine taps twice within the bounce time
     ui.on_touch(('down', u, v))
     ui.on_touch(('up', u, v))
     wait_idle()
@@ -109,6 +112,26 @@ tap('CONNECT')
 check('connect(HomeNet, pasW#134)', ('connect', b'HomeNet', 'pasW#134') in calls)
 check('back on the wifi page', ui.screen == 'wifi')
 check('password cleared from memory', ui.wf['text'] == '')
+# the WiFi module is gone (hung, off the USB) or its driver is being reloaded
+drawn = []
+_text = S.ImageDraw.ImageDraw.text
+S.ImageDraw.ImageDraw.text = lambda self, xy, text, *a, **k: drawn.append(str(text)) or _text(self, xy, text, *a, **k)
+def page_text():
+    drawn.clear(); ui.msg = None; render()
+    return ' '.join(drawn)
+module[0] = 'missing'; n = len(calls)
+check('module missing: the page says so', 'WiFi module not found' in page_text() and 'wait 10 s' in page_text())
+check('module missing: no stale network name at once', 'HomeNet' not in page_text() and 'connected' in page_text()); shot('module_missing')
+ui.wifi_refresh(); wait_idle()
+check('module missing: no stale network name', 'HomeNet' not in page_text())
+tap('SCAN'); check('module missing: SCAN asks nothing of it', len(calls) == n and not ui.wf['busy'])
+ui.screen = 'wifi'; module[0] = 'hung'
+check('module hangs: the page says so', 'WiFi module hangs' in page_text() and 'wait 10 s' in page_text())
+module[0] = 'reloading'
+check('driver reload: the page says so', 'Restarting the WiFi module' in page_text())
+module[0] = 'ok'; ui.wifi_refresh(); wait_idle()
+check('module back: status again', 'HomeNet' in page_text() and 'not found' not in page_text())
+S.ImageDraw.ImageDraw.text = _text
 # open network: asks first
 tap('SCAN')
 tap_action(lambda a: a[0] == 'wifi_pick' and a[1]['ssid'] == b'CoffeeShop')

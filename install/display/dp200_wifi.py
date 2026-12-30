@@ -30,8 +30,24 @@ HEADER = ('# Saved WiFi networks (dp200_wifi.py / the touch screen).\n'
 # scan list.
 FREQS_24 = ' '.join(str(f) for f in list(range(2412, 2473, 5)) + [2484])
 
+IFACE = '/sys/class/net/mlan0'
+WATCH = '/run/dp200/wifi_state'       # written by dp200-wifi-watch.sh
+
 class WpaError(Exception):
     pass
+
+def module_state():
+    """'ok'; 'missing': the kernel has no WiFi interface (the module did not
+    start, or hung and left the USB: only cutting the printer's power brings
+    it back, 2026-12-29); 'hung': it is there but takes no more commands
+    (same cure); 'reloading': dp200-wifi-watch.sh is reloading its driver."""
+    try:
+        s = open(WATCH).read().strip()
+        if s in ('reloading', 'hung'):
+            return s
+    except OSError:
+        pass
+    return 'ok' if os.path.exists(IFACE) else 'missing'
 
 class WpaCtrl:
     """wpa_supplicant control-socket client. The client socket lives in the

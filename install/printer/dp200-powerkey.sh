@@ -57,7 +57,9 @@ shutdown_now() {        # $1 = reboot | poweroff
     rm -rf $F
     [ -d $ROOT$F ] && cp -r $ROOT$F $F
     [ -f $F/5.fb ] && cat $F/5.fb > /dev/fb0
-    [ -f ${DP200_RUN:-/var/run}/dp200-netd.pid ] && kill $(cat ${DP200_RUN:-/var/run}/dp200-netd.pid) 2>/dev/null
+    for p in netd wifi-watch; do
+        [ -f ${DP200_RUN:-/var/run}/dp200-$p.pid ] && kill $(cat ${DP200_RUN:-/var/run}/dp200-$p.pid) 2>/dev/null
+    done
     for p in $(ps | grep '[w]pa_cli' | awk '{print $1}'); do kill $p; done
     sleep 1
     . $ROOT/dp200/dp200-mounts.sh
