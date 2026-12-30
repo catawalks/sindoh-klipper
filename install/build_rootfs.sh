@@ -77,6 +77,8 @@ echo "== 4. Klipper + Moonraker (this compiles python wheels under qemu; slow)"
 # the UPC MCU port and the host modules (nothing is copied in from here)
 sh "$PORT/klipper/get_fork.sh" "$KHOME/klipper"
 [ -d "$KHOME/moonraker" ] || as_user "git clone --depth 1 https://github.com/Arksine/moonraker ~/moonraker"
+# our component for dp200_moonraker.conf's [dp200_storage] (room for G-code)
+install -m 644 "$HERE/moonraker/dp200_storage.py" "$KHOME/moonraker/moonraker/components/"
 as_user "python3 -m venv ~/klippy-env && ~/klippy-env/bin/pip install -q -r ~/klipper/scripts/klippy-requirements.txt"
 as_user "python3 -m venv ~/moonraker-env && ~/moonraker-env/bin/pip install -q -r ~/moonraker/scripts/moonraker-requirements.txt"
 # Pre-build Klipper's host C helper so the first start on the printer is fast

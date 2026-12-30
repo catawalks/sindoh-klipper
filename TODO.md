@@ -426,15 +426,19 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   - at the printer: an upload during a print; Mainsail's pop-up on the files
     page; saving `printer.cfg` and uploading with a card pulled (stick install
     only);
-  - **the flash of the dev DP200 writes slowly:** 16 MB of random data took
-    more than 75 s to reach it (`sync`), and Moonraker stood still for 43 s
-    while its own delete of a 70 MB file ran. Real G-code shrinks to about a
-    third. Find out whether that is the NAND driver or UBIFS at work, and
-    whether a delete during a print is safe (the screen's STOP goes through
+  - **the flash writes slowly under our kernel** (dev DP200,
+    2026-12-30): 4.2 MB of G-code text took 8 s to reach it, with the CPU
+    idle, which is about 8 ms a page where the chip needs well under one;
+    16 MB of random data took more than 75 s. Moonraker stood still for
+    43 s, by the log's order while its own delete of a 70 MB file ran.
+    Suspect: a short sleep in the NAND driver's write path. The kernel runs
+    at `HZ=100` without high-resolution timers (`/proc/timer_list`: 10 ms),
+    so any `usleep_range` lasts up to 10 ms. To do, with the build box on:
+    read the wait calls in `marvell_nand.c`, try a busy wait or
+    `CONFIG_HIGH_RES_TIMERS`, RAM-boot it, time the same file. Until then,
+    do not delete big files during a print (the screen's STOP goes through
     Moonraker);
   - our mainline root does not mount a card or stick for G-code;
-    `rootfs_inside.sh` and `build_rootfs.sh` do not copy the component although
-    the shipped configuration names it (Moonraker warns);
   - optional: a screen page to delete the files longest not used, with a
     confirmation; the component on the 1X and 2X. Owner: is a 15 MB reserve
     right?

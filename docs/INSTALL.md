@@ -143,7 +143,9 @@ broadcast its name, use **HIDDEN**. If the printer can't reach Klipper, the
 ## More room for G-code (from v0.1.1; not in v0.1.0)
 
 In v0.1.0, G-code is stored on the printer's internal flash only, which is
-small: delete old files in Mainsail when uploads start to fail.
+small: delete old files in Mainsail when uploads start to fail. In the next
+release (v0.1.2) an upload that does not fit is refused with a message that
+names the files you have not used for the longest time.
 
 From v0.1.1 a microSD card in the mainboard's slot, or a USB stick, can
 hold the G-code instead:

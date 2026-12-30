@@ -32,6 +32,9 @@ echo "== 5. Klipper + Moonraker (native pip builds; slow on the PJ4)"
 # the UPC MCU port and the host modules (nothing is copied in from here)
 sh $PORT/klipper/get_fork.sh $KHOME/klipper
 [ -d $KHOME/moonraker ] || as_user "git clone --depth 1 https://github.com/Arksine/moonraker ~/moonraker"
+# our component for dp200_moonraker.conf's [dp200_storage] (room for G-code)
+install -o klipper -g klipper -m 644 $PORT/install/moonraker/dp200_storage.py \
+    $KHOME/moonraker/moonraker/components/dp200_storage.py
 [ -x $KHOME/klippy-env/bin/python ] || as_user "python3 -m venv ~/klippy-env"
 as_user "TMPDIR=~/.cache/tmp; mkdir -p \$TMPDIR; export TMPDIR; ~/klippy-env/bin/pip install -q -r ~/klipper/scripts/klippy-requirements.txt"
 [ -x $KHOME/moonraker-env/bin/python ] || as_user "python3 -m venv ~/moonraker-env"
