@@ -5,6 +5,36 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2026-12-30
+
+- **Wi-Fi watch** (`dp200-wifi-watch.sh`, `50a01ae`; owner: build it):
+  a log line per lost link, one saved log set per outage, and on our
+  kernel a driver reload when two scans find no network at all. Not after
+  a command timeout and not without `mlan0`: the unload would then be a
+  bare USB reset, which has lost the module before. Every saved set now
+  has `dmesg` and our own logs whatever their age. The WiFi page says when
+  the printer has to be switched off. 16 simulated failures on the PC
+  (`tools/test_dp200_wifi_watch.sh`); on the dev DP200 a reload took about
+  10 s, a killed `wpa_supplicant` was noticed and recovered by itself, and
+  the watch starts at boot.
+- **No program can cut the Wi-Fi module's power:** hub ports and root
+  port switched off for 10 s, module and camera kept their supply
+  (sindoh-kernel `docs/wifi_88w8782.md`).
+- **The work stick's payload ran on a DP200:** the Klipper, firmware and
+  shipped config of `f190c61f`, started on the dev DP200 from a folder of
+  its own, reached "ready" in 6 s. No motion, no heat.
+- **Dev DP200 brought up to date:** Klipper `7d2202c22` (was the
+  "beeper" build, same code but for `bed_tilt.py`), `dp200_printer.cfg`
+  and `dp200_macros.cfg` (8 h pause, filament guide option), all
+  `/dp200/*.sh`. Backups: `klippy.before_20261230`, `*.before_20261230`,
+  `/root/before_78_20261230`.
+- **DP201 open filament:** the stick file also clears the 2017 firmware's
+  "on" value; the history in the dev printer's NAND image shows how the
+  service switch gets set (`sindoh` `9c7cf4e`).
+- **Accelerometer:** `/dev/klipper_adxl` (TODO 19). 28b checked:
+  `rootfs_inside.sh` builds `c_helper.so` with the root's own gcc before
+  the runtime image leaves gcc out.
+
 ## 2026-12-29
 
 - **Dev DP200 Wi-Fi loss** (owner's report): looked at the two log

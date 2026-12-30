@@ -118,34 +118,25 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   hot pass over the old layer without extruding has no evidence for it
   and would need a pull test of two parts to justify.
 - 76. **DP201 open filament: waiting for a DP201 owner's run.**
-  `sindoh` repo, `DP201_Open_Filament/` (2026-12-29): a stick file
-  that sets a listed Q ID, the service switch `openCartridge` and the
-  cloud setting off, and one that undoes it. Read against
-  RODIN_200730_2 and tested on the PC only. To hear back: does OPEN
-  MATERIAL appear in the settings, does a load and a print work, is
-  the cartridge lever in the way. Owner 12-29: on a DP200 the `Q`
-  alone brings OPEN MATERIAL up, which our reading of the screen code
-  does not explain (it wants the service switch too). The dev
-  printer's stock settings of 11-07 (`nand_images\stage2\
-  stock_settings_20261107.tgz`) have the switch at 1, so the code fits
-  that printer; what set it is unknown. The work DP200's database
-  would be a second sample.
-- 78. **Dev DP200 lost Wi-Fi and a warm reboot did not bring it back**
-  (owner, 2026-12-29; up since 12-08). What the saved logs show: no
-  name resolution from at least 12-28 00:08 UTC (older logs were not
-  kept, so when and why it dropped is unknown); the Wi-Fi watchdog
-  wrote nothing in those two days; after the reboot from the power
-  menu the init log says "no mlan0 after 45 s: Wi-Fi not started",
-  then "wpa_cli action daemon failed" (the screen's "wpa_supplicant
-  not reachable"). A full power-off and cold boot brought it back, so
-  the module (Marvell USB, hub port 2-1.1) was most likely hung: a warm
-  reboot does not take its power away. The kernel log is not in the
-  saved sets, so whether it failed to enumerate or to take its
-  firmware is not known. Proposed: (a) `save-logs` also keeps `dmesg`
-  and the init and netd logs whatever their age; (b) the watchdog logs
-  a line when the link is gone and tries a module reload, then a USB
-  re-bind of the hub port; (c) a screen hint "power off and on" when
-  mlan0 is missing. Stock kernel printers were not seen doing this.
+  `sindoh` repo, `DP201_Open_Filament/`: a stick file that sets a listed
+  Q ID and the service switch, turns the cloud setting off and clears a
+  value left by the 2017 "_open" firmware (added 2026-12-30: without it
+  such a printer stays stuck), and one that undoes it. PC-tested only.
+  To hear back: does OPEN MATERIAL appear in the settings, does a load
+  and a print work, is the cartridge lever in the way. The work DP200's
+  database (the read script on the stick) is a second sample for the
+  service switch: on the dev printer it was set in a step of its own,
+  neither by the Q nor by an update.
+- 78. **Dev DP200's Wi-Fi loss: watch for the next one.** Since
+  2026-12-30 `dp200-wifi-watch.sh` logs every loss, saves a log set with
+  the kernel log and reloads the driver when that is safe; the WiFi page
+  says when the printer must be switched off. If it happens again: read
+  the saved set (`logs_*_wifi.tgz`, in Mainsail's log list) before
+  anything else; what made the module hang is not known. Owner: the
+  6-wire cable at the lower left of the mainboard (6-pin plug near the
+  USB sockets): does it go to the Wi-Fi card, and where do the wires go
+  that are not power or USB data? A reset wire would be the only way to
+  recover a hung module without switching off.
 - 77. **Model survey v1.3: waiting for a report from a 3.2 kernel
   printer** (DP200 family or 3DWOX 1). v1.0 to v1.2 saved nothing
   there (the stick check looked in `/sys/class/block`, which that
@@ -196,9 +187,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   2026-12-29, in `_update_rodin`; repacked on the PC from `ea217a89`
   at port `4f519f1`: screen, Wi-Fi and start scripts, macros with the
   filament guide option and the 8 h pause, Mainsail's printer name;
-  same firmware and Debian root). The payload itself has not run on
-  a DP200; its screen code passed all seven screen tests on the dev
-  DP200 (12-29, stubbed, nothing sent). The stick keeps
+  same firmware and Debian root). Its Klipper, firmware and shipped
+  config reached "ready" on the dev DP200 (2026-12-30, no motion) and
+  its screen code passed all seven screen tests there; its start scripts
+  run only on the stock kernel, so they are new on the work printer. The
+  stick keeps
   `ea217a89` in `_update_rodin_KlipperInstall_ea217a89` as the way
   back. After the upgrade: home it, a load and an unload, Wi-Fi, the
   screen pages. Check `dp200_machine.cfg` (motor currents from its own
@@ -446,8 +439,7 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   on halt (sindoh-kernel `522c6c9`) is compiled only: build an image,
   RAM-boot it, test Shutdown, before any mtd0 write (owner's OK).
 - 28. First real root or payload build that takes Klipper from the
-  fork (`klipper/get_fork.sh`); 28b: check `install/rootfs_inside.sh`
-  builds `c_helper.so` (the NAND root has no gcc); 50: a
+  fork (`klipper/get_fork.sh`); 50: a
   `make_payload.sh` build on the card root, with its SSH key refusal.
 - 28c. `UPC_STEP_ARM` (fork, default off): turn on only if the speed
   work (12) shows the step firmware is the limit.
@@ -499,8 +491,8 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   a never-seen address was left alone, and stock on the 1X/2X is
   dual-band too. Open: (a) watch whether it comes back on the dev
   DP200 (disconnects in `dmesg`); (b) what creates the record is not
-  known, so users can hit it: a troubleshooting line for the release
-  notes (restart the access point or turn band steering off), and,
+  known, so users can hit it (a troubleshooting line is in the draft
+  release notes since 2026-12-30), and,
   untested, a "reject" answer to the steering request instead of
   wpa_supplicant's "accept" (needs a patched wpa_supplicant).
 - 26b. **Watchdog's return to the preferred network:** fixed in the
@@ -525,11 +517,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### Input shaper sensor
 
-- 19. **Make the sensor setup part of the install:** a stable name for
-  the board's port (it becomes `/dev/ttyACM1` after a replug);
-  `rc.dp200` to set group dialout / mode 660 on it; numpy for the NAND
-  root (`setup_numpy.sh` needs apt); the stock-kernel path is untested
-  with a sensor.
+- 19. **Sensor setup as part of the install:** the board's fixed name
+  (`/dev/klipper_adxl`, `dp200-netd.sh`) is written and PC-tested
+  (2026-12-30): check it once with the sensor plugged in, also after a
+  replug. Left: numpy for the NAND root (`setup_numpy.sh` needs apt and
+  about 25 MB); the stock-kernel path is untested with a sensor.
 
 ### Shelved (owner's decision; not to be picked up unasked)
 
