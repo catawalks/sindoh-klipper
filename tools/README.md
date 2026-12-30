@@ -95,6 +95,7 @@ NAND writes need the owner's OK every time; see
 | `mtd0_kernel_update.sh` | Replace our kernel in NAND (owner's OK) |
 | `end_goal_stage4.sh`, `end_goal_stage5.sh` | Steps of the end-goal install on the dev printer |
 | `nand_*.py`, `nand_*.sh`, `bulkread.py`, `pagetest.sh`, `nfcregs.py`, `ndcrpoke.py` | NAND read checks, soaks and controller register dumps |
+| `nand_prog_speed.py` | On the printer: time file writes on the NAND root, old and new program wait in turn (sindoh-kernel patch 0029) |
 | `ubi_*.py`, `ubi_*.sh`, `mtd3_rewrite_check.py` | UBI checks and the staged write tests |
 | `hang_logger.sh` | Log what a hanging kernel still exposes |
 | `jtagulator.py` | Talk to a JTAGulator |

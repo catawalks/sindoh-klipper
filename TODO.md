@@ -430,25 +430,26 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   - at the printer: an upload during a print; Mainsail's pop-up on the files
     page; saving `printer.cfg` and uploading with a card pulled (stick install
     only);
-  - **the flash writes slowly under our kernel** (dev DP200,
-    2026-12-30): 4.2 MB of G-code text took 8 s to reach it, with the CPU
-    idle, which is about 8 ms a page where the chip needs well under one;
-    16 MB of random data took more than 75 s. Moonraker stood still for
-    43 s, by the log's order while its own delete of a 70 MB file ran.
-    Suspect: a short sleep in the NAND driver's write path. The kernel runs
-    at `HZ=100` without high-resolution timers (`/proc/timer_list`: 10 ms),
-    so any `usleep_range` lasts up to 10 ms. To do, with the build box on:
-    read the wait calls in `marvell_nand.c`, try a busy wait or
-    `CONFIG_HIGH_RES_TIMERS`, RAM-boot it, time the same file. Until then,
-    do not delete big files during a print (the screen's STOP goes through
+  - **the flash writes slowly under our kernel**: cause found and fix built
+    2026-12-30 (sindoh-kernel patch 0029), not run yet. The driver's wait
+    after each 2 KB page slept until the next 10 ms timer tick, so at most
+    100 pages/s (0.18 MB/s of random data, about 0.5 MB/s of G-code). It now
+    waits for the controller's interrupt, as Sindoh's driver does. The
+    test image `m1-nandboot-nandprog.uimg` (`1124276b`) is in the dev
+    DP200's card gap. Next, with the serial cable on the DP200:
+    `sd_raw_boot.sh` with that image, then `nand_prog_speed.py` on the
+    printer (old and new wait in turn: speed, md5, missed interrupts), a
+    remount check and a soak; mtd0 only with the owner's OK. Until then, do
+    not delete big files during a print (the screen's STOP goes through
     Moonraker);
   - our mainline root does not mount a card or stick for G-code;
   - optional: a screen page to delete the files longest not used, with a
     confirmation; the component on the 1X and 2X. Owner: is a 15 MB reserve
     right?
 - 48. **Power off on our kernel:** the fix that stops the hang watchdog
-  on halt (sindoh-kernel `522c6c9`) is compiled only: build an image,
-  RAM-boot it, test Shutdown, before any mtd0 write (owner's OK).
+  on halt (sindoh-kernel `522c6c9`) is in the test image of item 40
+  (`1124276b`): RAM-boot it, test Shutdown, before any mtd0 write
+  (owner's OK).
 - 28. First real root or payload build that takes Klipper from the
   fork (`klipper/get_fork.sh`); 50: a
   `make_payload.sh` build on the card root, with its SSH key refusal.
@@ -489,7 +490,8 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 36. **Stage 8:** the work printer. 37. **Stage 9:** release checklist.
 - 24. **Initramfs:** its own log, the closed mtd6 write window and the refusal
   of a stock root are written and tested on the PC (sindoh-kernel `56a220e`).
-  Open: build it with the next kernel, RAM-boot it, before stage 6.
+  Open: it is in the test image of item 40 (`1124276b`); RAM-boot it,
+  before stage 6.
 
 ### Wi-Fi and network
 

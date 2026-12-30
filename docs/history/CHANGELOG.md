@@ -7,6 +7,18 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-30
 
+- **Slow flash writes: cause found, fix built** (TODO 40; sindoh-kernel
+  `7670206`, `73e3ba6`). Measured on the idle dev DP200: 94.6 to 94.9 pages/s,
+  CPU idle, no NAND interrupts. The wait after each page slept 100 us, which
+  lasts until the next 10 ms tick; a trace of November shows one page taking
+  10.000 ms. Patch 0029 waits for the interrupt instead. Reviewed by separate
+  agents against Sindoh's driver: no fault found in the code. Not run on a
+  printer yet. New: `tools/nand_prog_speed.py`.
+- **The kernel repository could not have rebuilt the running kernel:** the
+  final two-CPU freeze fix (new 0012, 0024, 0025, `nandboot.config`) and the
+  Wi-Fi reload patch 0028 were only on the build box. Copied in. A build from
+  the repository now has the running image's sources and config, plus the
+  changes made since.
 - **Wi-Fi watch** (`dp200-wifi-watch.sh`, `50a01ae`; owner: build it):
   a log line per lost link, one saved log set per outage, and on our
   kernel a driver reload when two scans find no network at all. Not after
