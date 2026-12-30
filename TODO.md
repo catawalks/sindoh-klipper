@@ -130,6 +130,22 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   stock_settings_20261107.tgz`) have the switch at 1, so the code fits
   that printer; what set it is unknown. The work DP200's database
   would be a second sample.
+- 78. **Dev DP200 lost Wi-Fi and a warm reboot did not bring it back**
+  (owner, 2026-12-29; up since 12-08). What the saved logs show: no
+  name resolution from at least 12-28 00:08 UTC (older logs were not
+  kept, so when and why it dropped is unknown); the Wi-Fi watchdog
+  wrote nothing in those two days; after the reboot from the power
+  menu the init log says "no mlan0 after 45 s: Wi-Fi not started",
+  then "wpa_cli action daemon failed" (the screen's "wpa_supplicant
+  not reachable"). A full power-off and cold boot brought it back, so
+  the module (Marvell USB, hub port 2-1.1) was most likely hung: a warm
+  reboot does not take its power away. The kernel log is not in the
+  saved sets, so whether it failed to enumerate or to take its
+  firmware is not known. Proposed: (a) `save-logs` also keeps `dmesg`
+  and the init and netd logs whatever their age; (b) the watchdog logs
+  a line when the link is gone and tries a module reload, then a USB
+  re-bind of the hub port; (c) a screen hint "power off and on" when
+  mlan0 is missing. Stock kernel printers were not seen doing this.
 - 77. **Model survey v1.3: waiting for a report from a 3.2 kernel
   printer** (DP200 family or 3DWOX 1). v1.0 to v1.2 saved nothing
   there (the stick check looked in `/sys/class/block`, which that
@@ -180,8 +196,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   2026-12-29, in `_update_rodin`; repacked on the PC from `ea217a89`
   at port `4f519f1`: screen, Wi-Fi and start scripts, macros with the
   filament guide option and the 8 h pause, Mainsail's printer name;
-  same firmware and Debian root). Not run on any DP200: the dev printer
-  was off, and two screen tests need a live DP200. The stick keeps
+  same firmware and Debian root). The payload itself has not run on
+  a DP200; its screen code passed all seven screen tests on the dev
+  DP200 (12-29, stubbed, nothing sent). The stick keeps
   `ea217a89` in `_update_rodin_KlipperInstall_ea217a89` as the way
   back. After the upgrade: home it, a load and an unload, Wi-Fi, the
   screen pages. Check `dp200_machine.cfg` (motor currents from its own

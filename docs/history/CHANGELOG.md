@@ -7,6 +7,11 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-29
 
+- **Dev DP200 Wi-Fi loss** (owner's report): looked at the two log
+  sets it saved; findings and proposals in TODO 78. It is at
+  10.10.0.21 again (it was not off earlier that day, as assumed from
+  one address: it was up without a network). The seven screen tests
+  were then run on it against the new payload's screen code: all pass.
 - **Work stick prepared for the work DP200** (owner): test payload
   `f190c61f` (build `4f519f1`), repacked on the PC from `ea217a89`
   with `tools/payload_repack.py` (now also carries `printer_name.py`);
