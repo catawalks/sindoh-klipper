@@ -80,6 +80,8 @@ end-goal install ([end_goal_install_plan.md](end_goal_install_plan.md)).
   a 3 s hold of the front button.
 - Limits: 197 mm/s, `max_accel` 2500; Z zero by paper test; X in the
   stock and slicer frame (0 at the bed's left edge).
+- Install, update and uninstall sticks: written and PC-tested, none has
+  run on a 1X (TODO, "1X install leftovers").
 - Plans: [1x_port_plan.md](1x_port_plan.md),
   [1x_install_plan.md](1x_install_plan.md); stock facts in sindoh
   `docs/1x.md` and `docs/1x_stock_routines.md`.

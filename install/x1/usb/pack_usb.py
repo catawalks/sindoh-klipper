@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pack the run-from-USB start files for a stick.
 
-    python -I pack_usb.py --survey DIR --out OUT [--model 1x|2x|7x|dp200|3dwox1|all|1x-remove|1x-update]
+    python -I pack_usb.py --survey DIR --out OUT [--model 1x|2x|7x|dp200|3dwox1|all|1x-install|1x-remove|1x-update]
 
 DIR is a checkout of catawalks/sindoh-model-survey (for she_crypto.py and
 its model table). Writes OUT/<model folder>/unmistakable_klipper_usb.she,
@@ -20,10 +20,13 @@ DP200 family and the 3DWOX 1 get
 ../../usb/unmistakable_klipper_portable.sh (another stock system, another
 script).
 
-Two more, for a 1X with our system installed (docs/1x_install_plan.md),
-each written to a folder of its own because each needs a stick of its own
-(they refuse to run next to another start file); not part of "all":
+Three more, to install our system on a 1X, remove and update it
+(docs/1x_install_plan.md), each written to a folder of its own because each
+needs a stick of its own (they refuse to run next to another start file);
+not part of "all":
 
+    1x-install  OUT/1x-install/_update_rodin_1x/unmistakable_klipper_install_1x.she
+                (the archive next to it: make_update_1x.py --root)
     1x-remove   OUT/1x-remove/_update_rodin_1x/unmistakable_klipper_remove_1x.she
     1x-update   OUT/1x-update/_update_rodin_1x/unmistakable_klipper_update_1x.she
                 (the archive next to it: make_update_1x.py)
@@ -56,6 +59,7 @@ MODELS = {
 }
 # sticks of their own: model -> the script, whose name stock sees
 SINGLE = {
+    "1x-install": "unmistakable_klipper_install_1x.sh",
     "1x-remove": "unmistakable_klipper_remove_1x.sh",
     "1x-update": "unmistakable_klipper_update_1x.sh",
 }

@@ -49,6 +49,13 @@ files in this folder; `git log` has the rest.
   (no heated bed), GUIDE shown without its macro, the 7X's head sides
   swapped on two pages, NETWORK naming Sindoh's screen after a cold start.
   Running on the dev DP200 and the 2X.
+- **1X installer stick** (`unmistakable_klipper_install_1x.sh`, archive from
+  `make_update_1x.py --root`, `pack_usb.py --model 1x-install`): written and
+  PC-tested (215 checks), not run on a 1X. The uninstall stick now deletes
+  `boot.sh` first, and both halt Sindoh's file check before they delete the
+  start file (it could have asked for a recovery boot). `check_stick_root.py`
+  reads every text file in the settings folders; `build_root_1x.sh` copies
+  the three network scripts.
 - **1X uninstall and update from a USB stick**: written and PC-tested (119
   checks), not run on a 1X.
 - **Firmware reads written up** (`74762d4`): Z ready height, DP200 Z

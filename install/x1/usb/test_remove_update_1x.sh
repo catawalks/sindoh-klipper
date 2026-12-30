@@ -17,6 +17,9 @@
 # Answers to the questions on the screen come from a list per run: touch,
 # pull (the stick is taken out), noise (keywait ended without a touch),
 # busy (a touch, and a print is started meanwhile).
+#
+# test_install_1x.sh reads this file for its fake printer (LIB=1: nothing
+# is run here then).
 SHELL_UT=${1:-dash}; TOOLS=${2:+$2:}
 HERE=$(cd "$(dirname "$0")" && pwd)
 X1=$HERE/..
@@ -26,6 +29,7 @@ trap 'rm -rf "${T:?}"' EXIT
 export LC_ALL=C
 RM=unmistakable_klipper_remove_1x
 UP=unmistakable_klipper_update_1x
+IN=unmistakable_klipper_install_1x
 check() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; fi; }
 
 # ---- stand-in programs
@@ -62,7 +66,10 @@ case "$*" in
 */tar\ *) exec tar -xzf - -C $R/update_new ;;
 *check.py*) shift 2; for a; do set -- "$@" "$R$a"; shift; done; exec python3 -B "$@" ;;
 *KLIPPY_OK*) [ -e $F/klippy_bad ] && { echo "Traceback"; exit 1; }
-    : > $R/update_new/files/root/home/klipper/klipper/klippy/chelper/c_helper.so; echo KLIPPY_OK ;;
+    [ -d $R/update_new ] && R=$R/update_new/files/root
+    : > $R/home/klipper/klipper/klippy/chelper/c_helper.so; echo KLIPPY_OK ;;
+*MOONRAKER_OK*) [ -e $F/moonraker_bad ] && { echo "Traceback"; exit 1; }
+    echo MOONRAKER_OK ;;
 esac
 exit 0
 EOS
@@ -90,6 +97,7 @@ mv() {
 }
 # CUTRM=n: the power goes in the middle of the nth deletion in our folder
 rm() {
+    case "$*" in *init.d/S99klipper) echo "delete start file" >> $F/calls ;; esac
     case "$*" in "-rf "*userdata/klipper*)
         n=$(( $(cat $F/rm 2>/dev/null || echo 0) + 1 )); echo $n > $F/rm
         [ "$n" = "$CUTRM" ] && { command rm -rf "${2:?}/stage" "${2:?}/boot.sh"; exit 99; } ;;
@@ -168,13 +176,13 @@ run() {
         -e 's#/updating_#@F@/updating_#g' $HERE/$s.sh > $F/s.sh
     # nothing of this PC may be in reach
     if sed 's/#.*//' $F/s.sh | grep -nE "(^|[^A-Za-z0-9_@}/.])/(userdata|etc/init|tmp/|proc/|sys/|app/|updating)"; then echo "FAIL  $s: a path is not in the work folder"; exit 1; fi
-    { cat $T/front.sh; sed "s#@F@#$F#g" $F/s.sh; } > $F/tmp/$s.sh
+    { cat $T/front.sh $FRONT2; sed "s#@F@#$F#g" $F/s.sh; } > $F/tmp/$s.sh
     # (umask 0, as under mdev)
     (umask 0; CUT=$CUT FAIL=$FAIL CUTRM=$CUTRM PATH=$T/bin:$TOOLS$PATH exec $SHELL_UT $F/tmp/$s.sh $D) > $F/out 2>&1
     RC=$?
 }
 # every file of a folder: mode, name, link target, contents
-list() { (cd "$1" && { find . \( -type f -o -type l \) -printf '%m %p %l\n' | sort; find . -type f | sort | xargs -r md5sum; }); }
+list() { (cd "$1" && { find . \( -type f -o -type l \) -printf '%m %p %l\n' | sort; find . -type f -print0 | sort -z | xargs -0 -r md5sum; }); }
 outside() { list $F/app; list $F/etc; list $F/sys; }          # Sindoh's side
 rebooted() { grep -q '^reboot' $F/calls; }
 no_vendor() { ! grep -q "VENDOR STARTED" $F/calls; }
@@ -195,6 +203,11 @@ t_remove() {
 
     printer r_cancel; stick $RM; BEFORE=$(list $B); run $RM noise pull
     check "remove, no real touch, then stick out: nothing changed" "same && [ -e $F/etc/init.d/S99klipper ] && ! rebooted && [ $RC = 1 ]"
+    # Sindoh's file check wants a recovery boot when a file it has listed is gone
+    printer r_fcheck; proc 110 "/bin/sh /app/recovery.check.sh --post-file-integrity all"; stick $RM; run $RM pull
+    check "remove cancelled: Sindoh's file check goes on" "! grep -q 'kill -[A-Z]* 110' $F/calls && ! grep -q '^delete start file' $F/calls"
+    stick $RM; run $RM touch touch touch
+    check "remove, Sindoh's file check at work: halted before the start file is deleted" "[ ! -e $F/etc/init.d/S99klipper ] && grep -A1 'kill -STOP 110' $F/calls | grep -q '^delete start file'"
     printer r_steps; stick $RM; run $RM touch pull
     check "remove, stick out at the second question: hook gone, files kept, restart" "[ ! -e $F/etc/init.d/S99klipper ] && [ -f $B/boot.sh ] && rebooted && said 'our files are kept / Restarting'"
     stick $RM; run $RM touch pull
@@ -207,7 +220,7 @@ t_remove() {
     check "remove, prints kept twice: both there" "[ \"\$(cd $B && find . -type f | sort | tr '\n' ' ')\" = './gcodes/a ./gcodes_2/part.gcode ' ]"
 }
 t_more() {
-    printer m_cut; stick $RM; CUTRM=3 run $RM touch touch pull
+    printer m_cut; stick $RM; CUTRM=2 run $RM touch touch pull
     check "remove, power cut while deleting: hook already gone, prints already safe" "[ $RC = 99 ] && [ ! -e $F/etc/init.d/S99klipper ] && [ -d $B/root ] && [ -f $B/gcodes/part.gcode ]"
     stick $RM; run $RM touch pull
     check "  and once more: the rest deleted, prints kept" "[ \"\$(cd $B && find . -type f)\" = ./gcodes/part.gcode ] && rebooted"
@@ -293,7 +306,7 @@ port, out = sys.argv[1:]
 src = open(port + '/install/x1/usb/make_update_1x.py').read()
 ns = {'__file__': port + '/install/x1/usb/make_update_1x.py', '__name__': 'x'}
 exec(compile(src, 'make_update_1x.py', 'exec'), ns)
-for f in list(ns['FILES'].values()) + ['install/x1/usb/make_update_1x.py']:
+for f in list(ns['FILES'].values()) + ['install/x1/usb/make_update_1x.py', 'install/x1/usb/check_stick_root.py']:
     os.makedirs(os.path.dirname(out + '/' + f), exist_ok=True)
     shutil.copyfile(port + '/' + f, out + '/' + f)
 EOP
@@ -315,7 +328,7 @@ t_build() {
     check "builder refuses firmware that does not match its md5" "! python3 -I $T/port/install/x1/usb/make_update_1x.py --klipper $T/klipper --fw $T/fw2 --out $T/upd2 > /dev/null 2>&1"
     check "what the scripts rely on is in ours: the dry stop, its two answers, the flags" "grep -q 'power reboot|poweroff|stock \[dry\]' $X1/x1_web.sh && grep -q 'HEATER CHECK FAILED' $X1/x1_web.sh && grep -q 'cores held, heater outputs off' $X1/x1_stop.sh && grep -q 'say \"starting Klipper\"' $X1/x1_boot.sh && grep -q 'BASE/BOOT_STOCK ' $X1/x1_hook.sh && grep -q 'COLD_MANUAL' $X1/x1_hook.sh"
     sh_part() { sed -n '/^# ==== shared:/,/^# ==== end of the shared part/p' $HERE/$1.sh; }
-    check "the shared part is the same in both scripts" "[ \"\$(sh_part $RM | wc -l)\" -gt 100 ] && [ \"\$(sh_part $RM)\" = \"\$(sh_part $UP)\" ]"
+    check "the shared part is the same in all three scripts" "[ \"\$(sh_part $RM | wc -l)\" -gt 100 ] && [ \"\$(sh_part $RM)\" = \"\$(sh_part $UP)\" ] && [ \"\$(sh_part $RM)\" = \"\$(sh_part $IN)\" ]"
 }
 load() { stick $UP; cp $T/upd/x1_klipper_update.* $D/; }
 # an archive with something wrong in it, but with the right outer md5:
@@ -401,6 +414,7 @@ t_cut() {       # $1 = the exchange step at which the power goes
     check "  step $1: stick in, touch: every file as before, our start again" "same && rebooted"
 }
 
+[ -n "$LIB" ] && return 0
 build || { echo "FAIL  the archive for the tests"; cat $T/build.out; exit 1; }
 N=$(( $(tar -xzOf $T/upd/x1_klipper_update.tar.gz UNITS | wc -l) + 5 ))
 i=0

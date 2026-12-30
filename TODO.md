@@ -350,13 +350,22 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   its slicer goes to 110 C, its error comes above 120 C while heating. 115
   would fit; owner's decision, needed only for bed targets of 101 to 110 C.
 - **1X install leftovers**
-  ([docs/1x_install_plan.md](docs/1x_install_plan.md)): the uninstall and
-  update sticks are written and PC-tested, not run on a 1X. First run with the
-  owner at the printer: update, go back with the same stick, then the uninstall
-  with the stick taken out at the second question. Before it: a firmware set of
-  the commit in `klipper/FORK` (`build_fw_6270.sh`), then `make_update_1x.py`.
-  Still to write: the installer stick; `build_root_1x.sh` copying the three
-  network scripts; Wi-Fi set-up from our screen on the cold start.
+  ([docs/1x_install_plan.md](docs/1x_install_plan.md)): the install,
+  uninstall and update sticks are written and PC-tested, none has run on a
+  1X. First runs with the owner at the printer, serial cable connected, bed
+  empty: (1) update, go back with the same stick; (2) uninstall with the
+  stick taken out at the second question, then the install stick, which
+  only puts the start file back; (3) copy the root and
+  `/userdata/klipper/ssh` to the PC, uninstall everything, install from the
+  stick, put the SSH key back (the archive holds none), compare
+  `x1_machine.cfg`, home, heat. Look at in (1): is a stick noticed while our
+  system runs from a cold start? It is one of the ways back to Sindoh.
+  The stick folders and the firmware set of fork `7d2202c22` are on the PC
+  (`1x_usb_build\sticks_20261230`, not in git). An archive for other people:
+  build it with `--stock` and `--private`. `build_root_1x.sh` now copies the
+  three network scripts; not run since that change. Owner's decisions: may a
+  stick install turn on the cold start at once (as now), and may the archive
+  go to others (it is made from a cleaned copy of the owner's root).
 - **2X:** what starts our system at power-on (it runs from the card's
   partition 4 by a takeover until the next power cycle); the serial
   boot capture. Plan and open points:

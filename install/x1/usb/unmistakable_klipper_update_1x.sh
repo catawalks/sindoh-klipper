@@ -41,16 +41,16 @@ ME=unmistakable_klipper_update_1x.she       # gone = the stick was taken out
 TITLE="== KLIPPER UPDATE =="
 TAG=klipper_update_1x
 
-# ==== shared: the same text in unmistakable_klipper_remove_1x.sh and
-# unmistakable_klipper_update_1x.sh (each .she holds one script;
-# test_remove_update_1x.sh compares the two) ====
+# ==== shared: the same text in unmistakable_klipper_install_1x.sh,
+# unmistakable_klipper_remove_1x.sh and unmistakable_klipper_update_1x.sh
+# (each .she holds one script; the tests compare them) ====
 # Started by mdev, which runs with umask 0 in /dev: without this every folder
 # we make would be writable by everyone
 umask 022
 cd /
 LOG=/tmp/$TAG.log
 # One of us at a time: a stick pulled and put back while files are being
-# exchanged or deleted starts this script (or the other one) once more.
+# exchanged or deleted starts this script (or another of them) once more.
 # (in RAM, so a power cut leaves none; 10 s for one that is just ending)
 LOCK=/tmp/klipper_stick_1x.lock
 _i=0
@@ -131,6 +131,13 @@ screen_back() {
     [ -n "$OURSCREEN" ] && X1_ROOT=$OURSCREEN sh $OURSCREEN/stage/x1_web.sh screen > /dev/null 2>&1
 }
 restart() { note "restart"; sync; reboot; sleep 60; exit 0; }
+# Before a file in /etc is deleted: Sindoh's file check (recovery.check.sh,
+# from about a minute after its start, on every start) asks for a recovery
+# boot when a file it has just listed is gone. A halted check asks for
+# nothing; the restart ends it, and the next start runs it again.
+hold_check() {
+    for _p in $(procs "recovery.check.sh --post-file-integrity"); do kill -STOP $_p 2>/dev/null; done
+}
 # a cold start on which nothing of ours runs (yet, or any more)
 cold_idle() { [ -e /tmp/x1_cold ] && [ ! -e $BASE/COLD_MANUAL ] && ! ours_up; }
 # End with nothing changed. $1 = exit code (0: auto_update.sh goes on and

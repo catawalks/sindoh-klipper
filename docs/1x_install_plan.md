@@ -2,11 +2,11 @@
 
 **Status (2026-12-05): installed.** Since 2026-11-27 the root is on the
 1X's internal storage (`/userdata/klipper/root`) and every power-on is
-a cold start of our system ([STATUS.md](STATUS.md), "1X"). **The
-uninstall and the update from a stick are written and PC-tested
-(2026-12-30), not run on a 1X yet:** see "Uninstall and update" below.
-The first install is still done by hand; there is no installer stick.
-The rest of the text is the plan as written before the install and is
+a cold start of our system ([STATUS.md](STATUS.md), "1X"). **The three
+sticks (install, uninstall, update) are written and PC-tested
+(2026-12-30). None of them has run on a 1X yet:** see "The three
+sticks" and "Install from a stick" below. The owner's 1X was installed
+by hand. The rest of the text is the plan as written before the install and is
 kept as the record.
 
 **Status when written (2026-11-27): the boot hook is installed (warm takeover, root on the SD card); the rest is a plan.** Today everything of
@@ -69,7 +69,8 @@ A "recovery boot" rewrites the system from the recovery partition
   motion program **cannot be read** (`recovery.check.sh
   --post-file-integrity all`, 60 s after boot: `md5sum` of every regular
   file; only read errors count, the sums are not compared with
-  anything);
+  anything). A file that is deleted between the listing and the reading
+  counts as such an error;
 - the boot `fsck` finds errors it cannot fix.
 
 So for an install:
@@ -225,10 +226,10 @@ init scripts), the screen's backlight, and the unknowns in
   does not use; `x1_printer.cfg` holds it high as stock does: it was not needed to home, heat or print, and the
   nozzle touch registers at the same height with it driven low
   (tested the same night; `BED_LEVEL` also ran on a cold start).
-- Still open: the reference blocks' second register, the estop route
-  (`X1_PC`) at boot, and
-  `build_root_1x.sh` putting the three network scripts into
-  `<root>/dp200/` (copied by hand so far).
+- Still open: the reference blocks' second register and the estop route
+  (`X1_PC`) at boot. (`build_root_1x.sh` puts the three network scripts
+  into `<root>/dp200/` since 2026-12-30; they were copied by hand
+  before. Not run since that change.)
 
 **Step B, "cold start" (later).** Ours starts instead of Sindoh's
 programs: no stock heating, no stock screen at boot. **The stock program
@@ -267,39 +268,37 @@ integrity check reads, the mount is gone at the next boot, and
 
 ## Install, uninstall, update (USB stick, as on the DP200)
 
-- **Install** (not written; `unmistakable_klipper_install.she` in
-  `_update_rodin_1x/`, run by `auto_update.sh` under stock): unpack the
-  payload into `/userdata/klipper/` (check the space first, keep 1 GB
-  free), write `x1_machine.cfg` from the database
-  (`install/x1/x1_machine_cfg.sh`, written 2026-11-23), keep an
-  existing `printer.cfg`, add `S99klipper`, show the result on the
-  screen, reboot.
-- **Uninstall and update:** written, next section.
+- **Install, uninstall and update:** written, the next three sections.
 - One installer for every model (TODO 38): it recognizes the model by
   `/sys/kernel/board_name` and the firmware tag and takes the 1X path.
 
-## Uninstall and update (written 2026-12-30, PC-tested, not run on a 1X)
+## The three sticks (written 2026-12-30, PC-tested, not run on a 1X)
 
-Two sticks, each with one start file of ours in `_update_rodin_1x/`,
+Three sticks, each with one start file of ours in `_update_rodin_1x/`,
 run by Sindoh's `auto_update.sh` (at power-on with the stick in, or when
 it is put in; on a stock start as well as while our system runs):
 
 | Stick | Start file (`install/x1/usb/`) | Next to it |
 |---|---|---|
+| Install | `unmistakable_klipper_install_1x.sh` | `x1_klipper_install.tar.gz`, `x1_klipper_install.info` |
 | Uninstall | `unmistakable_klipper_remove_1x.sh` | nothing |
 | Update, and back | `unmistakable_klipper_update_1x.sh` | `x1_klipper_update.tar.gz`, `x1_klipper_update.info` |
 
 Making them, on the PC:
 
+    python -I install/x1/usb/pack_usb.py --survey SURVEY --out OUT --model 1x-install
+    python -I install/x1/usb/make_update_1x.py --root ROOT.tar.gz --klipper FORK_CHECKOUT --fw FW_DIR --out OUT/1x-install/_update_rodin_1x
     python -I install/x1/usb/pack_usb.py --survey SURVEY --out OUT --model 1x-remove
     python -I install/x1/usb/pack_usb.py --survey SURVEY --out OUT --model 1x-update
     python -I install/x1/usb/make_update_1x.py --klipper FORK_CHECKOUT --fw FW_DIR --out OUT/1x-update/_update_rodin_1x
 
 `FW_DIR` is what `build_fw_6270.sh` wrote, of the commit in
 `klipper/FORK`; the builder refuses another one (`--no-fw` leaves the
-printer's firmware alone).
+printer's firmware alone; not for an install). `ROOT.tar.gz` is a clean
+copy of our root, made on a 1X by `make_stick_root.sh`. The three are not
+part of `--model all`: each needs a stick of its own.
 
-**The same rules for both.** Every question is answered by a touch or by
+**The same rules for all three.** Every question is answered by a touch or by
 taking the stick out, and the stick out is always the answer that
 changes less. Nothing happens, and only the log on the stick says so,
 while Klipper prints, is paused, runs a command, or does not answer (if
@@ -311,7 +310,7 @@ Sindoh update is unfinished, the processor count is not four (Sindoh's
 `/run.sh` writes fuses then), `/` is read-only, `/userdata` is not
 mounted, our system runs from a USB stick, another start file or
 Sindoh's `update.she` is on the same stick. On another board they do
-nothing. A stick put in again while one of the two is at work starts
+nothing. A stick put in again while one of the three is at work starts
 nothing (a lock in RAM). A refusal stays on the screen until the stick is
 out, at most 2 minutes; at a cold power-on without a limit, because our
 system does not start while the stick is in.
@@ -321,15 +320,127 @@ Klipper is stopped by `x1_web.sh power reboot dry`, the same steps as
 SHUT DOWN on our screen; if its heater check fails, the printer restarts
 at once. After a change the printer always restarts. No Sindoh program
 is started, and outside `/userdata/klipper/` the only change is the
-removal of the hook. The logs are `klipper_remove_1x.log` and
+hook, added or removed. Before a hook is deleted, Sindoh's file
+check is halted if it is running (see "What makes the stock 1X
+reinstall itself"); the next start runs it again. The logs are
+`klipper_install_1x.log`, `klipper_remove_1x.log` and
 `klipper_update_1x.log` on the stick and in `/tmp`.
+
+## Install from a stick
+
+For a 1X with Sindoh's firmware (or ours started by hand from an SD
+card; the card is not touched). The order:
+
+1. The checks above, the archive's md5, and the room: our system
+   (662 MB in the archive built 2026-12-30) plus 1 GB that must stay
+   free.
+2. A touch. Stick out: nothing has changed.
+3. A Klipper of ours that somebody started by hand is stopped.
+4. The archive is unpacked into `/userdata/klipper/install_new` and
+   checked there: every file's md5, no file or link too many or too few,
+   the syntax of our scripts. Then Klipper and Moonraker are loaded once
+   inside the new root, and Klipper's C part is built.
+5. `x1_machine.cfg` (this printer's motor currents) is written from
+   Sindoh's database, which is only read. If its values are not usable,
+   the defaults stay and the log says so.
+6. `boot.sh` and the flag `BOOT_COLD` are put in place, then
+   `install_new/files/root` becomes `/userdata/klipper/root` with one
+   rename.
+7. The hook `/etc/init.d/S99klipper` comes last. It is written, compared,
+   and only then made executable; `rcS` cannot start it before that.
+8. Restart. `printer.cfg` is not in the archive: the first start puts
+   the template there.
+
+If a check in step 4 fails, the new folder is deleted, the printer
+restarts, and nothing has changed.
+
+**A power cut at any step** leaves a printer that starts Sindoh's
+firmware as before, or, once the hook is executable, one with
+everything in place. The same stick again finishes the job; the
+uninstall stick cleans up. Until then a broken-off install can take
+662 MB of `/userdata`.
+
+**What it finds on the printer decides:**
+
+| Found | What happens |
+|---|---|
+| The hook, and our whole system | refused: "use the update stick" |
+| The hook, but not our whole system | refused: "uninstall it first" |
+| An `S99klipper` that is not ours | refused |
+| No hook, our whole system (the uninstall stick with "keep the files", or a Sindoh update that replaced the root) | a question; a touch only puts the hook back. All settings stay. The archive is not needed |
+| No hook, part of our root (a deletion that broke off) | refused: "uninstall it first" |
+| No hook, only kept print files | a normal install; the prints are then in the folder `kept` |
+
+The uninstall stick now deletes `boot.sh` first, so the installer never
+takes a half-deleted system for a whole one. It also accepts an
+empty `S99klipper`, which a power cut in step 7 can leave.
+
+**What is in the archive.** `make_update_1x.py --root` takes the Debian
+root (packages, Python environments, Moonraker, Mainsail) from
+`ROOT.tar.gz` and puts this checkout's files, the fork's Klipper, the
+firmware and `upctool` over it. It leaves out everything a system in use
+adds: settings, saved values, motor currents, print files, logs, network
+files, the time zone, start scripts, test configs. The finished archive is
+then searched (`check_stick_root.py`), and deleted if it holds a key, a
+network name, a serial number line, a hardware address, a password in
+`etc/shadow`, or a file with the name of a Sindoh or Marvell program. The
+text search covers every text file in `etc`, `home`, `var`, `usr/local`
+and our own folders, but not Python files (our code has such lines) and
+not the installed Python packages. Two options make the
+search stricter: `--stock DIR` finds any file that is the same as one of
+Sindoh's under another name, `--private FILE` finds texts such as this
+printer's serial number in any file. **Use both for an archive that leaves
+this PC.**
+
+**After a stick install there is no SSH**: no key is in the archive. Put
+one into `/userdata/klipper/ssh/authorized_keys`. The network: Ethernet
+works by itself; the first start takes over the secured Wi-Fi networks
+saved on Sindoh's screen.
+
+**Tested on the PC** by `install/x1/usb/test_install_1x.sh` (the fake
+printer of the other test; about a minute), with dash and with BusyBox
+1.38: a normal install, every refusal, damaged archives, a power cut at
+every step that changes the disk (each followed by a second try and by
+an uninstall), an uninstall cut off at every step and then the installer,
+install then update and back, install then uninstall, a stick put in again,
+a full system disk, umask 0, and the builder's search. The archive of
+real size (246 MB) went through the script too, then the real update
+archive and the uninstall (`BIG=DIR`). **Not tested on the PC:** the import and the C build inside
+the ARM root (a stand-in answers there), the real mounts, and the times.
+
+**If our first start fails:** a cold start that ends with an error leaves
+`COLD_FAILED`, and the next power-on starts Sindoh's programs first and
+ours after them. The ways back to Sindoh are the uninstall stick, put in
+before power-on, our screen's POWER page (SINDOH), and the serial cable.
+Whether a stick is noticed on a cold start is not known yet (point 2 at
+the end of the next section), so do not do the first run without the
+serial cable.
+
+**What the first run needs:**
+- a 1X without our system. On the owner's 1X that means: copy the root
+  and `/userdata/klipper/ssh` to the PC first, then the uninstall stick;
+- the serial cable at hand (there is no SSH afterward, and Sindoh's
+  firmware has none of ours either);
+- an empty bed, nobody printing, and the owner at the printer;
+- a FAT32 stick with the three files in `_update_rodin_1x/` and nothing
+  else of its kind;
+- after it: check the log, `x1_machine.cfg` against the one saved before,
+  home X, Y and Z, then heat.
+
+**Not known until then:** the four points at the end of the next section,
+and how long steps 1 and 4 take from a stick on the 1X's USB port;
+whether Sindoh's programs or its hardware watchdog mind the load while
+246 MB are unpacked beside them; and whether the first start finds the
+Wi-Fi network by itself on a printer that never had our system.
+
+## Uninstall and update
 
 **Uninstall.** First touch: `/etc/init.d/S99klipper` is deleted (only if
 it is ours), so every start is Sindoh's. Second touch:
 `/userdata/klipper/` is deleted, settings and SSH keys with it; stick
 out: it stays, unused. Third touch, asked when there are print files:
 they go too; stick out: they are kept in `/userdata/klipper/gcodes/`
-(nothing takes them back into a later install yet). Files are deleted
+(a later install from the stick puts them into the folder `kept`). Files are deleted
 only when nothing is mounted inside the folder any more. Running it
 again goes on with what is left; on a printer without our system it says
 so. An SD card with our root is not touched.
@@ -365,7 +476,7 @@ start while one is at work, and the umask 0 that Sindoh's hotplug
 (`mdev`) passes on. With dash and with BusyBox 1.38; the printer has
 1.24.1, which was only checked for having every command the scripts use.
 
-**Not known until a first run on the 1X** (owner present; the way out
+**Not known until a first run on the 1X** (for all three sticks; owner present; the way out
 is the serial cable or SSH on a stock start):
 1. whether `tinydebug` shows its text and takes the touch after a cold
    start (it was only seen on a stock start and as a message after our
@@ -373,7 +484,9 @@ is the serial cable or SSH on a stock start):
 2. that Sindoh's hotplug runs `auto_update.sh` while our system runs
    from a cold start;
 3. the import and C build in our root on the printer, and how long that
-   takes.
+   takes;
+4. that BusyBox 1.24.1 behaves like 1.38 in every option the scripts
+   use (its built-in help was read; it was not run).
 Try the update first and go back with the same stick; then the
 uninstall, stick out at the second question.
 
@@ -400,6 +513,6 @@ uninstall, stick out at the second question.
 3. Owner's OK: add `S99klipper`; power cycles: normal start, the
    `BOOT_STOCK` flag, a stick present, a broken install (stock must
    keep running).
-4. The stick installer (open), uninstaller and update for the 1X (both
+4. The stick installer, uninstaller and update for the 1X (all three
    written and PC-tested 2026-12-30, not run on a 1X).
 5. Step B (cold start), after its own test.

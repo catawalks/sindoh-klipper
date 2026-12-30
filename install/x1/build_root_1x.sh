@@ -11,7 +11,9 @@
 #   (debuerreotype/docker-debian-artifacts, branch dist-arm32v7,
 #   trixie/oci/blobs/rootfs.tar.gz; sha256 checked on the PC).
 # Next to this script: inside_1x.sh, FORK, mainsail (nginx site),
-# moonraker.conf. Re-running continues where it stopped.
+# moonraker.conf, and the network scripts from install/printer/
+# (dp200-wifi.sh, dp200-wifi-action.sh, dp200-netd.sh; x1_web.sh and our
+# screen run them from <root>/dp200/). Re-running continues where it stopped.
 ROOT=${ROOT:-/tmp/sd}
 ROOTFS=$1
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -23,6 +25,10 @@ case "$(awk -v m=$ROOT '$2 == m {print $1}' /proc/mounts)" in
 /dev/mmcblk1*) ;;
 *) echo "$ROOT is not the SD card (mmcblk1): refusing"; exit 1 ;;
 esac
+
+for f in inside_1x.sh FORK mainsail moonraker.conf dp200-wifi.sh dp200-wifi-action.sh dp200-netd.sh; do
+    [ -f $HERE/$f ] || { echo "missing next to this script: $f"; exit 1; }
+done
 
 echo "== 1. Debian base"
 if [ ! -x $ROOT/usr/bin/apt-get ]; then
@@ -64,6 +70,10 @@ chmod 755 $ROOT/usr/sbin/policy-rc.d
 
 mkdir -p $ROOT/usr/src/x1
 cp $HERE/inside_1x.sh $HERE/FORK $HERE/mainsail $HERE/moonraker.conf $ROOT/usr/src/x1/
+mkdir -p $ROOT/dp200
+for f in dp200-wifi.sh dp200-wifi-action.sh dp200-netd.sh; do
+    cp $HERE/$f $ROOT/dp200/$f && chmod 755 $ROOT/dp200/$f || exit 1
+done
 
 echo "== 3..6 inside the chroot"
 chroot $ROOT /usr/bin/env -i HOME=/root TERM=dumb \
