@@ -123,10 +123,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   cloud setting off, and one that undoes it. Read against
   RODIN_200730_2 and tested on the PC only. To hear back: does OPEN
   MATERIAL appear in the settings, does a load and a print work, is
-  the cartridge lever in the way. Owner: on the converted Model 1
-  (`3DP200Q`), was open filament there right after the ID change, or
-  did the service menu have to switch it on? (The screen code says the
-  switch is needed; `docs/dp200_family_models.md` in `sindoh`.)
+  the cartridge lever in the way. Owner 12-29: on a DP200 the `Q`
+  alone brings OPEN MATERIAL up, which our reading of the screen code
+  does not explain (it wants the service switch too). To settle: on a
+  stock `3DP200Q` (the work DP200), `select openCartridge from
+  CONF_ENGINE_SPMODE`; a survey v1.3 report from it has that table.
 - 77. **Model survey v1.3: waiting for a report from a 3.2 kernel
   printer** (DP200 family or 3DWOX 1). v1.0 to v1.2 saved nothing
   there (the stick check looked in `/sys/class/block`, which that
