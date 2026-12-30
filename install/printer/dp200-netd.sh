@@ -73,6 +73,7 @@ fi
 # stock kernel the nodes are the ones dp200-mounts.sh made in the chroot.
 SYS=${DP200_SYS:-/sys}
 ADXL=$ROOT/dev/klipper_adxl
+adxl_give() { chown 0:$(grep '^klipper:' $ROOT/etc/group | cut -d: -f3) $ROOT/dev/$now && chmod 660 $ROOT/dev/$now; }
 adxl_link() {
     now=
     for t in $SYS/class/tty/ttyACM* $SYS/class/tty/ttyUSB*; do
@@ -84,12 +85,16 @@ adxl_link() {
         now=${t##*/}
         break
     done
-    [ "$now" = "$ADXL_NOW" ] && return
+    if [ "$now" = "$ADXL_NOW" ]; then
+        # the node may be a new one (unplugged and back within 3 s)
+        [ -n "$now" ] && adxl_give
+        return
+    fi
     ADXL_NOW=$now
     rm -f $ADXL
     [ -n "$now" ] || { echo "dp200-netd: accelerometer unplugged"; return; }
     ln -s $now $ADXL
-    chown 0:$(grep '^klipper:' $ROOT/etc/group | cut -d: -f3) $ROOT/dev/$now && chmod 660 $ROOT/dev/$now
+    adxl_give
     echo "dp200-netd: accelerometer on $now (/dev/klipper_adxl)"
 }
 ADXL_NOW=

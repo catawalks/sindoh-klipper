@@ -45,7 +45,10 @@ save_logs() {
         \( -mtime -2 -o -path 'var/log/dp200*' -o -name dmesg.txt \) ! -name 'logs_*.tgz') \
         | tar -czf $f.tmp -C / -T - 2>/dev/null
     [ -s $f.tmp ] && mv $f.tmp $f || { rm -f $f.tmp; return 0; }
-    ls -1t $SAVED/logs_*.tgz 2>/dev/null | tail -n +6 | while read -r o; do rm -f "$o"; done
+    # the newest 5, and of the Wi-Fi ones the newest 2, counted apart: a bad
+    # access point must not push out the set of a Klipper shutdown
+    ls -1t $SAVED/logs_*.tgz 2>/dev/null | grep -v '_wifi\.tgz$' | tail -n +6 | while read -r o; do rm -f "$o"; done
+    ls -1t $SAVED/logs_*_wifi.tgz 2>/dev/null | tail -n +3 | while read -r o; do rm -f "$o"; done
     echo "logs saved: $f"
 }
 # A RAM log folder above 75 % full: the oldest file not written in the last

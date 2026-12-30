@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.." || exit 1
 T=$(mktemp -d); trap 'rm -rf $T' EXIT
 mkdir -p $T/sys/class/tty $T/root/dev $T/root/etc
 echo "klipper:x:$(id -g):" > $T/root/etc/group
-{ echo "ROOT=$T/root; SYS=$T/sys"; echo 'chown() { :; }'
+{ echo "ROOT=$T/root; SYS=$T/sys"; echo 'chown() { :; }; chmod() { echo "given $1 ${2##*/}"; }'
   sed -n '/^ADXL=/,/^ADXL_NOW=$/p' install/printer/dp200-netd.sh; } > $T/fn.sh
 # usb PORT ID TTY DEPTH: a USB device with one serial port
 usb() { d=$T/sys/devices/usb1/$1; mkdir -p $d/$1:1.0$4; echo ${2%:*} > $d/idVendor; echo ${2#*:} > $d/idProduct
@@ -28,13 +28,17 @@ ${1:-dash} $T/all.sh > $T/out 2>&1
 cat > $T/want <<'EOS'
 nothing plugged: none
 other adapter only: none
+given 660 ttyACM0
 dp200-netd: accelerometer on ttyACM0 (/dev/klipper_adxl)
 sensor as ttyACM0: ttyACM0
+given 660 ttyACM0
 again: ttyACM0
 dp200-netd: accelerometer unplugged
 pulled: none
+given 660 ttyACM1
 dp200-netd: accelerometer on ttyACM1 (/dev/klipper_adxl)
 back as ttyACM1: ttyACM1
+given 660 ttyUSB2
 dp200-netd: accelerometer on ttyUSB2 (/dev/klipper_adxl)
 as ttyUSB2: ttyUSB2
 EOS
