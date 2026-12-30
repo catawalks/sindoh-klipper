@@ -11,6 +11,11 @@ table it loads is all zeros, not the real one. (docs/model_intake.md,
 
 usage: x1_ucode_probe.py image.bin [instructions] --sum=0xOFFSET [-v]
        x1_ucode_probe.py image.bin [instructions] --find-sum
+       x1_ucode_probe.py --help
+
+image.bin is a core program cut out of the motion program (intake/cutsym.py);
+instructions is how many to run (2000000). -v also prints the writes to the
+UPC's own registers.
 
 --sum is the offset in the shared DTCM where the host stores the parameter
 tables' byte sum; it differs per program and must be given. --find-sum
@@ -24,6 +29,9 @@ addresses (as on the DP200, tools/pwmprobe.py). Unknown regions are mapped
 on demand and reported.
 """
 import sys, struct, collections
+if len(sys.argv) < 2 or '--help' in sys.argv or '-h' in sys.argv:
+    print(__doc__)                # before the modules: the help needs none of them
+    sys.exit(0 if len(sys.argv) > 1 else 1)
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UcError, UC_HOOK_MEM_UNMAPPED
 from unicorn.arm_const import UC_ARM_REG_PC
 

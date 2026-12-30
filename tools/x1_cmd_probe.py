@@ -17,12 +17,29 @@ among it, in a timer interrupt; --tick runs that interrupt after a command.
 
 usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
        x1_cmd_probe.py ENGINE.elf --enable-table     FM cmd 36 with one mask bit at a time
-       x1_cmd_probe.py ENGINE.elf --moves            FM cmd 0, one motor bit at a time (the block
-                                                     fields of one known 6270 program)
+       x1_cmd_probe.py ENGINE.elf --moves            the queued move (FM cmd 0), one motor bit at a
+                                                     time, with the block the program's own
+                                                     StepperRelativeMove<AXIS> routines build (run in
+                                                     an emulator, intake/mpemu.py): one line per motor
+                                                     bit and carriage field. An extruder move takes its
+                                                     head from a global, so only head 1's line shows. A
+                                                     bit no routine sends alone is run with every
+                                                     sub-block filled
        x1_cmd_probe.py ENGINE.elf --axis-moves[=N]   one move of N pulses (800) per axis with the motion
                                                      program's own one-axis commands, read from its
-                                                     StepperMove<AXIS>Accel routines: axis to stepper
+                                                     StepperMove<AXIS>Accel routines with every field
+                                                     they set (a carriage select too): axis to stepper
                                                      block, on any program
+       x1_cmd_probe.py ENGINE.elf --heads CMD..      run each command once per head, after the enable
+                                                     command with that head's motor mask: the mask the
+                                                     program's own holding routines send for the load's
+                                                     motors plus the head's extruder and feed motor.
+                                                     Where the holding routine takes bits away again,
+                                                     the command is also run with the mask as asked
+                                                     for. --heads=MASK,.. gives the masks by hand.
+                                                     The line "enable command" shows the lines the
+                                                     mask pulls low, or that the core refused it.
+                                                     Without a CMD it only prints the masks
        x1_cmd_probe.py ENGINE.elf --io --fans        IO cmd 5: each fan number at 100 %, then 0
        x1_cmd_probe.py ENGINE.elf --io --heaters     IO full-on and off commands per heater
        x1_cmd_probe.py ENGINE.elf --io --adc         which ADC result each heater's control reads
@@ -38,9 +55,8 @@ usage: x1_cmd_probe.py ENGINE.elf CMD[,OFF=VAL,...] [CMD...] [options]
 options:
   --soc=6170          the 88PA6170 (DP200 family): its console UART, command block (0x95c0),
                       checksum (0x91d0), preload layout and stepper block register offsets
-                      (0x28 lower than the 88PA6270's). FM only; its enable lines are bits of
-                      the stepper blocks, so there is no --enable-table, and the block fields
-                      of --moves are the 6270's. Use --survey and commands by number.
+                      (0x28 lower than the 88PA6270's). Its enable lines are bits of
+                      the stepper blocks, so there is no --enable-table.
   --io                the IO core program (default: FM)
                       --heaters reads its full-on and full-off commands and the index field
                       from the routines named ...extruder...fullOn/fullOff and
@@ -99,10 +115,22 @@ options:
   -q                  for each command print only the console text and each line once
                       (the IO program repeats its control writes on every pass)
   -v                  print every register write
+
+A core program normally idles in an endless "branch to itself" and does all its work in
+interrupts. One that works from its main loop instead (it queues a command in the interrupt
+and runs it from the loop) is noticed by itself: the line "main loop:" names the loop's head,
+and the loop is run after each command until it has nothing more to do. "start-up not
+finished" means the program was in a wait it leaves later: it may refuse commands (find what it
+waits for in its console text, and give the value with --sense, --adc-set or --pre).
 """
-import sys, struct, io, collections
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UcError, UC_HOOK_MEM_UNMAPPED
-from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_CPSR
+import sys, os, re, struct, io, collections
+if '--help' in sys.argv or '-h' in sys.argv:
+    print(__doc__)                       # before the modules: the help needs none of them
+    sys.exit(0)
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UcError, UC_HOOK_MEM_UNMAPPED, UC_HOOK_CODE
+from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_CPSR, UC_ARM_REG_SPSR
 from elftools.elf.elffile import ELFFile
 
 args = [a for a in sys.argv[1:] if not a.startswith('-')]
@@ -411,6 +439,81 @@ except UcError as e:
 idle = uc.reg_read(UC_ARM_REG_PC)
 print('start-up (%s): idle at %#x, console %r'
       % ('IO' if IO else 'FM', idle, bytes(uart).decode('ascii', 'replace')[-60:]))
+
+
+def loop_head(pc, steps=3000):
+    """The first instruction of the main loop the program is in: followed one instruction at a
+    time, the lowest address it jumps back to while no function of the loop is open."""
+    trace = []
+    for _ in range(steps):
+        uc.emu_start(pc, 0xffffffff, count=1)
+        pc = uc.reg_read(UC_ARM_REG_PC)
+        trace.append((pc, uc.reg_read(UC_ARM_REG_SP)))
+    top = max(sp for a, sp in trace)
+    back = [b[0] for a, b in zip(trace, trace[1:]) if b[1] == top and b[0] <= a[0]]
+    seen = collections.Counter(a for a, sp in trace)
+    back = [a for a in back if seen[a] > 2]
+    return min(back) if back else None
+
+
+def left_later(head, count=60000000, steps=3000):
+    """True when the program is out of the loop at head some time later: a wait inside the start-up,
+    not its main loop. (One program seen leaves such a wait after 20 to 60 million instructions.)
+    Everything is put back as it was."""
+    keep = (uc.context_save(), bytes(uc.mem_read(0, 0x10000)), bytes(uc.mem_read(0x04000000, 0x40000)),
+            dict(mem), dict(pos), collections.Counter(reads), SEL[0], len(log), len(ulog), len(uart))
+    try:
+        uc.emu_start(uc.reg_read(UC_ARM_REG_PC), 0xffffffff, count=count)
+        gone = True
+        for _ in range(steps):           # one at a time: a stop address is missed in code run before
+            uc.emu_start(uc.reg_read(UC_ARM_REG_PC), 0xffffffff, count=1)
+            if uc.reg_read(UC_ARM_REG_PC) == head:
+                gone = False
+                break
+    except UcError:
+        gone = True
+    uc.context_restore(keep[0])
+    uc.mem_write(0, keep[1])
+    uc.mem_write(0x04000000, keep[2])
+    for d, old in ((mem, keep[3]), (pos, keep[4]), (reads, keep[5])):
+        d.clear()
+        d.update(old)
+    SEL[0] = keep[6]
+    del log[keep[7]:], ulog[keep[8]:], uart[keep[9]:]
+    return gone
+
+
+PASS = [0]                               # times to go past the loop's head before stopping there
+
+
+def at_head(u, addr, size, ud):
+    if PASS[0]:
+        PASS[0] -= 1
+    else:
+        u.emu_stop()
+
+
+def run_to_idle(pc, count, past=0):
+    """Run from pc until the program is back in its idle loop (at the head of its main loop)."""
+    PASS[0] = past
+    uc.emu_start(pc, 0xffffffff if LOOP else idle, count=count)
+
+
+LOOP = False                             # the program runs commands from its main loop
+if struct.unpack('<I', bytes(uc.mem_read(idle, 4)))[0] != 0xeafffffe:   # not "b ."
+    _head = loop_head(idle)
+    if _head is not None and left_later(_head):
+        print('start-up not finished: it is in a wait at %#x that it leaves later (a sensor it checks reads wrong here?); '
+              'commands may be refused' % _head)
+        uc.ctl_flush_tb()                # or the stop address is missed: this code has run before
+    elif _head is not None:
+        idle, LOOP = _head, True
+        # Stopped by a hook: a stop address given to emu_start is missed in the middle of code
+        # that was translated in an earlier run.
+        uc.hook_add(UC_HOOK_CODE, at_head, begin=idle, end=idle)
+        uc.ctl_flush_tb()
+        run_to_idle(uc.reg_read(UC_ARM_REG_PC), 1000000)
+        print('main loop: head at %#x, run after each command' % idle)
 if '--mem' in opts:
     for line in (l for fn in opts['--mem'].split(',') for l in open(fn, encoding='utf-8')):
         f = line.split('#')[0].split()
@@ -485,16 +588,34 @@ def enter(vector, mode, pend):
     """Take an interrupt from the idle loop: vector 0x18 (mode 0x12) or 0x1c (0x11)."""
     PEND.clear()
     PEND.update({pend[0]: pend[2], pend[1]: pend[2]})
-    uc.reg_write(UC_ARM_REG_CPSR, (uc.reg_read(UC_ARM_REG_CPSR) & ~0x1f) | 0xc0 | mode)
+    was = uc.reg_read(UC_ARM_REG_CPSR)
+    uc.reg_write(UC_ARM_REG_CPSR, (was & ~0x1f) | 0xc0 | mode)
+    uc.reg_write(UC_ARM_REG_SPSR, was)   # or the return stays in this mode and a main loop goes on with the wrong stack
     if not 0x04000000 < uc.reg_read(UC_ARM_REG_SP) <= 0x04040000:
         uc.reg_write(UC_ARM_REG_SP, 0x0403c000 - 0x100)   # the program set no stack for this mode
     uc.reg_write(UC_ARM_REG_LR, idle + 4)
     try:
-        uc.emu_start(vector, idle, count=COUNT)
+        run_to_idle(vector, COUNT)
     except UcError as e:
         return ' STOPPED: %s at %#x' % (e, uc.reg_read(UC_ARM_REG_PC))
     if uc.reg_read(UC_ARM_REG_PC) != idle:
         return ' (still running after %d instructions, pc %#x)' % (COUNT, uc.reg_read(UC_ARM_REG_PC))
+    return ''
+
+
+def loop_passes(limit=20):
+    """Run the main loop until a pass leaves the hardware alone (at least twice: one pass may
+    only take the command from the queue). Returns the text for a pass that does not end."""
+    for n in range(limit):
+        before = len(log)
+        try:
+            run_to_idle(idle, COUNT, past=1)
+        except UcError as e:
+            return ' STOPPED: %s at %#x' % (e, uc.reg_read(UC_ARM_REG_PC))
+        if uc.reg_read(UC_ARM_REG_PC) != idle:
+            return ' (still running after %d instructions, pc %#x)' % (COUNT, uc.reg_read(UC_ARM_REG_PC))
+        if n and not any(not 0x08000000 <= a < 0x08010000 for pc, a, v in log[before:]):
+            break
     return ''
 
 
@@ -511,6 +632,8 @@ def run(cmd, fields, ticks=None):
             struct.pack_into('<I', blk, off, val & 0xffffffff)
         uc.mem_write(0x04000000 + BLOCK, bytes(blk))
         stopped = enter(0x18, 0x12, CORE['irq'])
+        if LOOP and not stopped:
+            stopped = loop_passes()
     for i in range(TICK if ticks is None else ticks):
         if stopped or not CORE['fiq']:
             break
@@ -664,7 +787,8 @@ def show(title, cmd, fields):
 
 
 def snapshot():
-    return (uc.context_save(), bytes(uc.mem_read(0x04000000, 0x40000)), dict(mem))
+    return (uc.context_save(), bytes(uc.mem_read(0x04000000, 0x40000)), dict(mem), dict(pos),
+            {a: list(c) for a, c in cup.items()}, dict(adc))
 
 
 def restore(snap):
@@ -672,8 +796,121 @@ def restore(snap):
     uc.mem_write(0x04000000, snap[1])
     mem.clear()
     mem.update(snap[2])
+    pos.clear()                          # the step counts too: a program prints and compares them
+    pos.update(snap[3])
+    for a, c in snap[4].items():
+        cup[a][:] = c
     adc.clear()
+    adc.update(snap[5])                  # what --adc-set gave
     SEL[0] = 0
+
+
+def motion_program():
+    """The motion program in an emulator of its own, with what it sends caught (intake/mpemu.py)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'intake'))
+    from mpemu import Sends
+    return Sends(args[0])
+
+
+def segment(o, pulses):
+    """One segment of a queued move in the sub-block at o: count, pulses, period, two more fields."""
+    return {o: 1, o + 4: pulses, o + 0x24: int(opts.get('--speed', '5394'), 0), o + 0x44: 0, o + 0x64: 0}
+
+
+def queued_moves():
+    """Motor bit -> [(routine, command, fields)]: the blocks the StepperRelativeMove routines that
+    turn one motor build. Each block is the routine's own but for the segment's speed, which is
+    the same in all of them so that the runs compare. Two routines with the same motor bit and
+    the same fields past the five sub-blocks (carriage, head) are one row."""
+    mp = motion_program()
+    rows, seen = {}, set()
+    skip = re.compile('NOCHECK|Accel|_Jog|_injection|Flat|CHOI')      # variants of the plain routines
+    for name in sorted(n for n in syms if n.startswith('StepperRelativeMove') and not skip.search(n)):
+        # The arguments are the pulses and a speed; on some programs a head number comes first. The
+        # same move backward goes first: a Z routine checks its upper limit, which is 0 here (it
+        # comes from the database), and counts from where it stands.
+        for head in ((), (1,)):
+            mp.call(name, head + (-800, 5394), 2000000)
+            mp.sent.clear()
+            mp.call(name, head + (800, 5394), 2000000)
+            hit = [(cmd, f, o) for core, cmd, f in mp.sent if core == 'FM'
+                   for o in range(0xc, 0x2a0, 0x84) if f.get(o) == 1 and f.get(o + 4) == 800]
+            if not hit:
+                continue
+            cmd, f, o = hit[0]
+            mask = f.get(8, 0)
+            tail = tuple(sorted(kv for kv in f.items() if kv[0] >= 0x2a0))
+            if mask and not mask & (mask - 1) and (mask, tail) not in seen:   # one motor only
+                seen.add((mask, tail))
+                rows.setdefault(mask, []).append((name, cmd, {**f, **segment(o, 800)}))
+            break
+    return rows
+
+
+def head_masks():
+    """((enable command, mask's field), [(title, core, mask)]) for --heads."""
+    mp = motion_program()
+    hold, add = 'StepperMotorHolding', 'StepperMotorAddHoldingEandC'
+    if hold not in syms:
+        sys.exit('--heads: the program has no %s, so there is no enable command to read' % hold)
+    asked = []                           # the argument of every call of the holding routine
+    mp.on_entry(hold, lambda: asked.append(mp.reg(0)), skip=False)
+
+    def sent(*calls):
+        mp.sent.clear()
+        asked.clear()
+        for name, a in calls:
+            mp.call(name, (a,), 2000000)
+        hit = [(core, cmd, o, v) for core, cmd, f in mp.sent[-1:] for o, v in f.items()]
+        return hit[0] if hit else None
+    one = sent((hold, 2))                # motor bit 1 (Y): no program seen changes that bit
+    if not one:
+        sys.exit('--heads: %s sends no command with a mask' % hold)
+    core, cmd, field, _ = one
+    print('enable command: %s cmd %d, mask at +%#x (%s)' % (core, cmd, field, hold))
+    if opts['--heads']:
+        masks = [('head %d (by hand)' % (i + 1), core, int(m, 0)) for i, m in enumerate(opts['--heads'].split(','))]
+    elif add not in syms:
+        sys.exit('--heads: the program has no %s (one head, or the mask is built elsewhere): '
+                 'give the masks with --heads=MASK,..' % add)
+    else:
+        base = load_motors(hold)
+        print('motors the load holds first: %#x (engine_filaLoad)' % base if base is not None else
+              'motors the load holds first: not read, 0x107 taken (X, Y, Z)')
+        base = 0x107 if base is None else base
+        masks = []
+        for head, bit in ((1, 8), (2, 0x10)):   # the extruder bits the load routine picks from
+            got = sent((hold, base), (add, bit))
+            print('head %d: extruder bit %#x -> mask asked for %#x, sent %#x' % (head, bit, asked[-1], got[3]))
+            masks.append(('head %d' % head, core, got[3]))
+            if asked[-1] != got[3]:
+                masks.append(('head %d, as asked for' % head, core, asked[-1]))
+    if core != ('IO' if IO else 'FM'):
+        print('the enable command goes to the %s program, not to this one, so nothing is run per head here. Run the '
+              '%s program with --heads%s, and a command of this one by number, with the shared words the other writes '
+              '(--poke)' % (core, core, ' --io' if core == 'IO' else ''))
+    return (cmd, field), masks
+
+
+def load_motors(hold):
+    """The constant engine_filaLoad calls the holding routine with first (movw/mov r0 before the bl)."""
+    if 'engine_filaLoad' not in syms:
+        return None
+    from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM
+    md = Cs(CS_ARCH_ARM, CS_MODE_ARM)
+    a0, size = syms['engine_filaLoad'][0] & ~1, syms['engine_filaLoad'][1]
+    code, r0 = rdm(a0, size), None
+    for o in range(0, len(code) - 3, 4):
+        i = next(md.disasm(code[o:o + 4], a0 + o), None)
+        if i is None:
+            continue
+        if i.mnemonic in ('mov', 'movw') and i.op_str.startswith('r0, #'):
+            r0 = int(i.op_str.split('#')[1], 0)
+        elif i.mnemonic == 'bl':
+            if int(i.op_str.lstrip('#'), 0) == syms[hold][0] & ~1 and r0 is not None:
+                return r0
+            r0 = None
+    return None
 
 
 def brief(out):
@@ -872,33 +1109,53 @@ elif '--adc' in opts:
             print('     ADC inputs whose reading changes them: %s' % (', '.join(hits) or '-'))
 elif '--axis-moves' in opts:
     # One-axis moves by the motion program's own routines: each StepperMove<AXIS>Accel sends one
-    # command with the pulse count in one field (read with intake/blk.py), whatever the program.
-    import subprocess, os, re
+    # command with the pulse count in one field, whatever the program.
     pulses = int(opts['--axis-moves'] or '800', 0)
-    here = os.path.dirname(os.path.abspath(__file__))
     names = sorted(n for n in syms if re.match(r'StepperMove\w+Accel$', n) and 'No' not in n)
-    txt = subprocess.run([sys.executable, '-I', os.path.join(here, 'intake', 'blk.py'), args[0]] + names,
-                         capture_output=True, text=True).stdout
+    mp = motion_program()
     snap = snapshot()
-    for part in txt.split('==== ')[1:]:
-        name = part.split('\n')[0].strip()
-        cm = re.search(r'upc_start\w*\(cmd=(\d+)\)', part)
-        fl = re.findall(r'block\[0x([0-9a-f]+)\] = arg0', part)
-        if not cm or len(fl) != 1:
-            print('==== %s: not one command with one argument field, left out' % name)
+    for name in names:
+        mp.sent.clear()
+        mp.call(name, (pulses,), 2000000)
+        hit = [(cmd, f, [o for o in f if f[o] == pulses & 0xffffffff]) for core, cmd, f in mp.sent if core == 'FM']
+        hit = [h for h in hit if len(h[2]) == 1]
+        if not hit:
+            print('==== %s: sends no command with the pulse count in one field, left out' % name)
             continue
+        cmd, f, (off,) = hit[-1]
         restore(snap)
-        show('%s: cmd %s, +%#x = %d pulses' % (name, cm.group(1), int(fl[0], 16), pulses),
-             int(cm.group(1)), {int(fl[0], 16): pulses})
+        show('%s: cmd %d, +%#x = %d pulses%s' % (name, cmd, off, pulses, ''.join(
+            ', +%#x = %#x' % kv for kv in sorted(f.items()) if kv[0] != off)), cmd, f)
 elif '--moves' in opts:
+    rows = queued_moves()
+    snap = snapshot()
     for bit in range(8):
-        f = {8: 1 << bit}
-        for i in range(5):               # the same one-segment move in each of the five sub-blocks
-            o = 0xc + i * 0x84
-            f.update({o: 1, o + 4: 800, o + 0x24: int(opts.get('--speed', '5394'), 0),
-                      o + 0x44: 0, o + 0x64: 0})
-        f[0x2a0] = 0x100
-        show('cmd 0 motor bit %d (%#x), 800 pulses' % (bit, 1 << bit), 0, f)
+        for name, cmd, f in rows.get(1 << bit, []):
+            restore(snap)
+            show('cmd %d motor bit %d (%#x), 800 pulses (%s%s)' % (cmd, bit, 1 << bit, name, ''.join(
+                ', +%#x = %#x' % kv for kv in sorted(f.items()) if kv[0] >= 0x2a0)), cmd, f)
+        if 1 << bit not in rows:
+            f = {8: 1 << bit}
+            for i in range(5):           # the same one-segment move in each of the five sub-blocks
+                f.update(segment(0xc + i * 0x84, 800))
+            f[0x2a0] = 0x100
+            restore(snap)
+            show('cmd 0 motor bit %d (%#x), 800 pulses (no routine of its own, +0x2a0 = 0x100)' % (bit, 1 << bit), 0, f)
+elif '--heads' in opts:
+    enable, masks = head_masks()
+    snap = snapshot()
+    for title, core, mask in masks:
+        if core != ('IO' if IO else 'FM'):
+            break                        # the mask never reaches this core: see the note head_masks prints
+        for spec in args[1:]:
+            parts = spec.split(',')
+            fields = {int(k, 0): int(v, 0) for k, v in (kv.split('=') for kv in parts[1:])}
+            restore(snap)
+            out, _, stopped, text = run(enable[0], {enable[1]: mask})
+            on = sorted({x for x in out if x.startswith('gpio') and x.endswith(' low')}, key=lambda x: int(x[4:].split()[0]))
+            print('%s, enable command %d: %s%s%s' % (title, enable[0], ', '.join(on) or 'no GPIO line low',
+                                                     ' | console %r' % text.strip().split('\n')[-1].strip() if text.strip() else '', stopped))
+            show('%s, mask %#x: cmd %s' % (title, mask, ' '.join(parts)), int(parts[0], 0), fields)
 else:
     for spec in args[1:]:
         parts = spec.split(',')

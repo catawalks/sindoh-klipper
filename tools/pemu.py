@@ -1,6 +1,9 @@
-﻿"""Emulate the probe firmware and decode its report like 'upctool probe'.
+"""Emulate the probe firmware and decode its report like 'upctool probe'.
 usage: pemu.py probe.bin fm|io"""
 import sys, struct
+if len(sys.argv) != 3 or sys.argv[2] not in ('fm', 'io'):
+    print(__doc__)
+    sys.exit(0 if '--help' in sys.argv or '-h' in sys.argv else 1)
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UcError
 from unicorn import arm_const as A
 binp, core = sys.argv[1:3]

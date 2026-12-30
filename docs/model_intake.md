@@ -2,6 +2,11 @@
 
 **Status (2026-11-30): run blind three times on the 1X, the third by
 another model than the one that wrote it; corrected after each run.**
+The tool changes and the notes at steps 14 and 15 of 2026-12-30
+(`--heads`, `--moves` from the program, `sends.py`, `gcodes.py`,
+`kodis.py --strings`) were tried on the PC on the four programs we
+hold; no blind run has used them yet, and nothing in them was run on
+a printer.
 Project entry: [PROJECTS.md](../PROJECTS.md) #14.
 
 **This page holds no model's answers.** It names sources, methods and
@@ -92,8 +97,8 @@ motion program does, and logs what each one switches: the enable
 command's bit-to-pin table, which stepper block each motor bit of a
 move drives, the PWM channel of each fan number and of each heater,
 the ADC input each heater's control reads, the input bit each homing
-command watches, and which input sets which bit of the status the
-host reads. It does not yet decode speeds ("Gaps today"). Steps 8, 10, 11, 12 and 14
+command watches, which input sets which bit of the status the
+host reads, and the pulse rates of any move. Steps 8, 10, 11, 12 and 14
 are finished only as far as the commands have been run or read. For
 what the probe does not cover yet:
 
@@ -148,8 +153,12 @@ what the probe does not cover yet:
    `cutsym.py`, `fn.py` (disassembly with strings and globals
    resolved), `calls.py` (a function as its calls with arguments),
    `args.py` (every call of a function in the program with its
-   constants), `callers.py`, `xref.py`, `dbcalls.py`, `dblookup.py`,
+   constants), `sends.py` (the command block a routine really builds,
+   by running it), `gcodes.py` (the codes the print file parser
+   knows), `callers.py`, `xref.py`, `dbcalls.py`, `dblookup.py`,
    `fdt.py`, and `run.py`, the wrapper for the tools one level up.
+   The probes, `kodis.py`, `sends.py` and `gcodes.py` print their
+   usage with `--help`; every reader has it in its first lines.
    Their README says how the three modules are found under
    `python -I`.
 
@@ -292,14 +301,14 @@ scripts, and anything else that watches the stock programs. `S`
   sibling's (`dtsum.py DTB nodes`: one line per node with address,
   status and pin group; `fdt.py` prints the whole tree). Stepper blocks, UPC cores, PWM, ADC, sensor blocks, I2C,
   UARTs, SD and NAND hosts. `T`
-- (`kodis.py` does not resolve a module's string literals: dump the
-  module's `.rodata` for the register names.)
 - The UPC module's ioctls against the known ones (`kodis.py
-  upc_ioctl`). `K`
-- The stepper block's register layout (`dbg_print_reg` in the stepper
-  module) against the known layouts (sindoh `docs/`, the stepper
-  block sections of the model pages; in a blind test: report the
-  layout, the comparison is made afterward). `K`
+  upc_ioctl`; `--strings` adds the text each line loads, and
+  `kodis.py MODULE --strings` alone lists the module's strings). `K`
+- The stepper block's register layout (`kodis.py ...
+  dbg_print_reg --strings` on the stepper module: name and offset of
+  each register side by side) against the known layouts (sindoh
+  `docs/`, the stepper block sections of the model pages; in a blind
+  test: report the layout, the comparison is made afterward). `K`
 - **Pin groups to GPIO numbers:** the device tree's `pinmux_*_pins`
   groups list pin-mux offsets. Stock's `pinconf.sh` holds the rule
   from GPIO number to offset (`gettargetaddr`: the letter and number
@@ -357,10 +366,31 @@ scripts, and anything else that watches the stock programs. `S`
     line, and what the command does to the other enable lines. That
     decides the `!` in a config.
   - `--moves`: a move with one motor bit at a time gives motor bit to
-    stepper block. Which motor a bit is comes from the motion
-    program (the `StepperRelativeMove<axis>` that sets it); the step
-    and direction pads of a stepper block come from the device tree's
-    pin groups (step 7).
+    stepper block. The blocks are the ones the program's own
+    `StepperRelativeMove<axis>` routines build (the probe runs them in
+    an emulator), so each line names the motor, and a carriage field
+    gets a line per value. The head of an extruder move comes from a
+    global of the program, so only head 1's line is shown; run the
+    other head's block by number (`blk.py` shows both values). A line
+    marked "no routine of its own" is a bit no such routine sends: its
+    fields are a guess, so read nothing into it when nothing moves.
+    The step and direction pads of a stepper block come from the
+    device tree's pin groups (step 7).
+  - `sends.py ENGINE.elf ROUTINE,ARG...` prints the block any routine
+    sends for given arguments. Use it to check a `blk.py` reading with
+    branches or masks in it. The database values are 0 there, so a
+    routine that checks a limit first may send nothing.
+  - **A core program that works from its main loop:** the probe says
+    "main loop: head at ..." at the start when a program queues its
+    commands in the interrupt and runs them from the loop, and then
+    runs the loop after each command. "start-up not finished" means it
+    stands in a wait before that, on a sensor that reads wrong in the
+    emulator for one, and then refuses commands: the console text at
+    the start names it; turn the check off or give it its value
+    (`--pre`, `--sense`, `--adc-set`) and run again. If it says
+    nothing and every command ends in "still running" at nearly the
+    same address, look at what the program does when idle before
+    trusting any run.
   - Any other command by number shows its stepper block writes and the
     registers it keeps reading. For each move it prints the pulses,
     the direction bit and the pulse rate at the start, the fastest
@@ -406,12 +436,13 @@ scripts, and anything else that watches the stock programs. `S`
   - Heater full-on and full-off commands: read their numbers from the
     motion program's full-on and full-off functions and run them by
     number; `--heaters` assumes one program's numbers.
-  - `--axis-moves` runs each one-axis move routine's own command (any
-    program): axis to stepper block. A routine with more than one
-    field (a carriage select) is left out and named.
-  - Moves on a model with two carriages: `--moves` has one program's
-    block fields. Take every field `blk.py` prints for each move and
-    homing function and run cmd 0 with them (`--seq`).
+  - `--axis-moves` runs each one-axis move routine's own command with
+    every field it sets, a carriage select too (any program): axis to
+    stepper block. A routine that sends nothing (a `(UPC_FAULT)` stub)
+    is left out and named.
+  - Homing on a model with two carriages: take every field `blk.py`
+    or `sends.py` prints for each homing function and run its command
+    with them (`--seq`).
   - A board flag in the preload (`machine_Constraints`) can pick the
     pins: put each value in with `--pre` and diff the runs.
   - Fans that the motion program's fan function switches as its own
@@ -659,6 +690,30 @@ errors. The main loop and the printing thread are several sittings on
 their own. Add the start-up heater test and what the end of a print
 does with Z.
 
+**Effort: plan at least two sittings.** The one that does steps 1 to
+13 only gets a start on this step, which is the largest by far: about
+80 routines and close to 9,000 lines of `calls.py -b` output on the
+program where it was counted, 40 % of them the main loop and the
+printing thread. What the runs that took it to the end reached:
+
+| Sitting | Reached |
+|---|---|
+| The first, shared with steps 1 to 13 | homing, plus either the FM program's filament sequences or the stations, cleaning, leveling and parts of load, unload and print flow, not both; about 20 routines in a move table at best |
+| The second, this step only | nearly every other routine; a handful left over, some of them in part |
+
+- Do the core first, in the order above, and write each table as it is
+  read: a session that stops then leaves finished routines and a list
+  of "not reached", not outlines.
+- The filament sequences are a job of their own: each head's counters,
+  switch lines and mask take a few probe runs each. Start them with
+  the parameter blocks and ramp tables built (below), not before.
+- For the two long threads, do not read from the top. List their calls
+  once (`calls.py`), then search the list for the state messages
+  (pause, resume, finish, cancel) and the `Stepper...Move` calls: that
+  gave every move of the print flow in one pass.
+- When time is short, leave the page list of step 16 for last, never a
+  **(must)** line of the coverage list.
+
 - Homing: order of axes, per axis the back-off, seek and second
   approach, speeds, where it ends; with two heads, which goes first.
 - Read the test in front of each `(SKIP_FOR_...)` and `(UPC_FAULT)`
@@ -719,7 +774,16 @@ shared memory first. Build that on the PC, then run the commands:
    one after that. Run every filament command once per head with
    that head's mask (a one-head model can be head 2 of the program),
    and report which head the core program printed.
-4. Run: `x1_cmd_probe.py ENGINE.elf ENABLE_CMD,8=MASK CMD
+   `x1_cmd_probe.py ENGINE.elf --heads CMD...` does both: it runs the
+   program's own holding routines for each head, prints the mask asked
+   for and the mask sent, and runs the commands with each; where the
+   two differ it runs both, so report both. The "enable command" line
+   shows what the mask switched; "cannot accept" there means the runs
+   under it had no mask. The tool says so when the enable
+   command goes to the IO program: the FM program then cannot take the
+   head from it. A program without the per-head routine needs the masks
+   by hand (`--heads=MASK,...`).
+4. Run: `x1_cmd_probe.py ENGINE.elf --heads CMD
    --pre=ramps.txt --mem=param.txt --poke=OFFSET=ROW,... --seq`.
    `--seq` lists console lines, moves and switched lines in order.
    `--memreads` names the counter words; they come per head (one
@@ -742,13 +806,30 @@ shared memory first. Build that on the PC, then run the commands:
 
 ### 15. Print files
 
-- The G-code the parser handles (the list of codes), what each
-  model-specific one does, the coordinate frame of a print file, the
-  start and end code the slicer writes, the model name it expects in
-  the file. `C`
+- The G-code the parser handles, what each model-specific code does,
+  the coordinate frame of a print file, the start and end code the
+  slicer writes, the model name it expects in the file. `C`
+- **The parser's code list:** `gcodes.py ENGINE.elf EXAMPLE.gcode...`.
+  `parsedDataC::parseGcode` calls one function per code
+  (`parseGcode_M104` and so on); the tool follows its compares for
+  every letter and number, because the function names alone are not
+  the list: one function can serve a second code whose number is in no
+  name. With the package's example print files it also counts their
+  codes and marks the ones this parser does not know: it has only an
+  "Unsupported" message for them, so either something takes the line
+  before the parser sees it or nothing does; say which, or put it
+  under "Unknown". What a code does: `calls.py` on its function, first
+  for every code that is not in the common G-code dialect.
+- The model limits (print area) can sit in the parser's
+  `parsedData::initialize`, a method: search the symbols for the name.
+- The comment lines of the file are parsed too: the `parseComment_...`
+  callees of the same function name each header field stock reads
+  (materials, dimensions, the machine the file is for).
 - The example print files in the package (`/example`) show the start
   code, the header and the frame directly. `P`
-- Sheet: the dialect, and what our macros and slicer profile must
+- Sheet: the code list with one line per code (what it does, or
+  "standard"), the codes of the example files the parser does not
+  know, the header fields, and what our macros and slicer profile must
   accept.
 
 ### 16. Screen, network and the rest
@@ -947,7 +1028,11 @@ on the printer we compare with.
     sensors (results page), not read from the SoC's documentation or
     the device tree;
   - the block fields of every command, taken from the motion program
-    automatically instead of by hand;
+    automatically: done for the moves and the enable command
+    (`--moves`, `--axis-moves`, `--heads`), and for one routine at a
+    time with `sends.py`; `--enable-table`, `--currents` and `--adc`
+    still have fixed command numbers and fields (on a program with
+    others, run the commands by number);
   - the filament sequences run in the probe (step 14), with the
     inputs stepped by hand: a model of the filament path that
     steps them by itself is not built;
