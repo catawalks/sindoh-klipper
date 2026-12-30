@@ -275,7 +275,7 @@ class GuardedUploadHandler(FileUploadHandler):
                 logging.exception("dp200_storage: upload not stored")
                 self.error = e
             self.refused = True
-            self._drop_file()
+            await self._drop_in_thread()
 
     async def post(self):
         if self.canceled:                    # nobody is left to answer
@@ -291,7 +291,7 @@ class GuardedUploadHandler(FileUploadHandler):
                 self.guard.check_root(root, self._file.filename)
             except NoRoom:
                 self.refused = internal = True
-                self._drop_file()
+                await self._drop_in_thread()
             except OSError:                  # no file in the form: Moonraker answers
                 pass
         if self.refused:
@@ -308,7 +308,13 @@ class GuardedUploadHandler(FileUploadHandler):
 
     async def _drop_when_idle(self):
         async with self.parse_lock:          # a chunk may still be written
-            self._drop_file()
+            await self._drop_in_thread()
+
+    async def _drop_in_thread(self):
+        # Deleting a big file that is still being written out took 20 s on a
+        # DP200's flash (2026-12-30); in the event loop that stops everything
+        # Moonraker does, the screen's STOP button too
+        await self.server.get_event_loop().run_in_thread(self._drop_file)
 
     def _drop_file(self):
         try:

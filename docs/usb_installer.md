@@ -143,8 +143,11 @@ of ours, `install/moonraker/dp200_storage.py` (section `[dp200_storage]` in
 `dp200_moonraker.conf`; `make_payload.sh` and `tools/payload_repack.py` put
 the file into Moonraker's `components` folder, Moonraker's own files stay
 as they are). Written 2026-12-30 and tested on a PC inside the real
-Moonraker of the v0.1.2 payload (`install/moonraker/test_dp200_storage.py`);
-**it has not run on a printer yet.**
+Moonraker of the v0.1.2 payload (`install/moonraker/test_dp200_storage.py`), then on
+the dev DP200 (our kernel, G-code on the internal flash): a 70 MB file was
+stored in 24 s, one that did not fit was refused with the reason after
+58 s, a canceled one was cleaned up. Not tried: a card or stick in use, an
+upload during a print.
 
 - *Moonraker by itself* has no setting for this (`max_upload_size` is a
   fixed number, 1024 MB). It takes the whole file into `/tmp` first, which
@@ -171,6 +174,10 @@ Moonraker of the v0.1.2 payload (`install/moonraker/test_dp200_storage.py`);
   UBIFS counts free space as if it were not. So a file larger than the free space
   shown can fit; on the flash only the check during the upload decides,
   after a sync.
+- *A refusal takes time.* The check needs a sync, and the flash is slow
+  (16 MB of random data took more than 75 s on the dev DP200), so nginx
+  waits up to 15 minutes for the answer; with its usual 60 s the browser
+  got "504 Gateway Time-out".
 - *The message:* the answer is HTTP 507 with the reason (how each slicer
   shows it was not checked). It comes when the file has been sent to its
   end, because an earlier answer reaches a browser as a broken connection.
@@ -187,7 +194,8 @@ Moonraker of the v0.1.2 payload (`install/moonraker/test_dp200_storage.py`);
 - *nginx* keeps an upload on the flash too (`/var/lib/nginx`) before it
   passes it on, unless its site file says `proxy_request_buffering off`.
   Without that line a file from Mainsail needs its room twice, and on a
-  full flash nginx answers with its own error.
+  full flash nginx answers with its own error. The installer's site file
+  has the line since 2026-12-30.
 
 **Logs do not go to the card.** They are in RAM, with sets saved on the
 flash at every stop and Klipper error, so a card would only add the lines

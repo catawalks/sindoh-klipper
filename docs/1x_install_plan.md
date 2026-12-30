@@ -181,7 +181,8 @@ init scripts), the screen's backlight, and the unknowns in
   until that file is removed.
 - The lines in `cold_pins` that were not in our config are named in
   `x1_stage4.sh` (from Sindoh's motion program and microcode); only
-  GPIO 156 (set high once at start) has no known use.
+  GPIO 156 (set high once at start) is by the 7X's name for it the
+  supply of the 12 V fans (`gp_fan12VOn`); not checked on the 1X.
 - **WiFi and addresses on a cold start are ours, as on the DP200
   (same day).** A first version copied the network from Sindoh's
   database at every boot; the owner asked for the full replacement, so

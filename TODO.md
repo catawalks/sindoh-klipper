@@ -279,39 +279,22 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   the **30X** (encrypted; needs a unit's `/app/crypto_key.dat`), the
   **"Myron" boards** (`M_P_r1`, `M_H_r1`; device trees only), the
   **F1 ECO** (`3DF1ECOKQ`; nothing of its own in any package).
-- 64. **7X/5X:** its stick is the all-models image now (built
-  2026-12-08; look-only start unless `KLIPPER_FULL.txt`): find a
-  tester. Intake tool feedback left: an effort note for
-  step 14, the parser code list for step 15, `--heads` in the probe,
-  `--help` in `x1_ucode_probe.py`, `--strings` in `kodis.py`.
+- 64. **7X/5X:** its stick is the all-models image now (look-only start unless
+  `KLIPPER_FULL.txt`): find a tester. (The intake tool feedback is done,
+  2026-12-30.)
 - 59. **Command probe:** the bit-to-pad rule of the UPC input register
   stays fitted (five lines; the device tree does not name it and we
   hold no 88PA6270 documentation). Left on the 7X: its filtering block
   (two parts) and its axis factors (eight doubles in
   `machine_Constraints`, FM command 54) are not loaded in the probe:
   they need a 7X's database, which we do not have.
-- 62. **1X Z against stock: the switch height can come from the
-  database.** Stock sets Z to 7936 pulses (3.1 mm) at the trip. Read
-  2026-12-11 in the 1X program: the loader copies `HomeZOffset_NZ2`
-  and `gapAdjust_NZ2` into the head-1 slots, and
-  `ENGINE_moveReadyPosition` moves Z to their sum (with active
-  leveling on, to the gap adjust plus the leveling routine's value for
-  that spot). On the owner's 1X that is 763 + 1792 = 2555 pulses, so
-  the ready height is 7936 - 2555 = 5381 pulses = 2.102 mm below the
-  trip; our paper test gave `position_endstop` 2.100. So
-  `x1_machine_cfg.sh` could write a 1X's Z switch height from its
-  database (3.1 mm minus the two offsets at 2560 per mm). Not in the
-  sum: `MachineZOffset` (0 here, +640 on a load). **The 2X does not
-  fit:** same program numbers (7936, then 17664 down), its database of
-  2026-11-28 has `HomeZOffset` 3213 / `_NZ2` 3249 and no gap adjust
-  (the 3915 / 3787 quoted here before were the backup file of 2018),
-  which gives 1.845 / 1.831 mm, and our paper test there put the trip
-  1.420 above zero: 0.43 mm apart. Either that printer's stored
-  calibration is off (it came used, with screws missing) or its ready
-  move differs (active leveling is off in its database; its routine is
-  not read). So: one printer agrees to 0.002 mm, one does not. Using
-  the database on a 1X is the owner's call, after a paper check on a
-  second 1X or an explanation of the 2X.
+- 62. **1X Z against stock: one owner decision left.** Stock's database is not
+  a safe source for the Z switch height: `HomeZOffset` is the result of the
+  last stock leveling and is wrong once the bed height changes (0.43 mm on the
+  2X, which would put Z 0 inside the bed). Numbers:
+  docs/model_intake_results.md, "Stock's ready height and print surface".
+  Proposed: the paper test stays and `x1_machine_cfg.sh` does not write
+  `position_endstop`. Owner to agree, then delete this item.
 - 67. **2X outputs found by the probe and not defined:** latch
   solenoids `pwm18` and `pwm8`. Read 2026-12-11: stock switches both
   together, on for a cartridge lock release and off for a lock, sleep
@@ -325,12 +308,13 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   the microstep pins float there without stock is not known (the tool
   sets microsteps by register either way). The eMMC board
   (`Prime_r2`): its select lines are untried and `setup` refuses.
-- 69. **Readers:** the factory test and the move planner are read
-  (2026-12-11, results page). Left: run FM commands 63 and 64 (the
-  test's rotate and find home, motor mask in block word 0x2a0) in the
-  command probe; the M code handlers that do not move. `--moves` still has
-  one program's block fields; `--axis-moves` does the axis to stepper
-  block check on any program.
+- 69. **Readers:** the factory test, FM commands 63 and 64, the move planner
+  and the M codes are read (results page). Not read: FM commands 18, 23, 24 and
+  37 of the factory test; the 2X's own M104, M106, M107, M109 and M135
+  handlers; when the DP200's bed cut at 110 C acts. Left in the command probe:
+  fixed command numbers in `--enable-table`, `--currents` and `--adc` (wrong on
+  the 7X, whose enable command is IO 200); per-head filament runs on the 7X,
+  which need both core programs in one emulator.
 - 45. **3DWOX 1: Fredrik's changes to `dp200_printer.cfg`**, gone
   through 2026-12-11 (his repository `klipper-sindoh`, commit
   `80445b1`, the only one that changes the shared file):
@@ -339,12 +323,14 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
     print setting; on the dev DP200 the measured shapers allow 1500
     (`2hump_ei`) to 2900 at most (docs/input_shaping.md), and his own
     3DWOX 1 file runs 500.
-  - Z `second_homing_speed` 2 to 0.5 ("stock backs off at 0.39 mm/s")
-    with `homing_retract_dist` 2. The retract is in ours already. The
-    0.5 is in the 3DWOX 1 file (the intakes read 0.39 in that model's
-    program); for the DP200 it is a candidate: slower second touch,
-    about 3 s longer. Not read in the DP200's own program; owner's
-    call, then a homing check.
+  - Z `second_homing_speed` 2 to 0.5 ("stock backs off at 0.39 mm/s") with
+    `homing_retract_dist` 2. The retract is in ours already. Read in the
+    DP200's own program (2026-12-29): stock has no second approach, but it sets
+    Z where the switch releases, backing off at 0.39 mm/s, so 0.5 is close to
+    stock's measuring speed. Ours at 2 mm/s is faster by about 3 s, and in use.
+    Owner's call, then a homing check. Also open: a noted check that the 2 mm
+    retract frees the switch (`homing_retract_dist` CHECK in
+    `dp200_printer.cfg`; the reason for 5 was the work printer's switch).
   - The step pulse comment: wording only (how to check with
     `UPC_STEP_STATS`); ours says the same in two lines. Nothing to do.
   His repository has no license file, and he does not answer, so the
@@ -366,11 +352,18 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   stock values per printer (PID gains, leveling positions). There is
   no 3DWOX 1 tester (Fredrik does not answer), so this waits for one.
   `MESH_ADAPTIVE` and `PRINT_START MESH=0` never ran on a printer.
-- 1X paper work: the stepper engine clock against the timer; the
-  drivers' microstep pins. Bed `max_temp` 100 is a guess.
-- **1X install leftovers** ([docs/1x_install_plan.md](docs/1x_install_plan.md)):
-  the uninstall and update paths; Wi-Fi set-up from our screen on the
-  cold start.
+- 1X paper work: the stepper engine clock against the timer; the drivers'
+  microstep pins. Bed `max_temp` 100 (1X and 2X) is below what stock allows:
+  its slicer goes to 110 C, its error comes above 120 C while heating. 115
+  would fit; owner's decision, needed only for bed targets of 101 to 110 C.
+- **1X install leftovers**
+  ([docs/1x_install_plan.md](docs/1x_install_plan.md)): the uninstall and
+  update sticks are written and PC-tested, not run on a 1X. First run with the
+  owner at the printer: update, go back with the same stick, then the uninstall
+  with the stick taken out at the second question. Before it: a firmware set of
+  the commit in `klipper/FORK` (`build_fw_6270.sh`), then `make_update_1x.py`.
+  Still to write: the installer stick; `build_root_1x.sh` copying the three
+  network scripts; Wi-Fi set-up from our screen on the cold start.
 - **2X:** what starts our system at power-on (it runs from the card's
   partition 4 by a takeover until the next power cycle); the serial
   boot capture. Plan and open points:
@@ -378,14 +371,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### Screen app (44; [docs/touchscreen.md](docs/touchscreen.md))
 
-- **Test suite, leftovers:** the suite passes on the dev DP200 again
-  (2026-12-08: the load and unload checks now expect the temperatures
-  the app sends; the Wi-Fi keyboard check redraws the cached keys).
-  There is no Pillow on the PC or in WSL, so it runs on a printer
-  (copy `install/display/` to `/tmp`, `python3 test_...py`). Still
-  open: make it model-aware (1X: DP200-only checks fail; 2X: stops at
-  NOZZLE). `check_text_fit.py` runs clean again (40 pages each for the
-  DP200, DP201 and 1X sets, no overflow, 12-08).
+- **Test suite:** runs on the PC for every model (`sh
+  install/display/run_tests.sh` in WSL, under 20 s). Open: put the new screen
+  app on the 1X when it is on, and look at the changed pages: PID TUNE on the
+  2X (SAVE below BED), NETWORK after a cold start, GUIDE on FILAMENT.
 - 65. **Print time on the screen:** fixed in the code 2026-12-08; on
   the 1X and 2X since 2026-12-09 and the dev DP200 since 2026-12-11
   (the test passes against the deployed file on each; no print has
@@ -424,17 +413,31 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### Release and payload
 
-- 49. **Next stick release, v0.1.2.** Test payloads are in the release
-  folder on the PC (`kernel/out/release/v0.1.2`; newest `ea217a89`).
-  Before a release: the work-printer checks above, item 10, the DP200
-  motor current rule that lands on stock's counts (use the 1X rule in
-  `unmistakable_klipper_install.sh` and `dp200_printer.cfg`, read back
-  with `devmem`), final release notes (the draft's build, md5 and open
-  issues are placeholders). Checklist:
+- 49. **Next stick release, v0.1.2.** Test payloads are in the release folder
+  on the PC (`kernel/out/release/v0.1.2`; on the owner's stick: `f190c61f`).
+  Before a release: the work-printer checks above, item 10, final release notes
+  (the draft's build, md5 and open issues are placeholders). Checklist:
   [docs/release_checklist.md](docs/release_checklist.md).
-- 40. **G-code storage on a card or stick:** still to build: space
-  management on the internal flash (refuse what doesn't fit, show free
-  space), logs on the storage, a screen message when storage is in use.
+- 40. **Room for G-code:** uploads that do not fit are refused with a reason
+  (`install/moonraker/dp200_storage.py`,
+  [docs/usb_installer.md](docs/usb_installer.md) "Room for G-code"); tried on
+  the dev DP200 2026-12-30: 70 MB stored, one that does not fit refused, a
+  canceled one cleaned up. Open:
+  - at the printer: an upload during a print; Mainsail's pop-up on the files
+    page; saving `printer.cfg` and uploading with a card pulled (stick install
+    only);
+  - **the flash of the dev DP200 writes slowly:** 16 MB of random data took
+    more than 75 s to reach it (`sync`), and Moonraker stood still for 43 s
+    while its own delete of a 70 MB file ran. Real G-code shrinks to about a
+    third. Find out whether that is the NAND driver or UBIFS at work, and
+    whether a delete during a print is safe (the screen's STOP goes through
+    Moonraker);
+  - our mainline root does not mount a card or stick for G-code;
+    `rootfs_inside.sh` and `build_rootfs.sh` do not copy the component although
+    the shipped configuration names it (Moonraker warns);
+  - optional: a screen page to delete the files longest not used, with a
+    confirmation; the component on the 1X and 2X. Owner: is a 15 MB reserve
+    right?
 - 48. **Power off on our kernel:** the fix that stops the hang watchdog
   on halt (sindoh-kernel `522c6c9`) is compiled only: build an image,
   RAM-boot it, test Shutdown, before any mtd0 write (owner's OK).
@@ -476,10 +479,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 35. **Stage 7:** the full Sindoh-stick revert cycle and the
   broken-root prompt on hardware.
 - 36. **Stage 8:** the work printer. 37. **Stage 9:** release checklist.
-- 24. **Initramfs** (with the next kernel build, before stage 6): keep
-  its own log where it survives (e.g. `/var/log/dp200-init.log`);
-  close the mtd6 write window when the root isn't mtd6; optional:
-  refuse a root without `init.mainline`.
+- 24. **Initramfs:** its own log, the closed mtd6 write window and the refusal
+  of a stock root are written and tested on the PC (sindoh-kernel `56a220e`).
+  Open: build it with the next kernel, RAM-boot it, before stage 6.
 
 ### Wi-Fi and network
 

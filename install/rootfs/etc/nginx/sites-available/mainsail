@@ -50,6 +50,11 @@ server {
         # room twice, and a full flash gave nginx's error instead of ours
         # (install/moonraker/dp200_storage.py)
         proxy_request_buffering off;
+        # the flash is slow (16 MB of random data: more than 75 s): the answer
+        # to a big upload, a refusal above all, can take minutes, and nginx's
+        # own 60 s gave a "504 Gateway Time-out" (2026-12-30)
+        proxy_send_timeout 900;
+        proxy_read_timeout 900;
     }
 
     location /webcam/ {

@@ -932,7 +932,7 @@ owner's printer):
 address; `dbcalls.py` printed negative constants unsigned): both fixed
 2026-11-30. The other 11 points of its feedback (`feedback.md`, "Changes
 I would make") went into the procedure the same day, except the
-effort note and the parser code list (step 15), left for the next run.
+effort note and the parser code list (step 15), added 2026-12-30.
 
 ### Run 2: the 1X again, 2026-11-29, after the corrections
 

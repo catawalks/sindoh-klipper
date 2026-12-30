@@ -13,7 +13,7 @@ files in this folder; `git log` has the rest.
   a command timeout and not without `mlan0`: the unload would then be a
   bare USB reset, which has lost the module before. Every saved set now
   has `dmesg` and our own logs whatever their age. The WiFi page says when
-  the printer has to be switched off. 16 simulated failures on the PC
+  the printer has to be switched off. Simulated failures on the PC
   (`tools/test_dp200_wifi_watch.sh`); on the dev DP200 a reload took about
   10 s, a killed `wpa_supplicant` was noticed and recovered by itself, and
   the watch starts at boot.
@@ -31,6 +31,37 @@ files in this folder; `git log` has the rest.
 - **DP201 open filament:** the stick file also clears the 2017 firmware's
   "on" value; the history in the dev printer's NAND image shows how the
   service switch gets set (`sindoh` `9c7cf4e`).
+- **Wi-Fi watch, second version** (`1f07c90`, after a review): a module
+  that stopped answering is never reset again until the printer was
+  switched off, whatever is in the log by then. 26 simulated failures.
+- **G-code uploads that do not fit are refused** (TODO 40): a Moonraker
+  component of ours keeps 15 MB of the flash free, gives the reason and
+  names the files longest not used; it deletes nothing. Uploads no longer
+  go through the 64 MB RAM disk. On the dev DP200 a 70 MB file was stored
+  in 24 s; the first try of one that does not fit ended in nginx's "504"
+  after 60 s and left its partial file for minutes, because deleting on the
+  slow flash held up all of Moonraker. Fixed (longer nginx times, deleting
+  in a thread): refused with the reason after 58 s, Moonraker answering
+  within 0.6 s all the time; a canceled upload is cleaned up.
+- **Screen app tests run on the PC for every model**
+  (`install/display/run_tests.sh`: 41 runs, under 20 s). App faults fixed
+  on the way: SAVE lay over BED on the 2X/7X PID page, a crash on a DP201
+  (no heated bed), GUIDE shown without its macro, the 7X's head sides
+  swapped on two pages, NETWORK naming Sindoh's screen after a cold start.
+  Running on the dev DP200 and the 2X.
+- **1X uninstall and update from a USB stick**: written and PC-tested (119
+  checks), not run on a 1X.
+- **Firmware reads written up** (`74762d4`): Z ready height, DP200 Z
+  homing, heat limits, FM commands 63 and 64, M codes. The motor current
+  rule of TODO 49 was done in `19f2541` already.
+- **Intake tools:** `--heads`, `--moves` from the program's own move
+  routines, `--strings`, `--help`; two faults of the probe fixed.
+- **Failure detection guide** ([docs/failure_detection.md](../failure_detection.md)):
+  PrintGuard on a PC is the recommendation; nothing tried yet.
+- **DP201 open filament, second version** (`sindoh` `8d91b15`): retried and
+  checked writes, only on 2020 firmware or newer, one record per printer.
+- **Kernel start script** refuses a stock root in mtd6 (sindoh-kernel
+  `56a220e`; not built yet).
 - **Accelerometer:** `/dev/klipper_adxl` (TODO 19). 28b checked:
   `rootfs_inside.sh` builds `c_helper.so` with the root's own gcc before
   the runtime image leaves gcc out.
