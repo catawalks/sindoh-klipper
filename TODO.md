@@ -176,9 +176,19 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### Work printer (another site; the owner carries the stick)
 
-- **Upgrade to test payload `ea217a89`** (on the stick), home it, then
-  a load and an unload. Check `dp200_machine.cfg` (motor currents from
-  its own database).
+- **Upgrade to test payload `f190c61f`** (on the stick since
+  2026-12-29, in `_update_rodin`; repacked on the PC from `ea217a89`
+  at port `4f519f1`: screen, Wi-Fi and start scripts, macros with the
+  filament guide option and the 8 h pause, Mainsail's printer name;
+  same firmware and Debian root). Not run on any DP200: the dev printer
+  was off, and two screen tests need a live DP200. The stick keeps
+  `ea217a89` in `_update_rodin_KlipperInstall_ea217a89` as the way
+  back. After the upgrade: home it, a load and an unload, Wi-Fi, the
+  screen pages. Check `dp200_machine.cfg` (motor currents from its own
+  database).
+- The same plug first runs `unmistakable_a_read_open_material.she`
+  (`tools/`): it saves `open_material_flags_<date>.txt` at the top of
+  the stick, read only (TODO 76).
 - A cancelled install with the current installer (the "Cancelled" box
   must not come back).
 - The remover with a storage card or stick in (its G-code must survive).

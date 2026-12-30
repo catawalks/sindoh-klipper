@@ -7,6 +7,15 @@ files in this folder; `git log` has the rest.
 
 ## 2026-12-29
 
+- **Work stick prepared for the work DP200** (owner): test payload
+  `f190c61f` (build `4f519f1`), repacked on the PC from `ea217a89`
+  with `tools/payload_repack.py` (now also carries `printer_name.py`);
+  17 files differ, firmware and Debian root unchanged, compared member
+  by member; configs lint clean; installer packed from HEAD. The old
+  set is kept on the stick and in `release\v0.1.2\old_ea217a89`. Also
+  on the stick: a read-only script that saves the open-material
+  settings of the printer's stock database. Nothing of it has run on a
+  DP200.
 - **Open filament on a DP201, traced in RODIN_200730_2** (owner's
   question for a DP201 owner): the motion program has no model check
   (`openCartridgeSupport` alone); the touch screen shows OPEN MATERIAL
