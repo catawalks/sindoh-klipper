@@ -53,9 +53,14 @@ def main():
             m = re.match(r'version=([0-9A-Za-z._-]{1,32})\nbuild=(\d{12})\n$', v)
             if not m:
                 sys.exit('no stick/VERSION in partition 2')
+            # the Mainsail in it: the UPDATE page names it
+            v = subprocess.run(['debugfs', '-R', 'cat /home/klipper/mainsail/release_info.json', img], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, env=dict(os.environ, PATH='/usr/sbin:/sbin:' + os.environ['PATH'])).stdout.decode()
+            mainsail = json.loads(v)['version']
+            print('Mainsail in it: ' + mainsail)
             subprocess.run(['xz', '-T0', '-6', img], check=True)      # 8 MB of memory to unpack
             head = json.dumps({'format': 1, 'version': m[1], 'build': int(m[2]), 'size': size,
-                               'sha256': sha.hexdigest()}, indent=2).encode() + b'\n'
+                               'sha256': sha.hexdigest(), 'mainsail': mainsail}, indent=2).encode() + b'\n'
             out = os.path.join(a.outdir, 'klipper_stick_update_%s.tar' % m[1])
             with tarfile.open(out + '.new', 'w', format=tarfile.USTAR_FORMAT) as tar:
                 i = tarfile.TarInfo('stick_update.json')
@@ -71,7 +76,7 @@ def main():
     print('%s  %d bytes, sha256 %s' % (out, os.path.getsize(out), h))
     if a.url:
         with open(os.path.join(a.outdir, 'stick_latest.json'), 'w', newline='\n') as f:
-            json.dump({'format': 1, 'version': m[1], 'build': int(m[2]), 'url': a.url,
+            json.dump({'format': 1, 'version': m[1], 'build': int(m[2]), 'mainsail': mainsail, 'url': a.url,
                        'file_size': os.path.getsize(out), 'file_sha256': h}, f, indent=2)
             f.write('\n')
 

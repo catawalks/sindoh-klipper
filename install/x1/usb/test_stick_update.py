@@ -35,7 +35,9 @@ def system_image(path, version, build, size=12):
     """A small system partition, as build_stick_image.sh makes it."""
     d = tempfile.mkdtemp(dir=T)
     os.makedirs(d + '/stick')
-    for f, t in (('KLIPPER_USB', 'version ' + version), ('STICK_SLOT', 'seq=0\nstate=good\n'),
+    os.makedirs(d + '/home/klipper/mainsail')
+    for f, t in (('home/klipper/mainsail/release_info.json', '{"project_name":"mainsail","version":"v2.20.0"}'),
+                 ('KLIPPER_USB', 'version ' + version), ('STICK_SLOT', 'seq=0\nstate=good\n'),
                  ('stick/VERSION', 'version=%s\nbuild=%d\n' % (version, build))):
         open(os.path.join(d, f), 'w').write(t)
     open(d + '/big', 'wb').write(os.urandom(5 * MB))
@@ -158,6 +160,9 @@ check('status: version, no other system, no file', (lambda r: r['version'] == 'o
 check('no file on the stick: says so', call('install', 'stick') == (1, 'error no good update file on the stick'))
 shutil.copy(good, s.p1)
 check('status: the file is offered', json.loads(call('status')[1])['file']['version'] == '2027.02.01')
+check('  and which Mainsail it has', json.loads(call('status')[1])['file']['mainsail'] == 'v2.20.0')
+h = {'format': 1, 'version': 'x', 'build': 1, 'size': 12 * MB, 'sha256': '0' * 64}
+check('  left out when it makes no sense', all('mainsail' not in U.check_header(dict(h, mainsail=x)) for x in (None, 5, '', 'v2\nx', ['v2'], 'v' + '2' * 40)) and 'mainsail' not in U.check_header(h))
 own, data, seen = s.sum(2), s.sum(4), []
 s.spy = lambda p, t: seen.append((t, U.has_label(s.part(3))))
 rc, last = call('install', 'stick')
@@ -511,8 +516,9 @@ os.remove(U.ROOT + '/STICK_SLOT')
 check('not on a stick: status is empty, install refuses', call('status') == (0, '{}') and call('install', 'stick')[0] == 1)
 m = json.load(open(os.path.join(HERE, 'stick_latest.json')))
 e = json.load(open(T + '/upd/stick_latest.json'))
+check('the published entry names its Mainsail', e['mainsail'] == 'v2.20.0')
 check('the list in the repository is one the updater takes', m['format'] == U.FORMAT and (m['version'] == '' or m['url'].startswith(REPO_RELEASES)))
-check('make_stick_update.py writes such an entry', set(e) == {'format', 'version', 'build', 'url', 'file_size', 'file_sha256'} and e['file_size'] == os.path.getsize(big))
+check('make_stick_update.py writes such an entry', set(e) == {'format', 'version', 'build', 'mainsail', 'url', 'file_size', 'file_sha256'} and e['file_size'] == os.path.getsize(big))
 shutil.rmtree(T, True)
 print('FAILED: %d' % len(fails) if fails else 'PASS')
 sys.exit(bool(fails))

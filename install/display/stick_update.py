@@ -58,6 +58,7 @@ API = 'http://127.0.0.1:7125'
 NET_ADDRESS = '/sys/class/net/eth0/address'
 LOCK_WAIT = 15.0                        # s to wait for a short job (status, good) to end
 WATCH = 4.0                             # s between looks at the printer during an install
+MAINSAIL = r'^v[0-9][0-9A-Za-z._-]{0,20}\Z' # the web page's version in an update: only shown
 FILE_GLOB = 'klipper_stick_update*.tar'
 AGENT = {'User-Agent': 'klipper-stick-update'}
 
@@ -257,7 +258,10 @@ def check_header(h):
             and type(h.get('size')) is int and h['size'] > 2 * MB and h['size'] % MB == 0
             and re.match(r'^[0-9a-f]{64}$', str(h.get('sha256', '')))):
         raise UpdateError('the update file is damaged (its description)')
-    return {k: h[k] for k in ('format', 'version', 'build', 'size', 'sha256')}
+    out = {k: h[k] for k in ('format', 'version', 'build', 'size', 'sha256')}
+    if re.match(MAINSAIL, str(h.get('mainsail', ''))):
+        out['mainsail'] = h['mainsail']         # only shown
+    return out
 
 
 def read_header(path):
@@ -332,6 +336,8 @@ def fetch_manifest():
             and re.match(r'^[0-9a-f]{64}$', str(m.get('file_sha256', '')))
             and str(m.get('url', '')).startswith(RELEASES) and '..' not in m['url']):
         raise UpdateError('the version list is not valid')
+    if not re.match(MAINSAIL, str(m.get('mainsail', ''))):
+        m.pop('mainsail', None)
     return m
 
 

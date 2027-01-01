@@ -309,7 +309,12 @@ memory). First install on a printer, the 2X on 2027-01-01: refused after
 written"). The data was right, but this cheap stick returns a wrong piece
 about once in 5 GB without an error (read 20 times over since; the cause,
 stick or USB side, is not settled). Since 2027.01.03 a piece that differs
-is read again, and only one that stays wrong is a failure.
+is read again, and only one that stays wrong is a failure. The second
+install the same evening (2027.01.03) went through: after switching off
+and on the 2X started partition 3 by itself ("a new version, start 1 of
+3"), Klipper was ready 2.5 minutes after power-on, and the version was
+marked good a minute later, with this printer's settings. Not tried yet:
+GO BACK, and a version that cannot start.
 
 **For the user:** SYSTEM, UPDATE on the touch screen. CHECK NOW looks for
 a newer version; INSTALL downloads it. Without internet: copy

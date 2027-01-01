@@ -3791,8 +3791,11 @@ class UI:
         elif stick.get('problem'):
             msg = 'Stick: ' + stick['problem']
         elif offer:
-            msg = 'New version %s %s. Press INSTALL: it brings Klipper, this screen and Mainsail.' % (
-                offer[1], 'is on the stick' if offer[0] == 'stick' else 'can be downloaded')
+            # (which Mainsail: 2027.01.03 said it "brings" one, and it was the old one)
+            ms = ((stick.get('file') if offer[0] == 'stick' else self.su['net']) or {}).get('mainsail')
+            msg = 'New version %s %s. Press INSTALL: it brings Klipper, this screen and %s.' % (
+                offer[1], 'is on the stick' if offer[0] == 'stick' else 'can be downloaded',
+                'Mainsail ' + ms if ms else 'its own Mainsail')
         elif given_up and other['seq'] > stick['seq']:
             msg = 'Version %s did not start, so the one before runs again.' % other['version']
         elif u.get('error'):

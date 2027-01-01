@@ -22,6 +22,8 @@
 #            replaces whatever firmware the stage archive came with.
 #   P1MB P2MB P4MB   partition sizes in MB (defaults 256, 600, 500);
 #            partition 3 is as large as partition 2
+#   MAINSAIL         the folder of the Mainsail to put in (default: the
+#                    payload's own, which can be an old one)
 #   STICK_VERSION    the version people see (default: the date, 2027.01.31)
 #
 # Layout: MBR, four primary partitions:
@@ -149,6 +151,17 @@ $FR sh -c "
     # the 6270 start puts its own build of upctool in usr/local/bin; the
     # DP200 family's start puts this copy back
     cp -p $W/sys/usr/local/bin/upctool $W/sys/usr/local/bin/upctool.dp200
+
+    # ---- Mainsail: the payload's can be old (MAINSAIL: the folder of a newer one)
+    ms=$W/sys/home/klipper/mainsail
+    if [ -n '$MAINSAIL' ]; then
+        [ -f '$MAINSAIL/release_info.json' ] && [ -f '$MAINSAIL/index.html' ] || { echo 'MAINSAIL is not a Mainsail folder'; exit 1; }
+        cp -p \$ms/config.json $W/config.json
+        mkdir \$ms.new; cp -r '$MAINSAIL/.' \$ms.new/; cp $W/config.json \$ms.new/config.json
+        chown -R --reference=\$ms \$ms.new; find \$ms.new -type d -exec chmod 755 {} +; find \$ms.new -type f -exec chmod 644 {} +
+        rm -rf \$ms; mv \$ms.new \$ms
+    fi
+    echo \"  Mainsail: \$(cat \$ms/release_info.json)\"
 
     # ---- the 3DWOX 1's config files, which no payload has, from this
     # checkout. They sit on dp200_printer.cfg, so the payload's must be

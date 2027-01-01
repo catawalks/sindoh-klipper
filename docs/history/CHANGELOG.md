@@ -17,6 +17,13 @@ files in this folder; `git log` has the rest.
   data partition wrote 200 MB (now about 14 MB). Homed on all axes with
   both heads (owner at the printer): the first motion of this firmware
   build on the 2X. No heat yet.
+- **The 2X updated itself from a file on the stick, 2027.01.01 to
+  2027.01.03, and came up by itself** (second try): partition 3, start 1
+  of 3, Klipper ready 2.5 minutes after power-on, marked good a minute
+  later; settings and the calibrated Z kept. One promise was wrong: the
+  page said the version brings Mainsail, and it carried the payload's old
+  v2.19.0 (owner noticed). The build now puts in the newest Mainsail
+  (`MAINSAIL=`), and the page names its version.
 - **First update install on a printer: refused, and the installer
   improved.** On the 2X it wrote 2027.01.02 in 5 minutes, then said the
   stick had not kept the data; 2027.01.01 went on untouched. Every byte

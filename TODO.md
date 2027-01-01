@@ -140,9 +140,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   the one value the 3DWOX 1's stick start needs that no report has.
   (c) An md5 of the motion program in `/` (only `/app` has them now).
 - 80. **Stick updates: first run on a printer** (built 2027-01-01,
-  docs/usb_stick_all_models.md, "Updating a stick"): on the 2X, install a
-  second version from a file, restart, see it marked good, GO BACK; then
-  one that cannot start, to see the fallback after three starts; time it.
+  docs/usb_stick_all_models.md, "Updating a stick"): on the 2X, installing
+  a second version from a file, the restart and the good mark work
+  (2027-01-01). Open: GO BACK; one that cannot start, to see the fallback
+  after three starts.
   Before publishing: the owner's OK for a release and for the entry in
   `install/x1/usb/stick_latest.json`.
 - 81. **The stick must work well on a cheap USB stick** (owner,
