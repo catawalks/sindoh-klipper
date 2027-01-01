@@ -47,10 +47,11 @@ Why it is cut this way:
 - **ext3 for both.** ext3 is built into the 3.2 kernel; ext4 there is a
   module that stock loads at boot, one more thing to depend on. The
   4.2 kernel mounts ext3 through its ext4 driver.
-- **Data apart from the systems** (PROJECTS #13, point 4). A new image
-  or an update replaces partitions 2 and 3 and never touches a
-  printer's calibration, print files or history. A stick moved to
-  another printer finds or makes that printer's own folder.
+- **Data apart from the system** (PROJECTS #13, point 4), so that an
+  update can replace partition 2 alone and keep every printer's
+  calibration, print files and history. **No such update exists yet:**
+  see "Updating a stick" below. A stick moved to another printer finds
+  or makes that printer's own folder.
 - **The data partition is the one that grows**, being last: print
   files are what needs the room. It is grown with the printer's own
   `fdisk`, `e2fsck` and `resize2fs`, which the 88PA6270 machines have
@@ -252,6 +253,23 @@ the 1X (its own installed start set to a stock boot first), the 2X,
 and on each: our screen and Mainsail, the printer's folder on
 partition 3, WiFi carried over from Sindoh's settings, the stick pulled
 while idle, and nothing new on the printer afterward.
+
+## Updating a stick (as of 2027-01-01: not solved)
+
+- **Writing a new image erases everything**, the printers' folders on
+  partition 3 included: settings, calibration, print files. Save
+  `printer.cfg` and the other config files from Mainsail first. (This
+  page said until 2027-01-01 that a new image keeps them; it does not.)
+- **Copying files over in Windows does nothing for the system:** Windows
+  sees only partition 1, which holds the start files and the README.
+- **The screen's SYSTEM, UPDATE page updates Mainsail only.** Klipper,
+  Moonraker, our firmware, configs and screen app come with the image.
+- The UPGRADE of the DP200 installer and the 1X's update stick are for
+  systems installed in a printer, not for this stick.
+
+An update function and a second system partition to fall back on both
+change the partition layout, so they have to come before the stick is
+given out widely: a stick of the old layout can only be rewritten.
 
 ## Not in the first stick
 

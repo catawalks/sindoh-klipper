@@ -136,6 +136,11 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   live motor current outputs on the 88PA6170 (PWM blocks 27, 29, 30, 31):
   the one value the 3DWOX 1's stick start needs that no report has.
   (c) An md5 of the motion program in `/` (only `/app` has them now).
+- 80. **The all-models stick has no update path.** A new image erases
+  the printers' folders, and nothing else can replace the system
+  (docs/usb_stick_all_models.md, "Updating a stick"). Needs the owner's
+  go-ahead; before the stick is given out widely, because it changes the
+  partition layout.
 - 79. **3DWOX 1 owner with a working stock printer** (TMC2224 board,
   `RODUP_200730_4`; catawalks/sindoh-model-survey#1): owner to decide on
   a reply, and whether to ask for a test of the run-from-USB stick.
