@@ -597,12 +597,26 @@ itself, and stock's Z homing on the new board is 2.70 mm/s; the
 2.0 mm/s cap is the motion program's for its own Z moves. Our
 Trinamic file runs Z at 2 mm/s for both: below stock's in homing.
 
+**Scored against a stock printer (2026-12-30).** A 3DWOX 1 owner's survey
+report (`3D1AH`, `RODUP_200730_4`, TMC2224 board; facts in sindoh
+`docs/3dwox1.md`) against run a's database table, which was read from
+`RODUP_220111_1`:
+- **133 of 138 comparable settings are the firmware's reset values.** The
+  five others are the motor current offsets X, Y, Z, E and C, all 99.
+- The board pin is low, the eight microstep pins and the driver select
+  pins stand as both runs read them for the TMC2224 board, and
+  `/dev/ttyS2` had carried 128 bytes each way: 4 drivers x 4 registers
+  x 8 bytes.
+- Not in the report: stock's live current outputs, so "99 at the output"
+  and Z's 30 after a move are still derived.
+
 **Read later (2026-12-08, PC and the dev DP200):**
 - The board-select pin is not inverted by the program: `gpio_open` is
   called with logic setting 0, which writes `0` to the pin's
   `active_low`, and `gpio_read` returns 0 for a `0` in the value file,
-  else 1. So pin high = A4982 board, pin low = TMC2224 board. Derived;
-  no 3DWOX 1 has confirmed it.
+  else 1. So pin high = A4982 board, pin low = TMC2224 board. Low =
+  TMC2224 confirmed on a printer 2026-12-30 (next part); high = A4982
+  is still derived.
 - X, Y and E currents are written once at engine start (and again by
   one command with the same stored values); nothing lowers them at
   idle. Z is different: `UpcMotorPowerResetZ` sets offset 0 before each

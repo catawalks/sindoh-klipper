@@ -1,6 +1,6 @@
 # 3DWOX 1 (and Mimaki 3DFF-222): installer plan
 
-**Status (2026-11-24): plan, nothing built.** We have no 3DWOX 1. The
+**Status (2026-11-24, facts updated 2026-12-30): plan, nothing built.** We have no 3DWOX 1. The
 config in `klipper/config/3dwox1/` is Fredrik Gustafsson's (untested by
 us), and the installer refuses the 3DWOX 1's firmware line by name. This
 page is what it takes to install on one, the same way the DP201 was
@@ -21,7 +21,9 @@ sindoh `docs/other_models.md` (the update folder and key).
 | USB folder, cipher | `_update_rodin`, des3 | `_update_rodin_up`, AES `sindoh024601779U` |
 | Model IDs | the DP200/DP201 lists | `3D1Q` `3D1AQ` `3D1CQ` `3D1KQ` `3DP103` `RDPU0000-SQ` and their H forms (code `0x08000100`); **Mimaki 3DFF-222**: `3D1JQ` `3D1JH` (`0x40001000`) |
 | Driver boards | A4982 | **two**: A4982, or TMC2224 ("Trinamic"), told apart by the board-select pin (GPIO bank 2 pin 0) |
-| Free root space | ~100 MB | 34.5 MB on Fredrik's unit |
+| Free root space | ~100 MB | 34.5 MB on Fredrik's unit, 60.3 MB on the survey unit (2026-12-30), both `RODUP_200730_4` |
+| Kernel start-up pin table | | about 40 pins differ (sindoh `docs/3dwox1.md`): our own DP200 kernel must not be put on a 3DWOX 1 without its own table |
+| Boot loader | `card01` | another build, `card02`: never write a DP200's boot area to it |
 
 The motion code tests no brand bits, so the Mimaki needs nothing of its
 own (sindoh `docs/model_ids.md`).
@@ -54,7 +56,8 @@ own (sindoh `docs/model_ids.md`).
      installer's `dp200_machine.cfg` (from the database) already matches
      stock on both. Mark the board in that file (all 99 = TMC2224).
      Corrected 2026-12-01/08: on the TMC2224 board stock does not read
-     the stored offsets, so the database cannot tell the board; use the
+     the stored offsets, so the database is no proof of the board (both
+     known TMC2224 units do hold 99); use the
      pin (high = A4982) or stock's live X, Y, E outputs, and see the Z
      current note in `docs/model_intake_results.md` ("Read later").
    - **TMC2224 set-up:** read from the stock program 2026-11-24 (sindoh
@@ -108,9 +111,14 @@ Plan in order:
 3. If it still does not fit: **SD-card only** on that unit (the root on
    the card, the NAND untouched, as the first DP200 installs ran).
 
+**First survey report (2026-12-30): step 1 is enough.** 60.3 MB free before
+anything is moved, with `/app/SVN_GUI` at 89.7 MB and `examples_U` at
+20.8 MB still to go to the stick. Fredrik's unit had 26 MB less on the
+same firmware version, so that was most likely gathered by that printer.
+
 ## Open questions
 
 - Which `RODUP_` versions to accept.
-- What fills the 3DWOX 1's root beyond the app (a survey report).
 - The `tmc_setup` tool, and a TMC2224 unit to test it on.
-- A 3DWOX 1 owner to test (Fredrik's unit has the TMC2224 board).
+- A 3DWOX 1 owner to test. The owner of the survey unit (TMC2224 board;
+  catawalks/sindoh-model-survey#1) has not been asked yet.

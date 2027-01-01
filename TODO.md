@@ -130,11 +130,15 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   USB sockets): does it go to the Wi-Fi card, and where do the wires go
   that are not power or USB data? A reset wire would be the only way to
   recover a hung module without switching off.
-- 77. **Model survey v1.3: waiting for a report from a 3.2 kernel
-  printer** (DP200 family or 3DWOX 1). v1.0 to v1.2 saved nothing
-  there (the stick check looked in `/sys/class/block`, which that
-  kernel does not have). Fixed and released 2026-12-29; run on the 2X
-  by hand only. Ask the 3DWOX 1 owner to try again with v1.3.
+- 77. **Model survey v1.4.** (a) Mask USB serial numbers: the kernel log
+  part prints the stick's own serial number in full, against the
+  survey's README (seen in the first 3DWOX 1 report). (b) Read stock's
+  live motor current outputs on the 88PA6170 (PWM blocks 27, 29, 30, 31):
+  the one value the 3DWOX 1's stick start needs that no report has.
+  (c) An md5 of the motion program in `/` (only `/app` has them now).
+- 79. **3DWOX 1 owner with a working stock printer** (TMC2224 board,
+  `RODUP_200730_4`; catawalks/sindoh-model-survey#1): owner to decide on
+  a reply, and whether to ask for a test of the run-from-USB stick.
 - 70. **Y is 0.19 mm off stock's** (trip at 5.31, rest at -0.19; ours
   5.5 and 0). Proposed: `position_endstop: 5.31` plus the unit's
   `HomeYOffset`. Owner's decision, then a homing check.
@@ -243,11 +247,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   is told two ways that must agree, both read from the stock program
   only (docs/model_intake_results.md, "Read later"): the board-select
   pin (high = A4982, low = TMC2224) and stock's live X, Y, E current
-  counts (all at 99 = TMC2224). Still to try: the register read under
+  counts (all at 99 = TMC2224). The pin is confirmed low on a TMC2224
+  printer (2026-12-30). Still to try: the register read under
   a stock program (a stock DP200 will do), and the whole start on a
-  3DWOX 1. There is no 3DWOX 1 tester: Fredrik Gustafsson, the only
-  owner known, has not answered since 2026-11-20 (owner, 2026-12-09),
-  so nothing may depend on telling him; what a 3DWOX 1 owner must
+  3DWOX 1 (possible tester: item 79; Fredrik Gustafsson has not
+  answered since 2026-11-20, so nothing may depend on telling him).
+  What a 3DWOX 1 owner must
   know is in the config files and the stick's README. Stock's Z
   current switching (0 while the bed is lowered outside a print, a
   fixed 30 after; the DP200's stock program does the same): the
@@ -341,9 +346,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   `RODUP_` in `unmistakable_klipper_install.sh` (it refuses it by
   name today); set a TMC2224 up as stock does at a boot without stock
   (`/dev/ttyS2`, the 1X's `x1_tmc.py` adapted: the plan is in
-  docs/3dwox1_install_plan.md); room on the 3DWOX 1's root; more
-  stock values per printer (PID gains, leveling positions). There is
-  no 3DWOX 1 tester (Fredrik does not answer), so this waits for one.
+  docs/3dwox1_install_plan.md); more
+  stock values per printer (PID gains, leveling positions). Waits for
+  a 3DWOX 1 tester (item 79).
   `MESH_ADAPTIVE` and `PRINT_START MESH=0` never ran on a printer.
 - 1X paper work: the stepper engine clock against the timer; the drivers'
   microstep pins. Bed `max_temp` 100 (1X and 2X) is below what stock allows:

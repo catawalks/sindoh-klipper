@@ -5,6 +5,16 @@ one. The detail for everything up to 2026-11-12 is in
 [TODO_archive_2026-11-12.md](TODO_archive_2026-11-12.md) and the other
 files in this folder; `git log` has the rest.
 
+## 2027-01-01
+
+- **First survey report from a 3DWOX 1** (and from a 3.2 kernel printer:
+  survey v1.3 works there; TODO 77's old text). Stock US unit, TMC2224
+  board. 133 of 138 comparable database settings are the values read from
+  the firmware, the other five are the motor offsets at 99. Board pin low =
+  TMC2224 confirmed, 128 bytes on the driver port = the four registers of
+  four drivers, 60.3 MB free on the root. Facts: sindoh `docs/3dwox1.md`;
+  score: docs/model_intake_results.md. Docs and comments only.
+
 ## 2026-12-30
 
 - **Slow flash writes: cause found, fix built** (TODO 40; sindoh-kernel

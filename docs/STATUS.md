@@ -108,7 +108,8 @@ end-goal install ([end_goal_install_plan.md](end_goal_install_plan.md)).
 
 7X / 5X and the 3DWOX 1: configs derived from the firmware
 (`klipper/config/x7/`, `klipper/config/3dwox1/`), nothing run on
-hardware. [model_intake_results.md](model_intake_results.md),
+hardware. A stock 3DWOX 1's survey report (2026-12-30) agrees with the
+firmware reading, TMC2224 board included. [model_intake_results.md](model_intake_results.md),
 [model_variants.md](model_variants.md), [7x_port_plan.md](7x_port_plan.md).
 
 ## Files on the dev PC (not in any repository)

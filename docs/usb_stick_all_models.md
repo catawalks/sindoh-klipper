@@ -171,7 +171,8 @@ stock's programs. What the portable start adds:
     27, 29, 31, read through the stick system's Python and `/dev/mem`:
     199/1 on all three = TMC2224). Both come from reading the stock
     program ([model_intake_results.md](model_intake_results.md),
-    "Read later"); neither has been read on a 3DWOX 1, and the
+    "Read later"); the pin was seen low on
+    a TMC2224 3DWOX 1 (2026-12-30), the counts on none, and the
     register read has only run under our kernel on the dev DP200. The
     cross-check is there because the TMC2224 file on an A4982 board
     would be that board's maximum current.
@@ -275,7 +276,7 @@ while idle, and nothing new on the printer afterward.
 | 2X | yes (owner's unit) | not run from a stick |
 | DP200 family | **not on the dev DP200**: it boots our kernel from mtd0 and has no stock root left. The work printer has our system installed (stock's app removed). Needs a stock DP200; the dev unit is not reverted for this (owner, 2026-12-09), so until it is on stock for another reason the first reports come from testers | not run |
 | 7X / 5X | no unit | written from the firmware, not run |
-| 3DWOX 1 | no unit and no tester (Fredrik Gustafsson's, TMC2224 board, is the only one known; he has not answered since 2026-11-20) | our system printed on his, installed by hand; the stick start is not run |
+| 3DWOX 1 | no unit and no tester yet. Two owners known, both with the TMC2224 board: Fredrik Gustafsson (no answer since 2026-11-20) and the owner of the survey report of 2026-12-30 (not asked yet). That report has every command and file system the start needs, an accepted model ID and firmware, and the board pin at the expected level | our system printed on his, installed by hand; the stick start is not run |
 
 ## Progress
 
