@@ -145,6 +145,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   one that cannot start, to see the fallback after three starts; time it.
   Before publishing: the owner's OK for a release and for the entry in
   `install/x1/usb/stick_latest.json`.
+- 81. **The stick must work well on a cheap USB stick** (owner,
+  2027-01-01: people will use what they have; the test stick is a
+  giveaway). Measured on it: about 5 s per synced small write, and a
+  wrong piece now and then when reading, without an error. Done: updates
+  re-read, the first-start growth writes 14 MB instead of 200. Open:
+  (a) Moonraker's new database took 3 minutes of the first start: ship an
+  empty one or make it sync less; (b) does a print pause while something
+  is saved (watch the first prints); (c) a print file read wrong once
+  would print wrong: check it when it is uploaded and read it from
+  memory; (d) is it the stick or the 2X's USB side: read the same stick
+  on another computer.
 - 79. **3DWOX 1 owner with a working stock printer** (TMC2224 board,
   `RODUP_200730_4`; catawalks/sindoh-model-survey#1): owner to decide on
   a reply, and whether to ask for a test of the run-from-USB stick.

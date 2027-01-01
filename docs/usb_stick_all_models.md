@@ -289,6 +289,10 @@ without an error, Z at the calibrated 1.345.
   5 s for one synced 4 KB write (8 MB in one piece: 1.4 MB/s). Moonraker's
   database makes many of those. Once started, Moonraker answers in 0.1 s.
   Not known: whether a print from so slow a stick pauses.
+- **A cheap stick is the normal case** (owner, same day: this one was a
+  giveaway, and others will use the like). What is slow or unreliable on
+  this one is ours to work around (TODO 81), not a reason to ask for a
+  better stick.
 - A fresh stick has the template's Z (`position_endstop: 1.420`); this
   printer's calibrated value is 1.345. The owner's value, filament guide
   and bin counts were copied onto the stick by hand. An owner who already

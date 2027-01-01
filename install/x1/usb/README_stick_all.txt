@@ -41,9 +41,8 @@ Start
    screen takes over. The printer is ready a little later. The very first
    start also stretches the stick's storage to fill
    the whole stick and prepares its database: several minutes, more than
-   ten on a slow stick. Sindoh's screen stays until then: wait. Use a
-   good, fast stick of 4 GB or more: a cheap one can need seconds for
-   every small thing that is saved.
+   ten on a slow stick. Sindoh's screen stays until then: wait. Any stick
+   of 4 GB or more will do; a faster one starts and saves faster.
 4. In a browser on the same network: http://<the printer's address>/
    (Mainsail). The printer keeps the network it had under Sindoh's
    software; WiFi can also be set up on our screen.
