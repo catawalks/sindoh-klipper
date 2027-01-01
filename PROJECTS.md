@@ -270,12 +270,11 @@ the weekly usage reset: do not start it before then.
 
 **Status (2026-12-08): the all-models stick is designed, its image
 built and checked on the PC, not yet run on a printer**
-([docs/usb_stick_all_models.md](docs/usb_stick_all_models.md)): four
-partitions (start files, armhf system, armel system, printers'
-folders), the 2X in the start script, a portable start for the DP200
-family, each printer's settings in a folder named by its MAC address.
-Not in it yet: the 3DWOX 1 (its start file does nothing), "install to
-this printer", one system for all. Before that: the 1X stick exists,
+([docs/usb_stick_all_models.md](docs/usb_stick_all_models.md)): one
+system for every model, in two places so that it can be updated
+(2027-01-01), each printer's settings in a folder named by its MAC
+address, a start for every model, the 3DWOX 1 included. Not in it yet:
+"install to this printer". Before that: the 1X stick exists,
 ran on the owner's 1X and is out as
 pre-release `1x-usb-test-1` ([docs/1x_usb_stick.md](docs/1x_usb_stick.md),
 `install/x1/usb/`). The 7X/5X start is written, not run, no image

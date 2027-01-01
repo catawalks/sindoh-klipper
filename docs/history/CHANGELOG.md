@@ -7,6 +7,16 @@ files in this folder; `git log` has the rest.
 
 ## 2027-01-01
 
+- **The all-models stick can be updated** (owner: build it): a second
+  place for the system on partition 3 (the printers' folders are partition
+  4 now), `install/display/stick_update.py`, buttons on the UPDATE page, a
+  fallback to the older version after three failed starts, and each
+  version brings its own start scripts. From a download or a file copied
+  onto the stick. PC-tested; the file check ran on the dev DP200. Two
+  reviews by separate agents found 20 or so faults, all fixed with a test
+  each but one that is documented (an update brings its own Mainsail). One
+  was older: the 1X/2X start file could run more than once per power-on.
+  Not run from a stick, nothing published.
 - **First survey report from a 3DWOX 1** (and from a 3.2 kernel printer:
   survey v1.3 works there; TODO 77's old text). Stock US unit, TMC2224
   board. 133 of 138 comparable database settings are the values read from

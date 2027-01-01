@@ -4,7 +4,7 @@
 #
 #   sh verify_stick_image.sh OUT.img
 #
-# Checks: the partition table (three primary partitions, MBR, the last one
+# Checks: the partition table (four primary partitions, MBR, the last one
 # ending at the end of the image), each file system clean (fsck), the
 # labels as the start scripts read them (the same bytes), the start file in
 # every model folder, the files each start script asks for before it stops
@@ -21,7 +21,7 @@ no() { echo "FAIL  $*"; bad=1; }
 sfdisk -d "$IMG" > $W/table || { no "no partition table"; exit 1; }
 grep -q '^label: dos' $W/table && ok "MBR partition table" || no "not an MBR table"
 n=$(grep -c 'start=' $W/table)
-[ "$n" = 3 ] && ok "three partitions" || no "$n partitions, not three"
+[ "$n" = 4 ] && ok "four partitions" || no "$n partitions, not four"
 total=$(( $(stat -c %s "$IMG") / 512 ))
 i=0
 grep 'start=' $W/table | sed 's/.*start= *\([0-9]*\), *size= *\([0-9]*\), *type= *\([0-9a-f]*\).*/\1 \2 \3/' > $W/parts
@@ -31,19 +31,21 @@ while read s z t; do
     dd if="$IMG" of=$W/p$i bs=1M skip=$((s / 2048)) count=$((z / 2048)) status=none
 done < $W/parts
 [ "$T1" = c ] && ok "partition 1 is FAT32 (type c)" || no "partition 1 type $T1"
-[ "$((S3 + Z3))" = "$total" ] && ok "partition 3 ends at the end of the image" || no "partition 3 ends at $((S3 + Z3)), image has $total sectors"
-# the size field the grow step rewrites (entry 3: byte 490) must hold partition 3's size
-f=$(od -An -tu4 -j490 -N4 "$IMG" | tr -d ' ')
-[ "$f" = "$Z3" ] && ok "table entry 3 size field at byte 490" || no "byte 490 holds $f, partition 3 has $Z3 sectors"
+[ "$((S4 + Z4))" = "$total" ] && ok "partition 4 ends at the end of the image" || no "partition 4 ends at $((S4 + Z4)), image has $total sectors"
+[ "$Z2" = "$Z3" ] && ok "both system places have the same size" || no "partition 2 has $Z2 sectors, partition 3 $Z3"
+[ "$(tr -d '\0' < $W/p3 | head -c 100)" = "empty: the second place for the system" ] && ok "partition 3 is empty but for its mark" || no "partition 3 is not empty, or its mark is missing"
+# the size field the grow step rewrites (entry 4: byte 506) must hold partition 4's size
+f=$(od -An -tu4 -j506 -N4 "$IMG" | tr -d ' ')
+[ "$f" = "$Z4" ] && ok "table entry 4 size field at byte 506" || no "byte 506 holds $f, partition 4 has $Z4 sectors"
 
 label() { dd if=$1 bs=1 skip=1144 count=9 2>/dev/null; }
 magic() { od -An -tx1 -j1080 -N2 $1 | tr -d ' '; }
-for x in "2 klip-root" "3 klip-data"; do
+for x in "2 klip-root" "4 klip-data"; do
     set -- $x
     [ "$(magic $W/p$1)" = 53ef ] && [ "$(label $W/p$1)" = "$2" ] && ok "partition $1 label $2" || no "partition $1: label '$(label $W/p$1)', wanted $2"
     e2fsck -fn $W/p$1 > $W/fsck 2>&1 && ok "partition $1 file system clean" || { no "partition $1 fsck"; tail -n 3 $W/fsck; }
 done
-for p in 2 3; do
+for p in 2 4; do
     feat=$(dumpe2fs -h $W/p$p 2>/dev/null | sed -n 's/^Filesystem features: *//p')
     for b in extent metadata_csum 64bit huge_file flex_bg dir_nlink extra_isize; do
         case " $feat " in *" $b "*) no "partition $p has $b (not ext3: the 3.2 kernel's ext3 cannot mount it)" ;; esac
@@ -58,7 +60,7 @@ for f in $FOLDERS; do
 done
 mdir -i $W/p1 ::README.txt > /dev/null 2>&1 && ok "README.txt" || no "no README.txt on partition 1"
 
-for f in KLIPPER_USB stage/x1_boot.sh stage/x1_stage4.sh stage/x1_web.sh stage/x1_stop.sh stage/bin/upctool \
+for f in KLIPPER_USB STICK_SLOT stick/VERSION stick/start_6270.sh stick/start_6170.sh usr/local/bin/stick_update.py usr/bin/mount usr/bin/umount etc/ssl/certs/ca-certificates.crt stage/x1_boot.sh stage/x1_stage4.sh stage/x1_web.sh stage/x1_stop.sh stage/bin/upctool \
          stage/x1_machine_cfg.sh stage/x2_machine_cfg.sh stage/x7_machine_cfg.sh usr/bin/python3 \
          stage/printer.cfg stage/x1_printer.cfg stage/x1_macros.cfg \
          stage/x2_user_printer.cfg stage/x2_printer.cfg stage/x2_thermistors.cfg stage/x2_board_r2.cfg \
@@ -94,10 +96,28 @@ ok "partition 2: the DP200 family and 3DWOX 1 start files looked at"
 # the DP200 family's own upctool is kept beside the one the 6270 start replaces
 [ "$(debugfs -R 'cat /usr/local/bin/upctool' $W/p2 2>/dev/null | md5sum)" = "$(debugfs -R 'cat /usr/local/bin/upctool.dp200' $W/p2 2>/dev/null | md5sum)" ] &&
     ok "partition 2: upctool.dp200 is the payload's upctool" || no "partition 2: upctool.dp200 differs from usr/local/bin/upctool"
-has 3 /printers && ok "partition 3 has printers/" || no "partition 3: no printers/"
-[ -z "$(debugfs -R 'ls -p /printers' $W/p3 2>/dev/null | awk -F/ '$6 != "." && $6 != ".." && $6 != ""')" ] && ok "no printer folder in the image" || no "partition 3 holds a printer folder"
+has 4 /printers && ok "partition 4 has printers/" || no "partition 4: no printers/"
+[ -z "$(debugfs -R 'ls -p /printers' $W/p4 2>/dev/null | awk -F/ '$6 != "." && $6 != ".." && $6 != ""')" ] && ok "no printer folder in the image" || no "partition 4 holds a printer folder"
 
-has 2 /printers && no "partition 2: /printers must not be in the image (made when partition 3 cannot be used)"
+has 2 /printers && no "partition 2: /printers must not be in the image (made when partition 4 cannot be used)"
+# the version, and the start scripts inside the system: those of the start
+# files on partition 1 (this checkout's)
+v=$(debugfs -R "cat /stick/VERSION" $W/p2 2>/dev/null | tr '\n' ' ')
+echo "$v" | grep -qE '^version=[0-9A-Za-z._-]+ build=[0-9]{12} $' && ok "version: $v" || no "stick/VERSION: $v"
+[ "$(debugfs -R "cat /STICK_SLOT" $W/p2 2>/dev/null | tr '\n' ' ')" = "seq=0 state=good " ] && ok "the system is marked good, number 0" || no "STICK_SLOT"
+HERE=$(cd "$(dirname "$0")" && pwd)
+for x in "6270 $HERE/unmistakable_klipper_usb.sh" "6170 $HERE/../../usb/unmistakable_klipper_portable.sh"; do
+    set -- $x
+    [ "$(debugfs -R "cat /stick/start_$1.sh" $W/p2 2>/dev/null | md5sum)" = "$(md5sum < $2)" ] && ok "start script $1 in the system is this checkout's" || no "start script $1 in the system differs"
+done
+for f in dp200_screen.py stick_update.py; do
+    [ "$(debugfs -R "cat /usr/local/bin/$f" $W/p2 2>/dev/null | md5sum)" = "$(md5sum < $HERE/../../display/$f)" ] && ok "$f in the system is this checkout's" || no "$f in the system differs from this checkout"
+done
+[ "$(mtype -i $W/p1 ::README.txt 2>/dev/null | md5sum)" = "$(md5sum < $HERE/README_stick_all.txt)" ] && ok "README.txt is this checkout's" || no "README.txt differs from this checkout"
+for f in resolv.conf resolv.conf.stock; do
+    debugfs -R "cat /etc/$f" $W/p2 2>/dev/null | grep -q nameserver && no "partition 2: /etc/$f names a name server"
+done
+[ "$(dumpe2fs -h $W/p4 2>/dev/null | sed -n 's/^Block size: *//p')" = 4096 ] && ok "partition 4 has 4 KB blocks (quick to grow)" || no "partition 4 block size"
 # nothing of an owner in the system
 for p in 2; do
     mkdir $W/x$p

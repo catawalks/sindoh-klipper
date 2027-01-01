@@ -13,7 +13,7 @@ Run as root inside the Debian chroot with Debian's python3-pil:
 Anything that moves or heats asks for confirmation first. STOP (bottom
 right on every screen) is an emergency stop: hold it for 1 second.
 """
-import json, math, os, re, select, shutil, socket, struct, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import json, math, os, re, select, shutil, socket, struct, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -210,6 +210,13 @@ OUR_KERNEL = '/sys/module/marvell_nand/parameters/write_window'
 REVERT_MARK = '/.dp200-revert'
 STICK_MNT = '/run/dp200/stick'
 STICK_UPDATE = '_update_rodin/update.she'
+# Running from our own run-from-USB stick (docs/usb_stick_all_models.md):
+# this file is in the root of each of its two system slots. The UPDATE page
+# then also updates the stick (stick_update.py, next to this file), and
+# once Klipper is ready this app marks a new version as good: without that
+# the start script gives it up after three starts.
+STICK_SLOT = '/STICK_SLOT'
+STICK_TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stick_update.py')
 
 # Preheat presets (nozzle, bed); bed max_temp is 100, nozzle 260
 PRESETS = (('PLA', 200, 60), ('ABS', 240, 90))
@@ -1019,6 +1026,9 @@ class UI:
         self.storage = None            # storage_state()
         self.storage_at = 0.0          # when it was read (monotonic clock)
         self.upd = {}                  # SYSTEM -> UPDATE: versions from Moonraker
+        # the stick we run from: its state (stick_update.py status), the
+        # newest published version, why the last job failed
+        self.su = {'st': {}, 'net': None, 'error': None, 'at': 0.0, 'busy': False, 'good': False}
         self.fil = {'mode': 'load', 'temp': int(self.settings.get('fil_custom', 220))}
         self.head = 1                  # two nozzles (2X): the one the pages act on
         self.bed_answered = 0.0        # last BED_CLEAR answer (status lags behind it)
@@ -1190,10 +1200,14 @@ class UI:
             self._bg('Tuning %s (5-10 min)' % PID_NAMES.get(heater, heater), run_pid)
         elif kind == 'upd_open':                       # SYSTEM -> UPDATE
             self.screen = 'update'
-            self._bg('Reading versions', self.upd_status)
+            if not self.busy:
+                self.su['error'] = None                # an old one: the page is read anew
+            self._bg('Reading versions', lambda: (self.upd_status(), self.su_status()))
         elif kind == 'upd_check':
             self._bg('Checking for updates', lambda: (
-                post('/machine/update/refresh?name=mainsail'), self.upd_status()))
+                self.su_check(), post('/machine/update/refresh?name=mainsail'), self.upd_status()))
+        elif kind == 'upd_stick':                      # ('upd_stick', 'net' | 'stick' | 'back' | 'stay')
+            self._bg('Updating the stick', lambda: self.su_job(action[1]))
         elif kind == 'upd_mainsail':
             self._bg('Updating Mainsail', lambda: (
                 post('/machine/update/upgrade?name=mainsail'), self.upd_status(),
@@ -1397,6 +1411,86 @@ class UI:
         self.upd = {'mainsail': m.get('version', '-'), 'mainsail_new': m.get('remote_version', '?'),
                     'klipper': klipper,
                     'moonraker': (vi.get('moonraker') or {}).get('version', '-')}
+
+    # ---- the run-from-USB stick's own system (stick_update.py) ----------
+    def su_run(self, *args):
+        """Run the stick tool; its progress goes to the busy line. Returns
+        its last line without 'done'; an 'error' line is raised."""
+        p = subprocess.Popen([sys.executable or '/usr/bin/python3', '-I', STICK_TOOL] + list(args),
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True)
+        last = ''
+        with p:
+            for line in p.stdout:
+                line = line.strip()
+                if line.startswith('progress '):
+                    _, pct, text = line.split(' ', 2)
+                    if self.busy:
+                        self.busy = 'Stick: %s, %s%%' % (text.lower(), pct)
+                elif line:
+                    last = line
+        if last.startswith('error ') or p.returncode:
+            raise OSError(last[6:] if last.startswith('error ') else 'the update tool stopped')
+        return last[5:] if last.startswith('done ') else last
+
+    def su_status(self):
+        if os.path.exists(STICK_SLOT):
+            self.su['st'] = json.loads(self.su_run('status')) or {}
+
+    def su_check(self):
+        if os.path.exists(STICK_SLOT):
+            self.su['error'] = None
+            self.su_status()
+            try:
+                self.su['net'] = json.loads(self.su_run('check'))
+            except OSError as e:
+                self.su['net'], self.su['error'] = None, str(e)
+
+    def su_job(self, what):
+        """An error stays on the page: it is too long for the footer, and a
+        refused or failed install must not pass unseen."""
+        self.su['error'] = None
+        try:
+            log('stick: ' + (self.su_run(what) if what in ('back', 'stay') else self.su_run('install', what)))
+        except OSError as e:
+            log('stick: %s' % e)
+            self.su['error'] = str(e)
+        self.su_status()                       # the other slot may be gone now
+
+    def su_offer(self):
+        """(source, version) of a newer system for the stick, or None: from
+        a file on the stick or published, whichever is newer."""
+        st, net = self.su['st'], self.su['net']
+        other = (st.get('other') or {}).get('build', 0)
+        found = []
+        f = st.get('file')
+        if f and f['build'] > st.get('build', 0) and f['build'] != other:
+            found.append((f['build'], 1, 'stick', f['version']))
+        if net and net['build'] > max(st.get('build', 0), other):
+            found.append((net['build'], 0, 'net', net['version']))
+        return max(found)[2:] if found else None
+
+    def su_tick(self):
+        """Every 10 s on a stick whose version is new: once Klipper is ready,
+        this start counts as a success on this printer. Asked of Klipper
+        itself: a look-only config (7X) has no status this app can use."""
+        if self.su['good'] or self.su['busy'] or self.busy or time.monotonic() - self.su['at'] < 10:
+            return
+        self.su['at'] = time.monotonic()
+        if read_kv(STICK_SLOT).get('state') != 'new':
+            self.su['good'] = True                     # not on a stick, or the system it was written with
+            return
+        self.su['busy'] = True
+
+        def work():
+            try:
+                if get('/printer/info').get('state') == 'ready':
+                    log('stick: ' + self.su_run('good'))
+                    self.su['good'] = True
+            except Exception as e:
+                log('stick: this version is not marked as good yet: %s' % fail_text(e))
+            finally:
+                self.su['busy'] = False
+        threading.Thread(target=work, daemon=True).start()
 
     def _bg(self, label, fn, req=None):
         """Run fn in a worker thread while the footer says "Running: label";
@@ -2498,8 +2592,8 @@ class UI:
             return im
         if self.dimmed():
             return Image.new('RGB', (PW, PH), (0, 0, 0))
-        if self.screen in self.NO_KLIPPER:
-            # network/WiFi setup works with or without Klipper/Moonraker
+        if self.without_klipper():
+            # network/WiFi setup (and the stick's UPDATE page) works with or without Klipper/Moonraker
             if st is not None:
                 self.header(d, st)
             else:
@@ -2515,7 +2609,9 @@ class UI:
             if self.err:
                 for i, l in enumerate(wrap(d, self.err, font(20), PW - 60)[:4]):
                     d.text((30, 390 + i * 28), l, font=font(20), fill=C_DIM)
-            self.button(d, (30, 520, 250, 610), 'NETWORK', ('screen', 'network'), C_BTN, 28, 'WiFi / IP')
+            self.button(d, (30, 520, 230, 610), 'NETWORK', ('screen', 'network'), C_BTN, 28, 'WiFi / IP')
+            if os.path.exists(STICK_SLOT):
+                self.button(d, (250, 520, 450, 610), 'UPDATE', ('upd_open',), C_BTN, 28, 'or go back')
             self.footer(d)
             return im
         self.header(d, st)
@@ -2676,6 +2772,15 @@ class UI:
     # pages that home or probe: not while a print is paused (the part is on the bed)
     PAUSE_BLOCKED = ('homing', 'calibrate', 'papertest', 'pid', 'shaper', 'bedlevel')
 
+    def without_klipper(self):
+        """Is this page drawn without looking at Klipper? On our stick the
+        UPDATE page is, while Klipper is not ready: it is the way back from
+        a version that fails. (When it is ready, a print that starts must
+        get its page and the bed question as from anywhere.)"""
+        return self.screen in self.NO_KLIPPER or (
+            self.screen == 'update' and os.path.exists(STICK_SLOT)
+            and (self.st is None or self.st['webhooks']['state'] != 'ready'))
+
     def back_action(self):
         if self.confirm:
             return ('cancel',)                         # BACK = NO in a dialog
@@ -2689,10 +2794,10 @@ class UI:
         if not ready:
             # only the network pages work without Klipper; their top goes back
             # to the waiting/error page (screen "home")
-            if self.screen in ('network', 'power'):
-                return ('screen', 'home')
-            if self.screen not in self.NO_KLIPPER:
+            if not self.without_klipper():
                 return None
+            if self.screen in ('network', 'power', 'update'):
+                return ('screen', 'home')
         parent = self.PARENT.get(self.screen)
         return ('screen', parent) if parent else None
 
@@ -3665,32 +3770,68 @@ class UI:
     def page_update(self, d, st):
         """SYSTEM -> UPDATE: Mainsail through Moonraker's updater (its
         release zips, no git needed). Klipper and Moonraker are pinned to
-        the shipped commits; they come with the port's releases."""
+        the shipped commits; they come with the port's releases. On our
+        run-from-USB stick: the whole system, in its other slot."""
         d.text((20, 160), 'Update', font=font(28), fill=C_TXT)
-        u = self.upd
+        u, stick = self.upd, self.su['st']
+        other = stick.get('other') or {}
+        offer = self.su_offer()
+        given_up = other.get('state') == 'new' and other.get('tries', 0) >= 3
+        waiting = bool(other) and not given_up and other['seq'] > stick['seq']
+        msg, col = '', C_WARN
         if self.busy:
-            d.text((20, 204), self.busy + '...', font=font(22), fill=C_WARN)
+            msg = self.busy + '...'
+        elif self.su['error']:
+            msg = self.su['error'][:1].upper() + self.su['error'][1:]
+        elif waiting:
+            msg, col = 'Version %s is ready: switch the printer off and on to start it.' % other['version'], C_ON
+        elif stick.get('problem'):
+            msg = 'Stick: ' + stick['problem']
+        elif offer:
+            msg = 'A new version for this stick: %s' % offer[1]
+        elif given_up and other['seq'] > stick['seq']:
+            msg = 'Version %s did not start, so the one before runs again.' % other['version']
         elif u.get('error'):
-            for i, l in enumerate(wrap(d, u['error'], font(20), PW - 40)[:3]):
-                d.text((20, 204 + i * 28), l, font=font(20), fill=C_WARN)
+            msg = u['error']
         elif u.get('mainsail_new') not in (None, '?'):
             same = u['mainsail_new'] == u.get('mainsail')
-            d.text((20, 204), 'Mainsail is up to date' if same else 'A new Mainsail is available',
-                   font=font(22), fill=C_ON if same else C_WARN)
+            msg, col = ('Mainsail is up to date', C_ON) if same else ('A new Mainsail is available', C_WARN)
+        for i, l in enumerate(wrap(d, msg, font(20), PW - 40)[:3]):
+            d.text((20, 204 + i * 28), l, font=font(20), fill=col)
         rows = [('Mainsail', '%s  (latest %s)' % (u.get('mainsail', '-'), u.get('mainsail_new', '?'))),
                 ('Klipper', u.get('klipper', '-')), ('Moonraker', u.get('moonraker', '-'))]
+        if stick:
+            rows = [('Stick', stick['version']), ('Other', (other.get('version') or 'none') + (
+                '  (did not start)' if given_up else '  (starts next)' if waiting else ''))] + rows
         f = font(20)
         for i, (k, v) in enumerate(rows):
             d.text((20, 300 + i * 32), k, font=f, fill=C_DIM)
             d.text((150, 300 + i * 32), v, font=f, fill=C_TXT)
-        d.text((20, 400), 'Klipper and Moonraker come with the %s' % MODEL, font=font(17), fill=C_DIM)
-        d.text((20, 422), 'port\'s releases%s.' % ('' if IS_1X else ' (USB stick for now)'), font=font(17), fill=C_DIM)
+        if not os.path.exists(STICK_SLOT):
+            d.text((20, 400), 'Klipper and Moonraker come with the %s' % MODEL, font=font(17), fill=C_DIM)
+            d.text((20, 422), 'port\'s releases%s.' % ('' if IS_1X else ' (USB stick for now)'), font=font(17), fill=C_DIM)
         newer = u.get('mainsail_new') not in (None, '?', u.get('mainsail'))
-        printing = st['print_stats']['state'] in ('printing', 'paused')
+        printing = ((st or {}).get('print_stats') or {}).get('state') in ('printing', 'paused')
         items = [('CHECK NOW', ('upd_check',), C_BTN, 26, 'latest versions')]
         if newer and not printing:
             items.append(('UPDATE', ('confirm', 'Update the web interface (Mainsail) to %s?' % u['mainsail_new'],
                                      ('upd_mainsail',)), C_ON, 28, 'Mainsail ' + u['mainsail_new']))
+        if stick and not printing:
+            if waiting:
+                if not IS_1X or os.path.exists(POWER_OK):
+                    items.append(('RESTART', ('screen', 'power'), C_ON, 28, 'to ' + other['version']))
+                items.append(('STAY', ('confirm', 'Keep starting version %s?' % stick['version'],
+                                       ('upd_stick', 'stay')), C_BTN, 26, 'with ' + stick['version']))
+            elif offer:
+                items.append(('INSTALL', ('confirm', 'Install version %s on the stick? It takes several minutes. Do not '
+                                          'print, switch off or pull the stick meanwhile. Your settings stay.' % offer[1],
+                                          ('upd_stick', offer[0])), C_ON, 28,
+                              'file on the stick' if offer[0] == 'stick' else 'by download'))
+            if other and not waiting:
+                items.append(('TRY AGAIN' if given_up else 'GO BACK',
+                              ('confirm', 'Start version %s from the next power-on? %s' % (other['version'], 'Your settings stay.' if not stick.get('lost') else
+                               'The settings partition cannot be used: version %s starts with empty settings.' % other['version']),
+                               ('upd_stick', 'back')), C_BTN, 26, 'version ' + other['version']))
         self.grid(d, items, top=470, rows_h=96)
 
     def page_info(self, d, st):
@@ -3747,10 +3888,14 @@ class UI:
         if printing:
             d.text((20, y), 'A print is running!', font=font(22), fill=C_WARN)
         cold = IS_1X and os.path.exists(BOOT_COLD)
+        stick = os.path.exists(STICK_SLOT)         # its start file runs at every power-on
         if IS_1X:
             lines = [('Power button: hold it about 3 s to shut down (3 s to cancel). '
                       'During a print it is the emergency stop.', font(18), C_DIM)]
-            if not cold:
+            if stick:
+                lines.append(('After a restart Sindoh\'s program comes first, then Klipper from the '
+                              'stick by itself.', font(18), C_DIM))
+            elif not cold:
                 lines.append(('A reboot starts Sindoh\'s firmware; Klipper has to be started '
                               'again.', font(18), C_DIM))
             yy = y + 30
@@ -3768,9 +3913,9 @@ class UI:
             ('SHUT DOWN', ('confirm', 'Shut down the printer?' + warn, ('power', 'poweroff')),
              C_RED, 28, 'power off'),
             ('REBOOT', ('confirm', ('Reboot the printer? It starts Sindoh\'s firmware; Klipper has '
-                                    'to be started again.' if IS_1X and not cold else 'Reboot the printer?') + warn,
+                                    'to be started again.' if IS_1X and not cold and not stick else 'Reboot the printer?') + warn,
                         ('power', 'reboot')),
-             C_BTN, 28, 'to Sindoh firmware' if IS_1X and not cold else 'whole printer'),
+             C_BTN, 28, 'to Sindoh firmware' if IS_1X and not cold and not stick else 'whole printer'),
         ]
         if cold:
             items.append(('SINDOH', ('confirm', 'Start Sindoh\'s firmware once? The restart after that '
@@ -3835,14 +3980,16 @@ class UI:
         d.text((20, 172), 'Klipper: %s' % wh['state'].upper(), font=font(28), fill=C_TXT)
         for i, l in enumerate(wrap(d, wh.get('state_message', ''), font(20), PW - 40)[:9]):
             d.text((20, 214 + i * 28), l, font=font(20), fill=(240, 210, 210))
-        self.grid(d, [
+        items = [
             ('FIRMWARE', ('post', '/printer/firmware_restart', 'Firmware restart'), C_BTN, 28, 'restart'),
             ('KLIPPER', ('post', '/printer/restart', 'Restart'), C_BTN, 28, 'restart'),
             ('NETWORK', ('screen', 'network'), C_BTN, 28, 'WiFi / IP'),
             # an enabled accelerometer config stops Klipper when the sensor is unplugged
             ('SENSOR OFF', ('confirm', 'Turn the USB accelerometer config off? Klipper restarts.',
                             ('adxl', 0)), C_WARN, 26) if os.path.exists(ADXL_ON) else None,
-        ], top=500, rows_h=80)
+            ('UPDATE', ('upd_open',), C_BTN, 28, 'or go back') if os.path.exists(STICK_SLOT) else None]
+        items = [i for i in items if i]
+        self.grid(d, items, top=500, rows_h=80 if len(items) < 5 else 52)
 
     def overlay_confirm(self, d):
         q, action = self.confirm[:2]
@@ -4299,6 +4446,7 @@ def main():
         ui.check_hold()
         ui.busy_tick()
         ui.stick_tick()
+        ui.su_tick()
         ui.storage_tick()
         ui.wifi_tick()
         ui.net_tick()

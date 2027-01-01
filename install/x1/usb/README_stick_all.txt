@@ -70,10 +70,26 @@ Take the stick out, switch the printer off and on. That is all.
 
 One stick, several printers
 ---------------------------
-Each printer gets its own folder on the stick (partition 3, printers/,
+Each printer gets its own folder on the stick (partition 4, printers/,
 named by the printer's wired network address) with its settings,
 calibration, print files and history. The stick can go from one printer to
 another; each finds its own folder again.
+
+Updates
+-------
+On the touch screen: SYSTEM, UPDATE, CHECK NOW, then INSTALL. It takes
+several minutes; do not print, switch off or pull the stick meanwhile.
+Then switch the printer off and on. Your settings, calibration and print
+files stay.
+Without internet: copy klipper_stick_update_<version>.tar next to this
+text with a PC (do not unpack it). The UPDATE page then offers it.
+If the new version does not come up in three starts, the printer goes back
+to the one before by itself. GO BACK on the same page does it by hand; the
+page also opens when Klipper reports an error.
+Mainsail comes with the version too: if you had updated it, update it again
+on the same page.
+Writing a whole new image to the stick instead erases everything on it,
+your settings too.
 
 7X and 5X
 ---------
@@ -100,7 +116,7 @@ print ("Before the first print" above).
 If our screen does not appear
 -----------------------------
 Switch off, put the stick into a PC. The logs are on the stick's second
-partition (Windows cannot read it; a Linux PC or live system can):
+or third partition, whichever runs (Windows cannot read them; a Linux PC or live system can):
   1X, 2X, 7X, 5X: var/log/x1_usb_last.log and var/log/x1_boot_last.log
   DP200 family and 3DWOX 1: var/log/k_usb_last.log and
                   var/log/dp200-start.log
@@ -112,7 +128,8 @@ Partition 1 (FAT32): one folder per printer line (_update_rodin,
   _update_rodin_up, _update_rodin_1x, _update_rodin_prime,
   _update_rodin_h), each with unmistakable_klipper_usb.she, the start file
   Sindoh's own software runs when it sees a stick, and this text.
-Partition 2 (ext3): our system, the same one for every printer.
-Partition 3 (ext3): the printers' folders.
+Partitions 2 and 3 (ext3): our system, the same one for every printer,
+  in two places: an update goes to the one that is not running.
+Partition 4 (ext3): the printers' folders.
 
 Do not put a Sindoh firmware update (update.she) on this stick.

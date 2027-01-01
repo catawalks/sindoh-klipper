@@ -22,7 +22,11 @@ ELF=marvell_lspsdk_3dp_granite2-debug_stripped.elf
 LOG=/tmp/x1_boot.log
 DRY=$1
 say() { echo "x1_boot: $*"; echo "x1_boot: $*" >> $LOG; }
-skip() { say "not starting: $*"; exit 0; }
+# How it ends, for the stick's start file (unmistakable_klipper_usb.sh; any
+# other caller gets 0): 3 = this printer's own reason, 4 = this version of
+# ours is at fault or did not get to start, both with Sindoh's program still
+# running; 1 = Sindoh's program was stopped and ours did not start
+skip() { say "not starting: $*"; [ -n "$X1_USB" ] && exit ${RC:-3}; exit 0; }
 
 : > $LOG
 say "$(date) uptime $(cut -d' ' -f1 /proc/uptime)"
@@ -38,9 +42,9 @@ esac
 [ -e $BASE/BOOT_STOCK ] && skip "$BASE/BOOT_STOCK is set (stock boot chosen)"
 for f in /updating_usb /updating_network; do [ -e $f ] && skip "Sindoh update unfinished ($f)"; done
 for f in x1_stage4.sh x1_web.sh x1_stop.sh bin/upctool; do
-    [ -e $ST/$f ] || skip "$ST/$f missing"
+    [ -e $ST/$f ] || RC=4 skip "$ST/$f missing"
 done
-[ -x $ROOT/usr/bin/python3 ] || skip "no Debian root at $ROOT"
+[ -x $ROOT/usr/bin/python3 ] || RC=4 skip "no Debian root at $ROOT"
 
 if [ -e /tmp/x1_cold ]; then
     # cold start (x1_hook.sh covered /run.sh): Sindoh's programs were
@@ -82,7 +86,8 @@ say "config: $CFG"
 if ! sh $ST/x1_stage4.sh start $CFG >> $LOG 2>&1; then
     # a cold start that fails is not tried again at the next boot
     [ -e /tmp/x1_cold ] && { touch $BASE/COLD_FAILED; sync; }
-    skip "x1_stage4.sh failed (see above); stock's programs are not running: reboot for stock"
+    [ -n "$(pidof $ELF)" ] && RC=4 skip "x1_stage4.sh failed before it stopped Sindoh's program (see above)"
+    RC=1 skip "x1_stage4.sh failed (see above); stock's programs are not running: reboot for stock"
 fi
 say "starting the web side"
 sh $ST/x1_web.sh start >> $LOG 2>&1

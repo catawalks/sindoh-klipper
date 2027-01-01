@@ -69,7 +69,7 @@ TMP = tempfile.mkdtemp(prefix='screentest.')
 atexit.register(shutil.rmtree, TMP, True)
 for _n in ('POWER_OK', 'NET_OK', 'POWER_REQ', 'POWER_KEY', 'BOOT_COLD', 'DRAWN', 'REPAINT_REQ',
            'TOUCH_DEBUG', 'SHUT_DIR', 'SETTINGS', 'MACROS_FILE', 'ADXL_ON', 'ADXL_OFF', 'TZ_FILE',
-           'REVERT_MARK', 'OUR_KERNEL', 'STICK_MNT', 'STOCK_INFO', 'BOOTBAR_STOP'):
+           'REVERT_MARK', 'OUR_KERNEL', 'STICK_SLOT', 'STICK_TOOL', 'STICK_MNT', 'STOCK_INFO', 'BOOTBAR_STOP'):
     setattr(S, _n, os.path.join(TMP, _n.lower()))
 S.ADXL_OFF = S.ADXL_ON + '.off'
 S.my_ip = lambda: '192.0.2.7'         # a documentation address (RFC 5737)

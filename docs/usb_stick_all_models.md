@@ -1,8 +1,8 @@
 # One run-from-USB stick for every model
 
-**Status (2026-12-08): the image is built and passes its offline
-checks; nothing of this layout has run on a printer (the owner has no
-stick at hand yet).** The 1X-only stick that did run is in
+**Status (2027-01-01): the image is built, with an update function, and
+passes its offline checks; nothing of this layout has run on a printer
+(the owner has no stick at hand yet).** The 1X-only stick that did run is in
 [1x_usb_stick.md](1x_usb_stick.md); this page is its successor
 (PROJECTS #13). Progress and what is tested: the table at the end.
 
@@ -13,14 +13,16 @@ out, power off and on: stock again.
 
 ## The stick
 
-An MBR disk image (the DP200's 3.2 kernel reads no GPT) with three
-partitions (four, with a system per chip family, until 2026-12-11):
+An MBR disk image (the DP200's 3.2 kernel reads no GPT) with four
+partitions (since 2027-01-01; three before, without the second place for
+the system):
 
 | # | Format, label | Size in the image | Holds |
 |---|---|---|---|
-| 1 | FAT32, `KLIPPER` | 64 MB | One folder per model line, each with the start file packed with that line's key, and the README. This is all stock ever looks at |
+| 1 | FAT32, `KLIPPER` | 256 MB | One folder per model line, each with the start file packed with that line's key, and the README. This is all stock ever looks at, and all a Windows PC shows. An update file goes here |
 | 2 | ext3, `klip-root` | 600 MB | The system for every model: Debian trixie armel, the DP200 stick installer's payload, with the 1X/2X/7X/5X start folder (`stage/`) added |
-| 3 | ext3, `klip-data` | 1000 MB; grown to the end of the stick at the first start | Everything that belongs to a printer or its owner: one folder per printer, named by its wired MAC address |
+| 3 | empty in the image | 600 MB | The second place for the system: an update is written to the place that is not running |
+| 4 | ext3, `klip-data` | 500 MB; grown to the end of the stick at the first start | Everything that belongs to a printer or its owner: one folder per printer, named by its wired MAC address |
 
 Why it is cut this way:
 
@@ -48,9 +50,9 @@ Why it is cut this way:
   module that stock loads at boot, one more thing to depend on. The
   4.2 kernel mounts ext3 through its ext4 driver.
 - **Data apart from the system** (PROJECTS #13, point 4), so that an
-  update can replace partition 2 alone and keep every printer's
-  calibration, print files and history. **No such update exists yet:**
-  see "Updating a stick" below. A stick moved to another printer finds
+  update can replace the system alone and keep every printer's
+  calibration, print files and history. See "Updating a stick"
+  below. A stick moved to another printer finds
   or makes that printer's own folder.
 - **The data partition is the one that grows**, being last: print
   files are what needs the room. It is grown with the printer's own
@@ -63,7 +65,7 @@ Why it is cut this way:
   `chroot`, after the system partition is mounted and before the data
   partition is.
   Those two tools grew an ext3 test image with the build's options on
-  the dev DP200. The image carries 1000 MB there (empty space packs to
+  the dev DP200. The image carries 500 MB there (empty space packs to
   almost nothing in the download).
 
 ### Partition 1
@@ -86,7 +88,7 @@ differ too much to share one:
 the survey stick's table (`sindoh_model_survey/pack.py`), never from
 this repository.
 
-### Partition 3: a printer's own folder
+### Partition 4: a printer's own folder
 
 ```
 printers/<wired MAC, lower case, no colons>/
@@ -111,10 +113,12 @@ in it is the printer's and is kept.
    Sindoh update, starts a background job and returns at once (stock's
    boot waits for it).
 2. The job finds the stick's device from the mount point it was called
-   with, and partitions 2 and 3 by number, checked by label.
-3. First start on a larger stick: partition 3 is stretched and its
+   with, and its partitions by number, checked by label.
+3. First start on a larger stick: partition 4 is stretched and its
    file system grown.
-4. It mounts the system partition and partition 3 under `/tmp`
+4. It picks one of the two systems ("Updating a stick") and hands over
+   to that system's own copy of the start script, which mounts it and
+   partition 4 under `/tmp`
    (RAM mount points), binds the printer's folder in, and hands over to
    the family's normal start script with the root set to that mount
    point.
@@ -225,6 +229,7 @@ sh install/x1/build_fw_6270.sh FW          # the firmware set, from klipper/FORK
 FW_DIR=FW \
   sh install/x1/usb/build_stick_image.sh HF_ROOT.tar.gz dp200_klipper_payload.tar.gz SHE OUT.img
 sh install/x1/usb/verify_stick_image.sh OUT.img
+python3 -I install/x1/usb/make_stick_update.py OUT.img OUTDIR     # the update file
 ```
 
 In WSL as a normal user (fakeroot); about two minutes. The checker
@@ -238,10 +243,12 @@ from there).
 
 ## Writing the stick and the first runs
 
-The image of 2026-12-30 is `klipper_usb_all_20261230.img.xz` in the
-build folder (56 MB; the unpacked image is 1.7 GB, md5
-`2800867b0890a71d3486c16f497ce68c`, in the `.md5` file beside it; the
-image before it is kept in `image_20261211\`, the last two-system image, of 2026-12-08, is kept in
+The image of 2027-01-01 (version 2027.01.01, with the update function)
+is `klipper_usb_all_20270101.img.xz` in the build folder (56 MB; the
+unpacked image is 1.9 GB, md5 `fb992db5583fa26959cf62553683f7c6`, in the
+`.md5` file beside it; its update file is
+`klipper_stick_update_2027.01.01.tar`; the images before it are kept in
+`image_20261230\` and `image_20261211\`, the last two-system image, of 2026-12-08, is kept in
 `image_two_systems_20261208\` there). Any
 stick of 4 GB or more; everything on it is overwritten. On Windows, a
 raw-image writer that takes `.img.xz` (balenaEtcher, Rufus, Raspberry
@@ -249,27 +256,67 @@ Pi Imager's "use custom"); Windows then shows only the small first
 partition and may offer to format the others: do not.
 
 Then, with the owner at the printer (TODO, "Owner at a printer"):
-the 1X (its own installed start set to a stock boot first), the 2X,
-and on each: our screen and Mainsail, the printer's folder on
-partition 3, WiFi carried over from Sindoh's settings, the stick pulled
+the 2X first (it starts Sindoh's program at power-on and has nothing of
+ours inside but the SD card partition), then the 1X (its own installed
+start set to a stock boot first), and on each: our screen and Mainsail, the printer's folder on
+partition 4, WiFi carried over from Sindoh's settings, the stick pulled
 while idle, and nothing new on the printer afterward.
 
-## Updating a stick (as of 2027-01-01: not solved)
+## Updating a stick
 
-- **Writing a new image erases everything**, the printers' folders on
-  partition 3 included: settings, calibration, print files. Save
-  `printer.cfg` and the other config files from Mainsail first. (This
-  page said until 2027-01-01 that a new image keeps them; it does not.)
-- **Copying files over in Windows does nothing for the system:** Windows
-  sees only partition 1, which holds the start files and the README.
-- **The screen's SYSTEM, UPDATE page updates Mainsail only.** Klipper,
-  Moonraker, our firmware, configs and screen app come with the image.
-- The UPGRADE of the DP200 installer and the 1X's update stick are for
-  systems installed in a printer, not for this stick.
+Built 2027-01-01 (owner: build it). Tested on the PC and, without writing,
+on the dev DP200 (the check of a whole update file: 81 s, 38 MB of
+memory). **Not yet installed on a stick in a printer.**
 
-An update function and a second system partition to fall back on both
-change the partition layout, so they have to come before the stick is
-given out widely: a stick of the old layout can only be rewritten.
+**For the user:** SYSTEM, UPDATE on the touch screen. CHECK NOW looks for
+a newer version; INSTALL downloads it. Without internet: copy
+`klipper_stick_update_VERSION.tar` onto the drive a PC shows for the
+stick, and the same page offers it. Then switch the printer off and on.
+Settings, calibration and print files stay. GO BACK starts the version
+before; STAY undoes either before the restart.
+
+**How it works.** Partitions 2 and 3 are two places for the system. In
+each one's root, `STICK_SLOT` has a number and a state (new or good), and
+`STICK_TRIAL/` has each printer's own experience with it:
+
+1. `install/display/stick_update.py` checks the whole file first, then
+   makes the place that is not running invalid, writes it, reads it back
+   and compares. The first MB, without which it is no file system, is
+   written last. It is then marked new, with the higher number.
+2. The start script on partition 1 starts the higher number. It counts
+   this printer's starts of a new one.
+3. The screen app marks it good for this printer once Klipper is ready.
+   After three starts without that, this printer starts the other one. A
+   start the printer itself refuses (unknown model, driver board not
+   certain) is not counted. GO BACK is tried out the same way.
+
+So a pulled stick, a power cut or a damaged file leaves the running
+system as it was. An update is refused while the printer prints or moves,
+stops within seconds if a print starts, and is refused when this
+printer's settings are not on partition 4. The UPDATE page also opens when
+Klipper is not ready.
+
+**What an update can change:** everything in the system, the start
+scripts included: the start file on partition 1 only picks the system and
+then runs that system's own copy. It cannot change the start files on
+partition 1, the partition sizes, or the system's size beyond 600 MB (280
+MB used now): that takes a new image.
+
+**What a new image does:** it erases the whole stick, the printers'
+folders included. Sticks of the layout before 2027-01-01 need it once.
+
+**Limits:** an install keeps a copy of this printer's config files
+(`config_before_update/` in its folder, the last three); going back does
+not put them back by itself, and Moonraker's database stays as the newer
+version left it. A Mainsail updated on the screen is part of the system,
+so an update brings its own version again. The download is checked against a checksum from this
+repository over HTTPS; there is no signature.
+
+**Publishing a version** (a step of its own, owner's decision):
+`make_stick_update.py IMAGE OUT --url ADDRESS` writes the update file and
+`stick_latest.json`. Put the file into a GitHub release of this
+repository, then replace `install/x1/usb/stick_latest.json` with the new
+one: from then on every stick finds it. The list is empty until the first.
 
 ## Not in the first stick
 
@@ -284,7 +331,6 @@ given out widely: a stick of the old layout can only be rewritten.
   1X/2X/7X start scripts, configs and firmware in that root, one
   Klipper host version for all models (the 1X and 2X run an older one
   with local changes), and a full test on the 1X and 2X.
-- A/B system partitions for updates.
 
 ## Where each model can be tested
 
@@ -302,12 +348,13 @@ given out widely: a stick of the old layout can only be rewritten.
 |---|---|
 | This design | written 2026-12-08 |
 | Pack tool: all five folders | done (`install/x1/usb/pack_usb.py --model all`) |
-| 6270 start script: 2X, four-partition layout, printer folders | written (`install/x1/usb/unmistakable_klipper_usb.sh`, `x1_boot.sh` takes the 2X from a stick) |
-| Image builder: three partitions, one system | written (`install/x1/usb/build_stick_image.sh`) |
+| Update function: two places for the system, fallback, the UPDATE page | written 2027-01-01 (`install/display/stick_update.py`, `test_stick_update.py`); not run on a printer |
+| 6270 start script: 2X, printer folders | written (`install/x1/usb/unmistakable_klipper_usb.sh`, `x1_boot.sh` takes the 2X from a stick) |
+| Image builder: four partitions, one system | written (`install/x1/usb/build_stick_image.sh`) |
 | 6170 start script | written for the DP200 family and the 3DWOX 1 (`install/usb/unmistakable_klipper_portable.sh`; our scripts' run files to RAM by `DP200_RUN`) |
 | README on the stick | written (`install/x1/usb/README_stick_all.txt`) |
 | Firmware pair per board | done (`x1_stage4.sh`; the builder wants all six files) |
-| Image built | 2026-12-30, port `61a7561` (one system, three partitions): 1.7 GB (56 MB packed), from the v0.1.2 test payload `26c50d2c` and the `stage/` folder of the 1X archive of 2026-12-08; `klipper_usb_all_20261230.img.xz` with its md5 in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`) |
+| Image built | 2027-01-01, version 2027.01.01 (one system in two places, four partitions): 1.9 GB (56 MB packed), from the v0.1.2 test payload `26c50d2c` and the `stage/` folder of the 1X archive of 2026-12-08; with its md5 and update file in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`); `quick.sh` runs the tests alone, `mutate.sh` breaks the code on purpose and looks whether they notice |
 | Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
 | The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (21 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (46 checks: partition growth, the folder in the system partition when the data partition cannot be used, DP200, the same printer again with a newer system, DP201, a 3DWOX 1 on each driver board and with readings that disagree, and every refusal) |
 | First run on the 1X and 2X | waits for a stick |
