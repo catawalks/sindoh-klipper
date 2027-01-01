@@ -237,6 +237,21 @@ none() { :; }
 SETUP=none go none
 check "no system at all: stock stays" "grep -q 'no system of ours on .*: stock stays' $L && ! grep -q stub $F/calls"
 SETUP=
+# ---- x1_web.sh, a stock system without wpa_cli (the 2X): ours, run by its
+# own loader from RAM; with one (1X, 7X, 5X): stock's, nothing copied
+W=$T/wpa; mkdir -p $W/root/lib/arm $W/root/sbin $W/none $W/stock; E=$W/ram
+for f in libc.so.6 libreadline.so.8; do echo $f > $W/root/lib/arm/$f; done
+echo ours > $W/root/sbin/wpa_cli
+printf '#!/bin/sh\necho "$@"\n' > $W/root/lib/arm/ld-linux.so.3; chmod 755 $W/root/lib/arm/ld-linux.so.3 $W/root/sbin/wpa_cli
+ln -s arm/ld-linux.so.3 $W/root/lib/ld-linux.so.3
+printf '#!/bin/sh\necho stock\n' > $W/stock/wpa_cli; chmod 755 $W/stock/wpa_cli
+for t in sh mkdir cp mv chmod awk cat; do ln -s "$(command -v $t)" $W/none/$t; done
+{ echo "ROOT=$W/root"; echo 'inroot() { printf "\tlinux-vdso.so.1 (0xbee0)\n\tlibreadline.so.8 => /lib/arm/libreadline.so.8 (0xb6)\n\tlibc.so.6 => /lib/arm/libc.so.6 (0xb6)\n\t/lib/ld-linux.so.3 (0x7f)\n"; }'
+  sed -n '/^wpa_ready() {/,/^}/p' $HERE/../x1_web.sh; echo 'wpa_ready; wpa_ready; wpa_cli -B -i mlan0 -a "/x y/act.sh"'; } > $W/t.sh
+out=$(WPA=$E PATH=$W/none sh $W/t.sh 2>&1)
+check "no wpa_cli in the stock system: ours from RAM, with its own libraries" "[ '$out' = '--library-path $E $E/wpa_cli -B -i mlan0 -a /x y/act.sh -p /var/run/wpa_supplicant' ] && [ \"$(ls $E | tr '\n' ' ')\" = 'bin ld-linux.so.3 libc.so.6 libreadline.so.8 wpa_cli ' ] && [ ! -L $E/ld-linux.so.3 ]"
+rm -rf $E; out=$(WPA=$E PATH=$W/stock:$W/none sh $W/t.sh 2>&1)
+check "a stock wpa_cli is used, nothing copied" "[ '$out' = stock ] && [ ! -e $E ]"
 # ---- the part both start scripts share is the same text in both
 part() { sed -n '/^# ==== shared:/,/^# ==== end of the shared/p' "$1"; }
 check "the shared part is the same in both start scripts" "[ \"\$(part $HERE/unmistakable_klipper_usb.sh | wc -l)\" -gt 50 ] && cmp -s <(part $HERE/unmistakable_klipper_usb.sh) <(part $HERE/../../usb/unmistakable_klipper_portable.sh)"

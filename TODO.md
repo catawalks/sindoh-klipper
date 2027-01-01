@@ -19,16 +19,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### The all-models stick (needs a stick of 4 GB or more)
 
-- **2X first** (owner's question, 2027-01-01: it is the printer closest
-  to an end user's).
-  Write `klipper_usb_all_<date>.img` to the stick. **1X:** set its hook
-  to a stock boot first (POWER -> SINDOH on our screen), power on with
-  the stick in: our screen within two minutes, Mainsail, the printer's
-  folder on partition 4, the first-start growth; then homing with an
-  empty bed and a small print. **2X:** power on with the stick in (the
-  card stays in): the same, with both heads; this is the first start
-  of the 2X at power-on without typing. On both: pull the stick while
-  idle and see the stop message; afterward nothing new on the printer.
+- **2X: started from the stick at power-on, 2027-01-01** (results:
+  docs/usb_stick_all_models.md, "First run on the 2X"). Open there:
+  homing with an empty bed, a small print with each head (the stick is
+  very slow at small writes: watch for pauses), pull the stick while idle
+  and see the stop message, the update test (item 80). After it: put the
+  remote shell stick back as it was (backup:
+  `usb_stick_backups\1x_test_stick_20270101`).
+- **Then the 1X:** set its hook to a stock boot first (POWER -> SINDOH on
+  our screen), power on with the stick in: our screen, Mainsail, the
+  printer's folder on partition 4, homing and a small print; pull the
+  stick while idle; afterward nothing new on the printer.
   The stick's firmware is the fork pin build (`e3034b25d`, one pair
   for all 6270 models). Both printers run it since 2026-12-08 (Klipper
   ready, sensors and engine registers right), **but neither has moved

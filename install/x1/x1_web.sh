@@ -301,6 +301,27 @@ net_seed() {
     ' /etc/network/interfaces > $J.new 2>/dev/null
     [ -s $J.new ] && mv $J.new $J || rm -f $J.new
 }
+# The 2X's stock system has no wpa_cli (the 1X, 7X and 5X have one; found
+# on the 2X, 2027-01-01: "wpa_cli: command not found"), and without it
+# nothing asks for an address after a reconnect or on a network joined on
+# our screen. Then our root's own copy is used: run by its own loader, as
+# the stock C library is another one, and from RAM, so that it never keeps
+# the card or the stick busy. Only this one program gets our libraries
+# (--library-path), not the stock programs the action script starts.
+WPA=/tmp/x1_wpa
+wpa_ready() {
+    command -v wpa_cli > /dev/null 2>&1 && return
+    if [ ! -x $WPA/bin/wpa_cli ]; then
+        mkdir -p $WPA/bin
+        for f in /lib/ld-linux.so.3 $(inroot ldd /sbin/wpa_cli | awk '$2 == "=>" && $3 ~ /^\// {print $3}'); do
+            cp -L $ROOT$f $WPA/ || return
+        done
+        cp -L $ROOT/sbin/wpa_cli $WPA/wpa_cli || return
+        printf '#!/bin/sh\nexec %s/ld-linux.so.3 --library-path %s %s/wpa_cli "$@" -p /var/run/wpa_supplicant\n' $WPA $WPA $WPA > $WPA/bin/wpa_cli.new
+        chmod 755 $WPA/bin/wpa_cli.new && mv $WPA/bin/wpa_cli.new $WPA/bin/wpa_cli
+    fi
+    PATH=$PATH:$WPA/bin
+}
 net_start() {
     [ -e /tmp/x1_cold ] || [ -n "$X1_USB" ] || return
     D=$ROOT/dp200
@@ -308,6 +329,7 @@ net_start() {
         { echo "x1_web: the network scripts are not in $D: WiFi not started"; return; }
     mkdir -p $ROOT/etc/dp200 $ROOT/run/wpa_supplicant /var/run/wpa_supplicant $RUN $ROOT/var/log
     net_seed
+    wpa_ready
     DP200_WIFI_KEEP_REGION=1 sh $D/dp200-wifi.sh $ROOT
     if ! { [ -f /var/run/dp200-netd.pid ] && kill -0 $(cat /var/run/dp200-netd.pid) 2>/dev/null; }; then
         sh $D/dp200-netd.sh $ROOT < /dev/null >> $ROOT/var/log/dp200-netd.log 2>&1 &

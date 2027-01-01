@@ -118,6 +118,9 @@ for f in resolv.conf resolv.conf.stock; do
     debugfs -R "cat /etc/$f" $W/p2 2>/dev/null | grep -q nameserver && no "partition 2: /etc/$f names a name server"
 done
 [ "$(dumpe2fs -h $W/p4 2>/dev/null | sed -n 's/^Block size: *//p')" = 4096 ] && ok "partition 4 has 4 KB blocks (quick to grow)" || no "partition 4 block size"
+# (the first start writes every file entry of the stretched partition: few of them)
+n=$(dumpe2fs -h $W/p4 2>/dev/null | sed -n 's/^Inodes per group: *//p')
+[ "${n:-9999}" -le 1024 ] && ok "partition 4 has $n file entries per 128 MB (quick to grow)" || no "partition 4: $n file entries per group: slow to grow"
 # nothing of an owner in the system
 for p in 2; do
     mkdir $W/x$p

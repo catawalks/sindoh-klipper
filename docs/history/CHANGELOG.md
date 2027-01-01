@@ -7,6 +7,14 @@ files in this folder; `git log` has the rest.
 
 ## 2027-01-01
 
+- **First run of the all-models stick on a printer: the 2X starts from
+  it** (version 2027.01.01; docs/usb_stick_all_models.md, "First run on
+  the 2X"). At power-on, without typing; Klipper, screen, Mainsail and
+  camera run; the fixed Wi-Fi address came over; no file on the NAND
+  changed after the takeover and the SD card was not written. Found and
+  fixed: the 2X's stock system has no `wpa_cli` (`x1_web.sh` now uses
+  ours from RAM; tried on the 2X with a reconnect), and stretching the
+  data partition wrote 200 MB (now about 14 MB). No motion, no heat yet.
 - **The all-models stick can be updated** (owner: build it): a second
   place for the system on partition 3 (the printers' folders are partition
   4 now), `install/display/stick_update.py`, buttons on the UPDATE page, a

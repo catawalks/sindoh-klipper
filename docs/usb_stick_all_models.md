@@ -262,6 +262,38 @@ start set to a stock boot first), and on each: our screen and Mainsail, the prin
 partition 4, WiFi carried over from Sindoh's settings, the stick pulled
 while idle, and nothing new on the printer afterward.
 
+### First run on the 2X (2027-01-01, version 2027.01.01)
+
+A 16 GB "General UDisk", written with Rufus, in the 2X at power-on, the
+bed empty; watched over SSH (the 2X's remote shell file beside ours in
+`_update_rodin_prime`: both run). No motion and no heat.
+
+| Time after power-on | What |
+|---|---|
+| 21 s | Sindoh's start runs our start file, with the stick in from the start |
+| 24 s to 7 min | partition 4 stretched from 500 MB to 13.5 GB (200 MB of writes) |
+| 7 min 5 s | the system on partition 2 mounted, the printer's folder made, x1_boot started |
+| 7 min 47 s | x1_boot done: Klipper, our screen, the web server and the camera started |
+| about 12 min | Moonraker up, Mainsail connected: its new database alone took 3 minutes |
+
+- Klipper ready, both MCUs, temperatures and filament sensors read
+  sensibly, heaters off, no config warnings. `x2_machine.cfg` right (NAND
+  board, older Y unit).
+- The fixed Wi-Fi address and the saved networks came over from Sindoh's.
+- **Nothing on the printer changed after the takeover:** the files on the
+  NAND newer than power-on are all from Sindoh's own start (17:14 to
+  17:20, ours took over at 17:21); the SD card had no write at all.
+- **The stick decides the speed.** This one reads 9 MB/s but needs about
+  5 s for one synced 4 KB write (8 MB in one piece: 1.4 MB/s). Moonraker's
+  database makes many of those. Once started, Moonraker answers in 0.1 s.
+  Not known: whether a print from so slow a stick pauses.
+- A fresh stick has the template's Z (`position_endstop: 1.420`); this
+  printer's calibrated value is 1.345. The owner's value, filament guide
+  and bin counts were copied onto the stick by hand. An owner who already
+  has our system in the printer must do the same or calibrate again.
+- Two faults, fixed for the next version: no `wpa_cli` in the 2X's stock
+  system (no address after a reconnect with DHCP), and the slow stretch.
+
 ## Updating a stick
 
 Built 2027-01-01 (owner: build it). Tested on the PC and, without writing,
@@ -357,4 +389,5 @@ one: from then on every stick finds it. The list is empty until the first.
 | Image built | 2027-01-01, version 2027.01.01 (one system in two places, four partitions): 1.9 GB (56 MB packed), from the v0.1.2 test payload `26c50d2c` and the `stage/` folder of the 1X archive of 2026-12-08; with its md5 and update file in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`); `quick.sh` runs the tests alone, `mutate.sh` breaks the code on purpose and looks whether they notice |
 | Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
 | The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (21 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (46 checks: partition growth, the folder in the system partition when the data partition cannot be used, DP200, the same printer again with a newer system, DP201, a 3DWOX 1 on each driver board and with readings that disagree, and every refusal) |
-| First run on the 1X and 2X | waits for a stick |
+| First run on the 2X | 2027-01-01: starts at power-on and runs (above); homing, a print, the stick pulled and an update are open |
+| First run on the 1X | open |

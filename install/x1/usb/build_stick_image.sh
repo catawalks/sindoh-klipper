@@ -168,12 +168,16 @@ $FR sh -c "
 "
 [ -s $W/p2.img ] || { echo "partition 2 was not made (see the lines above)"; exit 1; }
 
+# (-i 262144: one file entry per 256 KB. The first start stretches this
+# partition over the whole stick and must write every entry: with -i 16384
+# that was 200 MB, 6.5 minutes on the first stick in a 2X (16 GB,
+# 2027-01-01). Now about 14 MB there, and still 50,000 files.)
 echo "== partition 4 (ext3, $P4MB MB): the printers' folders"
 $FR sh -c "
     set -e
     mkdir -p $W/data/printers
     echo 'One folder per printer, named by its wired MAC address: its settings, print files and logs.' > $W/data/README.txt
-    mke2fs -q -t ext3 -b 4096 -i 16384 -L klip-data -d $W/data $W/p4.img ${P4MB}M
+    mke2fs -q -t ext3 -b 4096 -i 262144 -L klip-data -d $W/data $W/p4.img ${P4MB}M
 "
 [ -s $W/p4.img ] || { echo "partition 4 was not made (see the lines above)"; exit 1; }
 
