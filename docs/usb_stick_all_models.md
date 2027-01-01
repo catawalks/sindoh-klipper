@@ -243,13 +243,14 @@ from there).
 
 ## Writing the stick and the first runs
 
-The image of 2027-01-01 (version 2027.01.01, with the update function)
+The newest image, version 2027.01.04 of 2027-01-01 (Mainsail v2.20.0),
 is `klipper_usb_all_20270101.img.xz` in the build folder (56 MB; the
-unpacked image is 1.9 GB, md5 `fb992db5583fa26959cf62553683f7c6`, in the
+unpacked image is 1.9 GB, md5 `10bc22e7c298d8f191e72bd0fd8d8189`, in the
 `.md5` file beside it; its update file is
-`klipper_stick_update_2027.01.01.tar`; the images before it are kept in
-`image_20261230\` and `image_20261211\`, the last two-system image, of 2026-12-08, is kept in
-`image_two_systems_20261208\` there). Any
+`klipper_stick_update_2027.01.04.tar`). The ones before it are kept there
+in folders by date: `image_20270101\` is 2027.01.01, the one the 2X's
+stick was written with, `image_20270103\` the one it updated itself to.
+Any
 stick of 4 GB or more; everything on it is overwritten. On Windows, a
 raw-image writer that takes `.img.xz` (balenaEtcher, Rufus, Raspberry
 Pi Imager's "use custom"); Windows then shows only the small first
