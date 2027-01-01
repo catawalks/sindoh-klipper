@@ -266,7 +266,9 @@ while idle, and nothing new on the printer afterward.
 
 A 16 GB "General UDisk", written with Rufus, in the 2X at power-on, the
 bed empty; watched over SSH (the 2X's remote shell file beside ours in
-`_update_rodin_prime`: both run). No motion and no heat.
+`_update_rodin_prime`: both run). No motion and no heat in the start;
+afterward, with the owner at the printer, X (both heads), Y and Z homed
+without an error, Z at the calibrated 1.345.
 
 | Time after power-on | What |
 |---|---|

@@ -12,7 +12,7 @@ before 2026-12-05, with the dated notes per printer:
   #13, started 2026-12-08): the image is built and checked on the PC
   (one system for every model since 2026-12-11; the 3DWOX 1 starts
   from it too, with its full config, not run on one); the 2X started from
-  it on 2027-01-01 (no motion or heat yet), the 1X is next
+  it on 2027-01-01 (homed; no heat yet), the 1X is next
   ([usb_stick_all_models.md](usb_stick_all_models.md)).
 - **Until then:** the owner's print tests on the 2X and the 1X (TODO,
   "Owner at a printer").

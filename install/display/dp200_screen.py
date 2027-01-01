@@ -3734,7 +3734,7 @@ class UI:
             ('NETWORK', ('screen', 'network'), C_BTN, 28, 'WiFi / Ethernet'),
             ('DISPLAY', ('screen', 'display'), C_BTN, 28, 'screen'),
             ('INFO', ('info',), C_BTN, 28, 'versions, storage'),
-            ('UPDATE', ('upd_open',), C_BTN, 28, 'web interface'),
+            ('UPDATE', ('upd_open',), C_BTN, 28, 'new versions'),
             ('TIME ZONE', ('tz_open',), C_BTN, 26, 'clock, logs'),
             # last: the same page as a short press of the front power button
             ('POWER', ('screen', 'power'), C_RED, 28, 'shut down / reboot'),
@@ -3771,7 +3771,10 @@ class UI:
         """SYSTEM -> UPDATE: Mainsail through Moonraker's updater (its
         release zips, no git needed). Klipper and Moonraker are pinned to
         the shipped commits; they come with the port's releases. On our
-        run-from-USB stick: the whole system, in its other slot."""
+        run-from-USB stick: the whole system, in its other slot.
+        One thing at a time (owner, 2027-01-01): at most one green button,
+        and the line at the top says to press it. A new system brings its
+        own Mainsail, so that one is offered only when no new system is."""
         d.text((20, 160), 'Update', font=font(28), fill=C_TXT)
         u, stick = self.upd, self.su['st']
         other = stick.get('other') or {}
@@ -3784,36 +3787,42 @@ class UI:
         elif self.su['error']:
             msg = self.su['error'][:1].upper() + self.su['error'][1:]
         elif waiting:
-            msg, col = 'Version %s is ready: switch the printer off and on to start it.' % other['version'], C_ON
+            msg, col = 'Version %s is installed. Switch the printer off and on to start it.' % other['version'], C_ON
         elif stick.get('problem'):
             msg = 'Stick: ' + stick['problem']
         elif offer:
-            msg = 'A new version for this stick: %s' % offer[1]
+            msg = 'New version %s %s. Press INSTALL: it brings Klipper, this screen and Mainsail.' % (
+                offer[1], 'is on the stick' if offer[0] == 'stick' else 'can be downloaded')
         elif given_up and other['seq'] > stick['seq']:
             msg = 'Version %s did not start, so the one before runs again.' % other['version']
         elif u.get('error'):
             msg = u['error']
         elif u.get('mainsail_new') not in (None, '?'):
             same = u['mainsail_new'] == u.get('mainsail')
-            msg, col = ('Mainsail is up to date', C_ON) if same else ('A new Mainsail is available', C_WARN)
+            msg, col = ('Mainsail is up to date', C_ON) if same else (
+                'The web page (Mainsail) has a new version, %s. Press UPDATE.' % u['mainsail_new'], C_WARN)
         for i, l in enumerate(wrap(d, msg, font(20), PW - 40)[:3]):
             d.text((20, 204 + i * 28), l, font=font(20), fill=col)
-        rows = [('Mainsail', '%s  (latest %s)' % (u.get('mainsail', '-'), u.get('mainsail_new', '?'))),
+        whole = offer or waiting                        # a whole new system: nothing else to do first
+        rows = [('Mainsail', u.get('mainsail', '-') + ('' if whole else '  (latest %s)' % u.get('mainsail_new', '?'))),
                 ('Klipper', u.get('klipper', '-')), ('Moonraker', u.get('moonraker', '-'))]
         if stick:
-            rows = [('Stick', stick['version']), ('Other', (other.get('version') or 'none') + (
+            rows = [('Running', stick['version']), ('Stored', (other.get('version') or 'nothing else') + (
                 '  (did not start)' if given_up else '  (starts next)' if waiting else ''))] + rows
         f = font(20)
         for i, (k, v) in enumerate(rows):
             d.text((20, 300 + i * 32), k, font=f, fill=C_DIM)
+            while d.textlength(v, font=f) > PW - 160 and len(v) > 4:
+                v = v[:-2].rstrip() + '…'
             d.text((150, 300 + i * 32), v, font=f, fill=C_TXT)
         if not os.path.exists(STICK_SLOT):
             d.text((20, 400), 'Klipper and Moonraker come with the %s' % MODEL, font=font(17), fill=C_DIM)
             d.text((20, 422), 'port\'s releases%s.' % ('' if IS_1X else ' (USB stick for now)'), font=font(17), fill=C_DIM)
         newer = u.get('mainsail_new') not in (None, '?', u.get('mainsail'))
         printing = ((st or {}).get('print_stats') or {}).get('state') in ('printing', 'paused')
-        items = [('CHECK NOW', ('upd_check',), C_BTN, 26, 'latest versions')]
-        if newer and not printing:
+        check = ('CHECK NOW', ('upd_check',), C_BTN, 26, 'for new versions')
+        items = []                                      # the one to press comes first
+        if newer and not whole and not printing:
             items.append(('UPDATE', ('confirm', 'Update the web interface (Mainsail) to %s?' % u['mainsail_new'],
                                      ('upd_mainsail',)), C_ON, 28, 'Mainsail ' + u['mainsail_new']))
         if stick and not printing:
@@ -3826,12 +3835,13 @@ class UI:
                 items.append(('INSTALL', ('confirm', 'Install version %s on the stick? It takes several minutes. Do not '
                                           'print, switch off or pull the stick meanwhile. Your settings stay.' % offer[1],
                                           ('upd_stick', offer[0])), C_ON, 28,
-                              'file on the stick' if offer[0] == 'stick' else 'by download'))
+                              'version ' + offer[1]))
             if other and not waiting:
                 items.append(('TRY AGAIN' if given_up else 'GO BACK',
                               ('confirm', 'Start version %s from the next power-on? %s' % (other['version'], 'Your settings stay.' if not stick.get('lost') else
                                'The settings partition cannot be used: version %s starts with empty settings.' % other['version']),
                                ('upd_stick', 'back')), C_BTN, 26, 'version ' + other['version']))
+        items.insert(1 if items and items[0][2] == C_ON else 0, check)
         self.grid(d, items, top=470, rows_h=96)
 
     def page_info(self, d, st):

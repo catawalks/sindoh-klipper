@@ -318,11 +318,13 @@ S.UI.emergency_stop = lambda self: sent.append(('/printer/emergency_stop', None)
 # ---- the app, driven -------------------------------------------------------
 labels = {}                           # the buttons drawn by the last render: label -> (box, action);
                                       # action None: greyed out
+colours = {}                          # label -> the button's color
 _button = S.UI.button
 
 
 def _spy_button(self, d, box, label, action, *a, **k):
     labels[label] = (box, None if self.unavailable(action) else action)
+    colours[label] = a[0] if a else k.get('colour', S.C_BTN)
     return _button(self, d, box, label, action, *a, **k)
 
 

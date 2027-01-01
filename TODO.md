@@ -21,7 +21,7 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 - **2X: started from the stick at power-on, 2027-01-01** (results:
   docs/usb_stick_all_models.md, "First run on the 2X"). Open there:
-  homing with an empty bed, a small print with each head (the stick is
+  a small print with each head (the stick is
   very slow at small writes: watch for pauses), pull the stick while idle
   and see the stop message, the update test (item 80). After it: put the
   remote shell stick back as it was (backup:

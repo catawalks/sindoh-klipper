@@ -14,7 +14,14 @@ files in this folder; `git log` has the rest.
   changed after the takeover and the SD card was not written. Found and
   fixed: the 2X's stock system has no `wpa_cli` (`x1_web.sh` now uses
   ours from RAM; tried on the 2X with a reconnect), and stretching the
-  data partition wrote 200 MB (now about 14 MB). No motion, no heat yet.
+  data partition wrote 200 MB (now about 14 MB). Homed on all axes with
+  both heads (owner at the printer): the first motion of this firmware
+  build on the 2X. No heat yet.
+- **The UPDATE page says what to press** (owner, trying it on the 2X: two
+  green buttons and no order; "web interface" under UPDATE told nothing).
+  One green button at most, first in the row, and the line at the top
+  names it; Mainsail is not offered beside a whole new version, which
+  brings its own. From version 2027.01.03.
 - **The all-models stick can be updated** (owner: build it): a second
   place for the system on partition 3 (the printers' folders are partition
   4 now), `install/display/stick_update.py`, buttons on the UPDATE page, a

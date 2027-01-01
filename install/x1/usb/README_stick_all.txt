@@ -79,7 +79,8 @@ another; each finds its own folder again.
 
 Updates
 -------
-On the touch screen: SYSTEM, UPDATE, CHECK NOW, then INSTALL. It takes
+On the touch screen: SYSTEM, UPDATE, CHECK NOW, then INSTALL (the green
+button; the line at the top of the page says what it found). It takes
 several minutes; do not print, switch off or pull the stick meanwhile.
 Then switch the printer off and on. Your settings, calibration and print
 files stay.

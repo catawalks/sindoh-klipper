@@ -77,6 +77,10 @@ def drawn():
     return ' '.join(texts)
 
 
+def green():
+    return [l for l in labels if K.colours[l] == S.C_ON]
+
+
 def press(ui, label, answer='yes'):
     draw(ui)
     act = labels[label][1]
@@ -99,7 +103,19 @@ check('on a stick: version read, nothing to install', ui.su['st']['version'] == 
 ui = page(status(file=FILE))
 b = draw(ui)
 check('a file on the stick: INSTALL', 'INSTALL' in b and labels['INSTALL'][1][2] == ('upd_stick', 'stick'))
+check('  the page says which button, and only that one is green', 'Press INSTALL' in drawn() and '2027.02.01 is on the stick' in drawn() and green() == ['INSTALL'])
 check('it asks first, and says what not to do', labels['INSTALL'][1][0] == 'confirm' and 'pull the stick' in labels['INSTALL'][1][1])
+NEWMS = {'mainsail': 'v1', 'mainsail_new': 'v2', 'klipper': 'v0.14.0-sindoh-1-8-g7d2202c22-and-more', 'moonraker': '-'}
+ui.upd = dict(NEWMS)
+draw(ui)
+check('  a newer Mainsail is not offered beside it', green() == ['INSTALL'] and 'UPDATE' not in labels and 'latest' not in drawn())
+ui.su['st'] = status(other=NEW)
+draw(ui)
+check('  nor while the new system waits for the restart', 'UPDATE' not in labels and 'Switch the printer off and on' in drawn() and len(green()) <= 1)
+ui.su['st'] = status()
+draw(ui)
+check('only a newer Mainsail: UPDATE, and the page says so', green() == ['UPDATE'] and 'Press UPDATE' in drawn())
+check('a long version stays on the page', 'v0.14.0' in drawn() and NEWMS['klipper'] not in drawn())
 ui = page(status(me=NEW, other=OLD, file=FILE))
 check('the file of the version that runs: not offered again', 'INSTALL' not in draw(ui))
 ui = page(status(), net=dict(FILE, url='u'))
