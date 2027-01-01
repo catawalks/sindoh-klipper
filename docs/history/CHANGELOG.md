@@ -17,6 +17,14 @@ files in this folder; `git log` has the rest.
   data partition wrote 200 MB (now about 14 MB). Homed on all axes with
   both heads (owner at the printer): the first motion of this firmware
   build on the 2X. No heat yet.
+- **First update install on a printer: refused, and the installer
+  improved.** On the 2X it wrote 2027.01.02 in 5 minutes, then said the
+  stick had not kept the data; 2027.01.01 went on untouched. Every byte
+  was on the stick: a read now and then comes back wrong without an error
+  (twice in about 12 GB; memory and processor tested clean). A piece that
+  differs is now read again, up to five times. From version 2027.01.03.
+- **A real Mainsail update, v2.19 to v2.20.0, on the dev DP200 and the
+  1X** (owner; TODO 7 done): both report v2.20.0, valid, and serve it.
 - **The UPDATE page says what to press** (owner, trying it on the 2X: two
   green buttons and no order; "web interface" under UPDATE told nothing).
   One green button at most, first in the row, and the line at the top

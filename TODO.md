@@ -174,7 +174,6 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - 5. Touch screen INPUT SHAPING page (needs the accelerometer).
 - 6. Dryer leftovers: STOP DRYING, PRINT_START during drying, FORCE=1
   above the 70 C sheet limit.
-- 7. A real Mainsail update from SYSTEM -> UPDATE.
 - 8. Ethernet recovery after a switch outage (`dp200-netd.sh`; pull the
   cable or power the switch off).
 - 10. **PRINT_START to the end and a short print** on the current

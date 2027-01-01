@@ -370,6 +370,68 @@ s.spy = rot
 rc, last = call('install', 'stick')
 check('a stick that does not keep the data: ' + last, rc == 1 and 'worn out' in last and s.slot(3) is None)
 
+# ---- a stick that gives back wrong data now and then, without an error (2X, 2027-01-01)
+_read_full, _blocks = U.read_full, U.blocks
+
+
+def flip(b):
+    return bytes([b[0] ^ 1]) + b[1:]
+
+
+def misread(at, times):
+    """read_full() that is wrong `times` times at this place of partition 3."""
+    left = [times]
+
+    def f(h, n):
+        here = h.tell() if getattr(h, 'name', None) == s.part(3) else None
+        b = _read_full(h, n)
+        if here == at and left[0]:
+            left[0] -= 1
+            return flip(b)
+        return b
+    return f
+
+
+for at, times, ok, what in ((8 * MB, 1, True, 'one piece wrong once'), (4 * MB, 4, True, 'one piece wrong four times'),
+                            (0, 1, True, 'the first piece wrong once'), (8 * MB, 99, False, 'a piece that stays wrong')):
+    s = Stick()
+    shutil.copy(good, s.p1)
+    if at == 0:                                 # the last look at the first MB
+        s.spy = lambda p, t: setattr(U, 'read_full', misread(0, 1)) if (p, t) == (95, 'Checking') else None
+    else:
+        U.read_full = misread(at, times)
+    rc, last = call('install', 'stick')
+    U.read_full = _read_full
+    if ok:
+        check('read back, %s: read again, installed: %s' % (what, last), rc == 0 and '(repeated reads: %d,' % times in last
+              and s.slot(3) is not None and s.slot(3)[2] == 'new')
+    else:
+        check('read back, %s: refused' % what, rc == 1 and 'worn out' in last and s.slot(3) is None)
+
+
+def bad_file(passes):
+    """blocks() whose second piece is wrong in these passes over the file."""
+    n = [0]
+
+    def f(path, size):
+        n[0] += 1
+        for i, b in enumerate(_blocks(path, size)):
+            yield flip(b) if i == 1 and n[0] in passes else b
+    return f
+
+
+for passes, ok, what in (((1,), True, 'the file read wrong once in its check: checked again, installed'),
+                         ((1, 2), False, 'wrong twice: damaged, the other place untouched'),
+                         ((2,), False, 'the file read wrong while writing: try again, nothing startable left')):
+    s = Stick()
+    shutil.copy(good, s.p1)
+    before = s.sum(3)
+    U.blocks = bad_file(passes)
+    rc, last = call('install', 'stick')
+    U.blocks = _blocks
+    check(what, rc == (0 if ok else 1) and (s.slot(3) is not None) == ok
+          and (ok or ('damaged' in last and s.sum(3) == before if passes == (1, 2) else 'try again' in last)))
+
 # ---- downloads
 class H(http.server.BaseHTTPRequestHandler):
     files = {}

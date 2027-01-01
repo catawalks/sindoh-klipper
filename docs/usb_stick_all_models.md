@@ -300,7 +300,12 @@ without an error, Z at the calibrated 1.345.
 
 Built 2027-01-01 (owner: build it). Tested on the PC and, without writing,
 on the dev DP200 (the check of a whole update file: 81 s, 38 MB of
-memory). **Not yet installed on a stick in a printer.**
+memory). First install on a printer, the 2X on 2027-01-01: refused after
+5 minutes, the running version untouched ("the stick did not keep what was
+written"). The data was right, but this cheap stick returns a wrong piece
+about once in 5 GB without an error (read 20 times over since; the cause,
+stick or USB side, is not settled). Since 2027.01.03 a piece that differs
+is read again, and only one that stays wrong is a failure.
 
 **For the user:** SYSTEM, UPDATE on the touch screen. CHECK NOW looks for
 a newer version; INSTALL downloads it. Without internet: copy

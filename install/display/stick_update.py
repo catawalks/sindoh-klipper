@@ -18,7 +18,8 @@ The stick holds the system twice, on partitions 2 and 3 ("slots"). An update
 is written to the slot that is NOT running:
   1. the file is checked as a whole before anything is written;
   2. the slot is made invalid (its first MB zeroed);
-  3. everything but the first MB is written, then read back and compared;
+  3. everything but the first MB is written, then read back and compared
+     (a piece that differs is read again: see write_image);
   4. the first MB is written: only now is it a file system again;
   5. it is checked (e2fsck) and marked new, with a higher number.
 The start script on partition 1 starts the slot with the higher number. Each
@@ -40,6 +41,7 @@ import contextlib, fcntl, glob, hashlib, json, lzma, os, re, shutil, stat, subpr
 import http.client, urllib.error, urllib.request
 
 FORMAT = 1
+WORN = 'the stick did not keep what was written: it may be worn out'
 MANIFEST_URL = ('https://raw.githubusercontent.com/catawalks/sindoh-klipper/main/'
                 'install/x1/usb/stick_latest.json')
 RELEASES = 'https://github.com/catawalks/sindoh-klipper/releases/download/'
@@ -47,6 +49,7 @@ LABEL = b'klip-root'
 SLOTS = (2, 3)
 MB = 1 << 20
 CHUNK = 4 * MB
+READS = 5                               # how often a piece that reads wrong is read
 ROOT = '/'                              # our system (the tests put it elsewhere)
 SYS_BLOCK = '/sys/block'
 WORK = '/run/dp200/stick_update'        # RAM: device nodes, mount points
@@ -439,51 +442,88 @@ def drop_cache(f):
             c.write('1\n')
 
 
-def write_image(dev, path, size, sha):
-    """Steps 2 to 4 of the description at the top."""
+def check_file(path, h):
+    """Step 1: the whole file, before the other slot is given up. Returns
+    the digest of every CHUNK of the system in it."""
+    for t in range(2):                          # a stick can read wrong once (see write_image)
+        whole, sums, pos = hashlib.sha256(), [], 0
+        try:
+            for b in blocks(path, h['size']):
+                whole.update(b)
+                sums.append(hashlib.sha256(b).digest())
+                pos += len(b)
+                check_idle(now=False)
+                say(20 + 20 * pos // h['size'], 'Checking the file')
+            if whole.hexdigest() == h['sha256']:
+                return sums
+        except UpdateError as e:
+            if t or 'damaged' not in str(e):
+                raise
+        with open(path, 'rb') as f:
+            drop_cache(f)
+    raise UpdateError('the update file is damaged')
+
+
+def write_image(dev, path, size, sums):
+    """Steps 2 to 4 of the description at the top. The first stick tried in
+    a printer (2X, 2027-01-01) kept every byte, but now and then, about once
+    in 5 GB, gave back a wrong piece without an error. So a piece that
+    differs is read again, and only one that stays wrong is a failure.
+    Returns how many times that was needed."""
     with open(dev, 'r+b', buffering=0) as f:
-        f.write(bytes(MB))
-        os.fsync(f.fileno())
-        head, pos, since = b'', 0, 0
-        for b in blocks(path, size):
-            data = b
-            if pos == 0:
-                head, data = b[:MB], b[MB:]
-                f.seek(MB)
+        def put(at, data):
+            f.seek(at)
             view = memoryview(data)
             while view:
                 view = view[f.write(view):]
-            pos += len(b)
+
+        put(0, bytes(MB))
+        os.fsync(f.fileno())
+        since = 0
+        for i, b in enumerate(blocks(path, size)):
+            if hashlib.sha256(b).digest() != sums[i]:
+                raise UpdateError('the stick gave back wrong data while the update file was read: try again')
+            if i == 0:
+                head = b[:MB]
+                put(MB, b[MB:])
+            else:
+                put(i * CHUNK, b)
             since += len(b)
             if since >= 16 * MB:                # never much unwritten data in memory
                 since = 0
                 os.fsync(f.fileno())
             check_idle(now=False)
-            say(40 + 35 * pos // size, 'Writing')
+            say(40 + 35 * min((i + 1) * CHUNK, size) // size, 'Writing')
         drop_cache(f)
-        h, pos = hashlib.sha256(head), MB
-        f.seek(MB)
-        while pos < size:
-            b = read_full(f, min(CHUNK, size - pos))
-            if not b:
-                raise UpdateError('the stick could not be read back')
-            h.update(b)
-            pos += len(b)
+        again = 0
+        for i, want in enumerate(sums):
+            at = i * CHUNK
+            n = min(CHUNK, size - at)
+            for t in range(READS):
+                if t:
+                    again += 1
+                    os.posix_fadvise(f.fileno(), at, n, os.POSIX_FADV_DONTNEED)
+                f.seek(at)
+                b = read_full(f, n)
+                if len(b) != n:
+                    raise UpdateError('the stick could not be read back')
+                if i == 0:
+                    b = head + b[MB:]           # (the first MB is not written yet)
+                if hashlib.sha256(b).digest() == want:
+                    break
+            else:
+                raise UpdateError(WORN)
             check_idle(now=False)
-            say(75 + 20 * pos // size, 'Checking')
-        if h.hexdigest() != sha:
-            raise UpdateError('the stick did not keep what was written: it may be worn out')
-        f.seek(0)
-        view = memoryview(head)
-        while view:
-            view = view[f.write(view):]
-        drop_cache(f)
-        f.seek(0)
-        if read_full(f, MB) != head:
+            say(75 + 20 * (at + n) // size, 'Checking')
+        put(0, head)
+        for t in range(READS):
+            drop_cache(f)
             f.seek(0)
-            f.write(bytes(MB))
-            os.fsync(f.fileno())
-            raise UpdateError('the stick did not keep what was written: it may be worn out')
+            if read_full(f, MB) == head:
+                return again + t
+        put(0, bytes(MB))
+        os.fsync(f.fileno())
+        raise UpdateError(WORN)
 
 
 def spoil(dev):
@@ -532,23 +572,19 @@ def install(source):
         info = part_info(disk, o)
         if not info or info[2] < h['size']:
             raise UpdateError('this update does not fit this stick: write the new image instead')
-        # the whole file once, before the other slot is given up
-        sha, pos = hashlib.sha256(), 0
-        for b in blocks(path, h['size']):
-            sha.update(b)
-            pos += len(b)
-            check_idle(now=False)
-            say(20 + 20 * pos // h['size'], 'Checking the file')
-        if sha.hexdigest() != h['sha256']:
-            raise UpdateError('the update file is damaged')
+        sums = check_file(path, h)
         keep_config(me['version'])
         check_idle()                            # the last look before the other slot is given up
         # (mounted() uses one mount point: the slot's comes after partition 1)
         dev = node(disk, o)
-        write_image(dev, path, h['size'], h['sha256'])
+        again = write_image(dev, path, h['size'], sums)
     try:
         check_idle()
         rc, out = run('e2fsck', '-fn', dev)
+        if rc != 0:                             # (read wrong? once more, from the stick)
+            with open(dev, 'rb') as f:
+                drop_cache(f)
+            rc, out = run('e2fsck', '-fn', dev)
         if rc != 0:
             raise UpdateError('the new system failed its check')
         with mounted(dev, EXT, rw=True) as mp:
@@ -558,7 +594,8 @@ def install(source):
     except BaseException:
         spoil(dev)
         raise
-    return 'version %s is installed: switch the printer off and on to start it' % h['version']
+    return 'version %s is installed: switch the printer off and on to start it%s' % (
+        h['version'], ' (repeated reads: %d, this stick reads unreliably)' % again if again else '')
 
 
 def back():
