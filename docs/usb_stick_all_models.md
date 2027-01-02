@@ -289,7 +289,7 @@ without an error, Z at the calibrated 1.345.
 - **The stick decides the speed.** This one reads 9 MB/s but needs about
   5 s for one synced 4 KB write (8 MB in one piece: 1.4 MB/s). Moonraker's
   database makes many of those. Once started, Moonraker answers in 0.1 s.
-  Not known: whether a print from so slow a stick pauses.
+  A 14-minute print with 27 tool changes did not pause once.
 - **A cheap stick is the normal case** (owner, same day: this one was a
   giveaway, and others will use the like). What is slow or unreliable on
   this one is ours to work around (TODO 81), not a reason to ask for a
@@ -406,5 +406,5 @@ one: from then on every stick finds it. The list is empty until the first.
 | Image built | 2027-01-01, version 2027.01.01 (one system in two places, four partitions): 1.9 GB (56 MB packed), from the v0.1.2 test payload `26c50d2c` and the `stage/` folder of the 1X archive of 2026-12-08; with its md5 and update file in the build folder on the dev PC. One script there runs pack, build, the checker, both start tests and the packing (`all.sh`); `quick.sh` runs the tests alone, `mutate.sh` breaks the code on purpose and looks whether they notice |
 | Offline checks of the image | pass (`install/x1/usb/verify_stick_image.sh`) |
 | The start scripts' logic on a PC (stand-ins for the printer's files) | pass: `install/x1/usb/test_usb_start.sh OUT.img` (21 checks: a 1X on a stick 1 GB larger than the image, where the table entry is rewritten and the file system grown and checked; a 2X; a 7X with and without `KLIPPER_FULL.txt`; an unknown board; a second call) and `install/usb/test_portable_start.sh` (46 checks: partition growth, the folder in the system partition when the data partition cannot be used, DP200, the same printer again with a newer system, DP201, a 3DWOX 1 on each driver board and with readings that disagree, and every refusal) |
-| First run on the 2X | 2027-01-01: starts at power-on and runs (above); homing, a print, the stick pulled and an update are open |
+| First run on the 2X | 2027-01-01: starts at power-on and runs (above); homing, an update from a file and a two-head print done the same day; the stick pulled is open |
 | First run on the 1X | open |

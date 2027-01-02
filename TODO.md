@@ -157,7 +157,7 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   re-read, the first-start growth writes 14 MB instead of 200. Open:
   (a) Moonraker's new database took 3 minutes of the first start: ship an
   empty one or make it sync less; (b) does a print pause while something
-  is saved (watch the first prints); (c) a print file read wrong once
+  is saved (the first, 14 minutes: no pause; watch a long one); (c) a print file read wrong once
   would print wrong: check it when it is uploaded and read it from
   memory; (d) is it the stick or the 2X's USB side: read the same stick
   on another computer.

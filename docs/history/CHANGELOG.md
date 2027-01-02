@@ -17,6 +17,18 @@ files in this folder; `git log` has the rest.
   data partition wrote 200 MB (now about 14 MB). Homed on all axes with
   both heads (owner at the printer): the first motion of this firmware
   build on the 2X. No heat yet.
+- **First print on the 2X under Klipper, and from the stick** (owner's
+  parts: four screw post spacers, OD 5.10, ID 3.40, 4.80 mm, PLA; two per
+  head, prime tower). 14 minutes of printing, 27 tool changes of about 10
+  s, no pause, no error, nothing written to the printer. First runs in
+  it: `PRINT_START` to the end, the tilt measurement in a print start,
+  `PRIME_LINE`, the tool change in a print with its first prime.
+- **Screen: the idle time counts from the end of a print** (or of
+  heating): the lamp and the screen went off one second after that print.
+  Heating nozzle 2 alone counts as busy too.
+- **2X profile for PrusaSlicer:** its own priming lines are off
+  (`single_extruder_multi_material_priming = 0`): with a wipe tower on
+  they lie on our prime line.
 - **The 2X updated itself from a file on the stick, 2027.01.01 to
   2027.01.03, and came up by itself** (second try): partition 3, start 1
   of 3, Klipper ready 2.5 minutes after power-on, marked good a minute
