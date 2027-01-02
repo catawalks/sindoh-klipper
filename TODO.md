@@ -48,9 +48,16 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - **Print tests.** Done: a two-color collar from the SD card (2026-12-03,
   72 tool changes, head placement fine with no offset stored, but each
   leaving head left a blob); four small spacers from the stick
-  (2027-01-01, two per head, 27 changes with a prime tower). Open: how the
-  spacers measure (owner); tool changes without a tower with the 10 mm
-  retract (is the blob gone, does the returning head start cleanly).
+  (2027-01-01, two per head, 27 changes with a prime tower): the machine
+  ran without a fault, **the parts are a failure** (owner's photos). Head
+  1's (green) have gaps between the layers, thick strings and blobs; head
+  2's (yellow) are closed, with hairs and seam spikes; both brims are
+  rough on top. The two heads had the same G-code, the same measured
+  temperature (200.7 C) and heater power, so the difference is the green
+  filament or head 1 itself. Owner suspects moisture: not proven. Against
+  both: 6 mm of retraction for every 0.8 mm of filament laid down, 62
+  times a head. To tell: the same file with the green one dried, or with
+  the filaments swapped. Then: first layer a little too low?
 - **Exhaust fans after a print:** they should stop about 10 s after the
   bed has gone down (fix of 2026-12-04; only the run-on was checked).
 - **Head 1: the first load stalls** (silk PLA, 2026-11-30): try regular

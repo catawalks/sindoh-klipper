@@ -23,7 +23,9 @@ files in this folder; `git log` has the rest.
   this entry first said otherwise). The owner's
   parts: four screw post spacers, OD 5.10, ID 3.40, 4.80 mm, PLA; two per
   head, prime tower. 14 minutes of printing, 27 tool changes of about 10
-  s, no pause, no error, nothing written to the printer. New in
+  s, no pause, no error, nothing written to the printer. The
+  parts are a failure all the same: strings, and gaps between the layers
+  on head 1's (owner's photos; TODO, 2X print tests). New in
   it: the stick, the tilt measurement in a print start, the prime tower,
   and the firmware build of 2026-12-08 (not moved or heated with before).
 - **Screen: the idle time counts from the end of a print** (or of
