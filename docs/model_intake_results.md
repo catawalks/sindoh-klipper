@@ -1243,8 +1243,8 @@ the program's defaults are the same).
   20 mm/s, the corner speed is scaled down by 20 / change.
 - So a 90 degree corner is taken at 14.1 mm/s, and a corner under
   about 6 degrees at 197 mm/s is not slowed at all.
-- **Ours:** `square_corner_velocity: 14` since 2026-12-11 (owner's
-  decision; Klipper's default is 5). Under Klipper it also sets how fast
+- **Ours:** `square_corner_velocity: 5`, Klipper's default (14 from
+  2026-12-11 to 2027-01-01). Under Klipper it also sets how fast
   Z may start out of an X/Y move, and the 2X's Z motor slips at 14
   (hardware_notes.md, "Z slips on lifts"; TODO 73).
 - Look-ahead: a block goes out when 14 are waiting.

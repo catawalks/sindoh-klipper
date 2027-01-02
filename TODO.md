@@ -60,11 +60,13 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   (since 2026-12-11) lets Z start at speed out of the sideways move. See
   the table in [hardware_notes.md](docs/hardware_notes.md), "Z slips on
   lifts". The gaps are explained by it; moisture was never shown.
-  **Left, needs the owner's OK** (14 was the owner's choice):
-  `square_corner_velocity` back to 5 and `max_z_accel` 100 to 50 on the
-  1X and 2X, `travel_speed_z` 7 to 2 in both slicer profiles (stock's Z
-  speed in a print); then `tools/z_lift_test.py` also at accel 300, the
-  same on the 1X, and the spacers again.
+  **Fixed the same day, owner's OK:** corner speed 5, `max_z_accel` 50,
+  lifts at 2 mm/s in the slicer profiles. On the 2X the same 112 lifts
+  lose nothing now, also at accel 300 and 800. Left: print the spacers
+  again (`*_v2.gcode`, on the 2X) and measure them; the stick's other
+  slot and every image up to 2027.01.04 still carry 14 and 100, so
+  GO BACK or an update to one of them brings the fault back (build
+  2027.01.05).
   **First layer:** both brims are rough on top, and the collar's first
   layer was "probably a little too close" too (owner), at the same
   `position_endstop` 1.345. Judge it again once the height is right.
@@ -103,9 +105,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - **Print settings:** Sindoh's "Normal" values (retract 6 mm, 40 mm/s,
   travel 130, `max_accel` 2500) are not printed with yet; then tune
   toward 60 mm/s. `PRIME_LINE` was never drawn (`prime_y` 1.0).
-- 73. **Corner speed 14 makes Z slip** (2X, measured 2027-01-01; the 1X
-  has the same value and has not printed since it was set): do not print
-  with it. See "Print tests" under 2X for the fix.
+- 73. **Z lifts on the 1X:** corner speed is back to 5 and `max_z_accel`
+  to 50 since 2027-01-01 (14 made the 2X's Z slip; hardware_notes.md,
+  "Z slips on lifts"), in its files, active from the next Klipper
+  restart. With the owner, bed empty: `tools/z_lift_test.py` once.
 - 74. **Tilt correction, first run** (with the owner: it moves and
   heats). `PRINT_START` now touches the three notches before every
   print (bed at temperature, nozzle 150 C, wiped, no scrub) and

@@ -143,3 +143,9 @@ the bed stays low and the part grows. A low acceleration makes the jump
 larger, so corner speed 5 alone is not enough below about 500 mm/s2.
 Stock moves Z at 2.0 mm/s in a print, without a ramp. The 2X's December
 collar was printed before the corner speed was raised to 14.
+
+**Since then** (1X and 2X): `square_corner_velocity` 5, `max_z_accel` 50,
+so the jump is 0.8 mm/s at accel 2000 and 2.0 at 300; the slicer profiles
+lift at 2 mm/s. Measured on the 2X with lifts still at 7 mm/s: 0.009 mm
+in 112 lifts (after a first homing), 0.000 in 40 at accel 300 and 0.000
+in 40 at 800. The 1X has the values but is not measured.

@@ -72,7 +72,7 @@ Where ours differs, and why:
 | Max speed Z | 40 (no meaning) | 10 | 12.0 | 12 |
 | Max speed E | 25 | 50 | 86.7 | 86 (extrude-only) |
 | Acceleration X, Y | 2500 mm/s2 | 2000 (default 2500) | about 1460 average | 2500 |
-| Acceleration Z | 100 | 100 | about 110 | 100 |
+| Acceleration Z | 100 | 100 | about 110 | 50 |
 | Corner speed X/Y, Z, E | 25, 0.4, 5 | 50, 0.1, 5 | 20, 0.1, 5 (database) | Klipper's default |
 
 The same machine values serve nearly every model in 3DWOX Desktop; the

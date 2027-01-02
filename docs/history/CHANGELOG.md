@@ -10,7 +10,8 @@ files in this folder; `git log` has the rest.
 - **2X: parts 60 % too tall, cause measured:** the Z motor slips one
   cycle per lift since the corner speed went to 14 (`c345e0d`); table in
   hardware_notes.md, "Z slips on lifts"; new `tools/z_lift_test.py`.
-  Not fixed yet.
+  Fixed the same day (corner speed 5, `max_z_accel` 50, slicer lifts at
+  2 mm/s; owner) and measured on the 2X; the 1X has the values, untested.
 - **First run of the all-models stick on a printer: the 2X starts from
   it** (version 2027.01.01; docs/usb_stick_all_models.md, "First run on
   the 2X"). At power-on, without typing; Klipper, screen, Mainsail and
