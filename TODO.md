@@ -52,18 +52,24 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   ran without a fault, **the parts are a failure** (owner's photos). Head
   1's (green) have gaps between the layers, thick strings and blobs; head
   2's (yellow) are closed, with hairs and seam spikes; both brims are
-  rough on top. The two heads had the same G-code, the same measured
-  temperature (200.7 C) and heater power. Head 1 is not the likely cause:
-  the collar of 2026-12-03 came out fine from it with the same retraction
-  (6 mm, 10 before a change), temperatures and speeds (the owner's presets
-  on the PC are the profile's). Left: the green filament (owner suspects
-  moisture; if it is the same spool, it has had a month) and the parts:
-  6 mm of retraction for every 0.8 mm of filament laid down, 62 times a
-  head. To tell: the same file with the green one dried.
+  rough on top.
+  **Cause being looked at: the parts are far too tall.** The owner
+  measured the next four (all yellow, 2027-01-01) at 7.7 to 7.8 mm;
+  the model and the G-code end at 4.80. The photos show the first four
+  were as tall. 27 layers pulled apart to about 0.29 mm each explain the
+  gaps, so moisture is no longer the first suspect. `rotation_distance`
+  is stock's (2560 steps/mm). Suspect, **not proven**: the Z motor slips
+  one electrical cycle (64 microsteps, 0.025 mm) each time the bed comes
+  back up from the 0.2 mm lift: 112 such moves would add 2.8 mm. The
+  lifts are asked for at 7 mm/s (`travel_speed_z`; `max_z_accel` 100
+  holds them to about 4.5); stock moves Z at 2.0 mm/s in a print. To
+  tell, cold and with an empty bed: home Z, do 112 lifts, home Z again
+  and compare the step counts; then the same at 2 mm/s. The 1X has the
+  same Z limits and the same lift in its profile: check it too.
   **First layer:** both brims are rough on top, and the collar's first
   layer was "probably a little too close" too (owner), at the same
-  `position_endstop` 1.345 (saved minutes before it). Proposed: try
-  0.05 mm higher, then save what looks right.
+  `position_endstop` 1.345. Trying 0.05 mm higher waits until the
+  height fault is settled.
 - **Exhaust fans after a print:** they should stop about 10 s after the
   bed has gone down (fix of 2026-12-04; only the run-on was checked).
 - **Head 1: the first load stalls** (silk PLA, 2026-11-30): try regular
