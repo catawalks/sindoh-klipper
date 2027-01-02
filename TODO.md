@@ -130,14 +130,20 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   there was repeated by itself). Still to see: a first layer at the
   corners; on the 1X the first run
   with the owner.
-- 82. **A nozzle that makes no contact ends the print start** (2X,
-  2027-01-01: "No trigger on probe after full movement", nozzle 1 went
-  1.3 mm past the expected touch; it had only been wiped at 150 C after a
-  print that left plastic on it). Done, not run on a printer: nozzle 1 is
-  wiped at print temperature first, cooled to 150 C and wiped again (1X
-  and 2X). Open: run it with a dirty nozzle on both; and stock's retry
-  (clean again and touch again, then error 323), which a macro cannot do:
-  a command in our fork.
+- 82. **The touch before a print is not reliable on the 2X**
+  (2027-01-01: "No trigger on probe after full movement" at the back
+  notch in two of three print starts; the nozzle goes 1.3 mm past the
+  expected touch). The second time nozzle 1 had just been purged and
+  wiped at 200 C, so a dirty tip is not the explanation. **Owner's
+  finding:** the contact runs through the removable magnetic bed plate
+  to the bed under it, and the two do not always connect. The sensor
+  input itself answers (open with its power on, nothing touching).
+  Stock has active leveling off in the 2X database we hold, on in the
+  1X's. Proposed to the owner: `at_start` 0 as the 2X's default,
+  `BED_LEVEL` and the switch stay. Later, in our fork: a touch that fails
+  lifts off, tries again and then lets the print start without the tilt
+  (stock: clean, touch again, error 323), which a macro cannot do. The
+  hot wipe (1X and 2X, not run on a printer) stays useful.
 - 75. **A long pause and the layer after it** (owner's question
   2026-12-11; research in CHANGELOG). Ours already keeps the bed on,
   switches the nozzle off after 10 min, and reheats and re-primes on
