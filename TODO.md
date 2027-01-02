@@ -53,23 +53,21 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   1's (green) have gaps between the layers, thick strings and blobs; head
   2's (yellow) are closed, with hairs and seam spikes; both brims are
   rough on top.
-  **Cause being looked at: the parts are far too tall.** The owner
-  measured the next four (all yellow, 2027-01-01) at 7.7 to 7.8 mm;
-  the model and the G-code end at 4.80. The photos show the first four
-  were as tall. 27 layers pulled apart to about 0.29 mm each explain the
-  gaps, so moisture is no longer the first suspect. `rotation_distance`
-  is stock's (2560 steps/mm). Suspect, **not proven**: the Z motor slips
-  one electrical cycle (64 microsteps, 0.025 mm) each time the bed comes
-  back up from the 0.2 mm lift: 112 such moves would add 2.8 mm. The
-  lifts are asked for at 7 mm/s (`travel_speed_z`; `max_z_accel` 100
-  holds them to about 4.5); stock moves Z at 2.0 mm/s in a print. To
-  tell, cold and with an empty bed: home Z, do 112 lifts, home Z again
-  and compare the step counts; then the same at 2 mm/s. The 1X has the
-  same Z limits and the same lift in its profile: check it too.
+  **Cause found 2027-01-01: the parts are far too tall** (the owner
+  measured the next four, all yellow: 7.7 to 7.8 mm instead of 4.80; the
+  photos show the first four the same). The Z motor slips one electrical
+  cycle on the way up of every 0.2 mm lift, because corner speed 14
+  (since 2026-12-11) lets Z start at speed out of the sideways move. See
+  the table in [hardware_notes.md](docs/hardware_notes.md), "Z slips on
+  lifts". The gaps are explained by it; moisture was never shown.
+  **Left, needs the owner's OK** (14 was the owner's choice):
+  `square_corner_velocity` back to 5 and `max_z_accel` 100 to 50 on the
+  1X and 2X, `travel_speed_z` 7 to 2 in both slicer profiles (stock's Z
+  speed in a print); then `tools/z_lift_test.py` also at accel 300, the
+  same on the 1X, and the spacers again.
   **First layer:** both brims are rough on top, and the collar's first
   layer was "probably a little too close" too (owner), at the same
-  `position_endstop` 1.345. Trying 0.05 mm higher waits until the
-  height fault is settled.
+  `position_endstop` 1.345. Judge it again once the height is right.
 - **Exhaust fans after a print:** they should stop about 10 s after the
   bed has gone down (fix of 2026-12-04; only the run-on was checked).
 - **Head 1: the first load stalls** (silk PLA, 2026-11-30): try regular
@@ -105,10 +103,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 - **Print settings:** Sindoh's "Normal" values (retract 6 mm, 40 mm/s,
   travel 130, `max_accel` 2500) are not printed with yet; then tune
   toward 60 mm/s. `PRIME_LINE` was never drawn (`prime_y` 1.0).
-- 73. **Corner speed 14, test print:** `square_corner_velocity` is 14
-  in the 1X and 2X configs (stock's 90 degree corner speed; owner
-  2026-12-11). Not printed with yet: look for ringing after corners
-  on the first print, and go back toward 5 if it shows.
+- 73. **Corner speed 14 makes Z slip** (2X, measured 2027-01-01; the 1X
+  has the same value and has not printed since it was set): do not print
+  with it. See "Print tests" under 2X for the fix.
 - 74. **Tilt correction, first run** (with the owner: it moves and
   heats). `PRINT_START` now touches the three notches before every
   print (bed at temperature, nozzle 150 C, wiped, no scrub) and

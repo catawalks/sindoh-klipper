@@ -64,6 +64,7 @@ run inside the card's Debian root or on the PC.
 | `x1_estopd.py` | Emergency stop over the network (any connection to its port stops Klipper) |
 | `x1_tmc.py` | Read the TMC2224 drivers of a 1X or 2X, compare with what stock sets (`check`), set them up for a cold start (`setup`); a table per board (`table`) |
 | `x1_current_test.py`, `x1_speed_test.py` | Which reference output feeds which motor; does an axis keep its position at speed (owner at the printer) |
+| `z_lift_test.py` | Does Z lose steps on the slicer's small lifts; homes, so bed empty and owner at the printer (1X, 2X) |
 | `x1_home_sections.sh` | Home a manual stepper in short sections (first motion tests) |
 | `x1_gpiolog.sh`, `x1_fbshot.py`, `x1_ucode_probe.py` | Log GPIO changes; turn a copy of the stock screen into a PNG; run a stock core program's start-up in an emulator (start-up only, no commands) |
 | [`intake/`](intake/README.md) | Readers for taking in a model from its firmware: unpack, disassemble with names, calls with arguments, every constant a function is called with, database reads, device tree; and `run.py`, the wrapper that puts the Python modules on the path for the tools in this folder |

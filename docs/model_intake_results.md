@@ -1244,7 +1244,9 @@ the program's defaults are the same).
 - So a 90 degree corner is taken at 14.1 mm/s, and a corner under
   about 6 degrees at 197 mm/s is not slowed at all.
 - **Ours:** `square_corner_velocity: 14` since 2026-12-11 (owner's
-  decision; Klipper's default is 5). Not printed with yet (TODO 73).
+  decision; Klipper's default is 5). Under Klipper it also sets how fast
+  Z may start out of an X/Y move, and the 2X's Z motor slips at 14
+  (hardware_notes.md, "Z slips on lifts"; TODO 73).
 - Look-ahead: a block goes out when 14 are waiting.
 - `AccelE` / `DecelE` (both 0 in the database) do nothing: the setter
   stores nothing and the getters return 1.0.

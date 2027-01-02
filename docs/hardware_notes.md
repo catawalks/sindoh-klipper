@@ -117,3 +117,29 @@ designed to settle the open items.
 | **FM clock estimate wrong for ~30 s after a Klipper restart** (~391 MHz instead of 396; upc_clockcheck withdraws the warning later). A print started 1 s after RESTART failed in G28 with "MCU 'mcu' shutdown: Timer too close"; started after 45 s it ran fine. Guarded: UPC_WAIT_CLOCK (upc_clockcheck) in the homing override waits until the estimates are within 0.3 % (measured: 1.2 % off at ready, settled after 19 s). | 2026-10-27 |
 | **Camera view:** looks down at the bed from close above it; at the post-print bed height the plate fills ~70 % of the 640x480 frame (rotated 90 deg). Usable for an object-on-bed check at a fixed bed pose. | 2026-10-27 |
 | **Stepper engine counter and clock (2026-11-03):** +0x78 (COM_STP) is a 24-bit down-counter of output edges (60,000-edge move: 0 -> 0xFF15A0), kept after the move, 0 after the config ABORT; engine clock 197.9 MHz +-0.5 % (half the FM timer). Register map with the 3DWOX driver's names: docs/faster_stepping_plan.md. Measured with the X driver disabled (no motion). | tools/engtest.sh |
+
+## Z slips on lifts (2X, measured 2027-01-01)
+
+Spacers sliced at 4.80 mm came out 7.7 to 7.8 mm tall. Measured cold, bed
+empty, with lifts of 0.2 mm as in a print (stop, bed down, X travel, bed
+up, stop), by the step count at the Z home sensor before and after
+(`tools/z_lift_test.py`; homing alone repeats within 1 step, 17 after the
+first homing). "Jump" is the speed Z starts at out of the X move,
+corner speed x sqrt(`max_z_accel` / acceleration), at most the lift speed.
+
+| Lift speed | Corner speed | Acceleration | Jump | Bed too low | Per lift |
+|---|---|---|---|---|---|
+| 7 mm/s | 14 | 2000 | 3.1 mm/s | **2.803 mm in 112 lifts** | 64.1 steps |
+| 2 mm/s | 14 | 2000 | 2.0 | 0.000 in 112 | 0 |
+| 7 | 5 | 2000 | 1.1 | 0.000 in 112 | 0 |
+| 7 | 14, no X move between | 2000 | 0 | -0.001 in 112 | 0 |
+| 7 | 10 | 2000 | 2.2 | 0.000 in 24 | 0 |
+| 7 | 5 | 800 | 1.8 | 0.001 in 40 | 0 |
+| 7 | 5 | 300 | 2.9 | **0.299 in 24** | 31.9 |
+
+64 steps are one electrical cycle of the motor (4 full steps, 0.025 mm).
+The limit is between a jump of 2.2 and 2.9 mm/s. Only the way up slips:
+the bed stays low and the part grows. A low acceleration makes the jump
+larger, so corner speed 5 alone is not enough below about 500 mm/s2.
+Stock moves Z at 2.0 mm/s in a print, without a ramp. The 2X's December
+collar was printed before the corner speed was raised to 14.
