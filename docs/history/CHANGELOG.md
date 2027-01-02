@@ -17,12 +17,15 @@ files in this folder; `git log` has the rest.
   data partition wrote 200 MB (now about 14 MB). Homed on all axes with
   both heads (owner at the printer): the first motion of this firmware
   build on the 2X. No heat yet.
-- **First print on the 2X under Klipper, and from the stick** (owner's
+- **First print from the USB stick, on the 2X** (its first prints under
+  Klipper were from the SD card: `blender_collar_draft`, two colors, 72
+  tool changes, 4.5 hours, completed 2026-12-03; corrected by the owner,
+  this entry first said otherwise). The owner's
   parts: four screw post spacers, OD 5.10, ID 3.40, 4.80 mm, PLA; two per
-  head, prime tower). 14 minutes of printing, 27 tool changes of about 10
-  s, no pause, no error, nothing written to the printer. First runs in
-  it: `PRINT_START` to the end, the tilt measurement in a print start,
-  `PRIME_LINE`, the tool change in a print with its first prime.
+  head, prime tower. 14 minutes of printing, 27 tool changes of about 10
+  s, no pause, no error, nothing written to the printer. New in
+  it: the stick, the tilt measurement in a print start, the prime tower,
+  and the firmware build of 2026-12-08 (not moved or heated with before).
 - **Screen: the idle time counts from the end of a print** (or of
   heating): the lamp and the screen went off one second after that print.
   Heating nozzle 2 alone counts as busy too.

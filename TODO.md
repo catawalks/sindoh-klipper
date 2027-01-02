@@ -45,12 +45,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### 2X
 
-- **Print tests.** First print 2027-01-01: four small spacers, two per
-  head, 27 tool changes with a prime tower, all good (from the stick;
-  CHANGELOG). Open: how they measure (owner); a part with both colors in
-  it, for which the heads' X/Y offset must be calibrated first
-  (`SECOND_NOZZLE_OFFSET`, 0 now); tool changes without a tower (no blob
-  where a head leaves, clean starts; adjust the 10 mm retract).
+- **Print tests.** Done: a two-color collar from the SD card (2026-12-03,
+  72 tool changes, head placement fine with no offset stored, but each
+  leaving head left a blob); four small spacers from the stick
+  (2027-01-01, two per head, 27 changes with a prime tower). Open: how the
+  spacers measure (owner); tool changes without a tower with the 10 mm
+  retract (is the blob gone, does the returning head start cleanly).
 - **Exhaust fans after a print:** they should stop about 10 s after the
   bed has gone down (fix of 2026-12-04; only the run-on was checked).
 - **Head 1: the first load stalls** (silk PLA, 2026-11-30): try regular
