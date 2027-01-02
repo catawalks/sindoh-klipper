@@ -62,8 +62,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   lifts". The gaps are explained by it; moisture was never shown.
   **Fixed the same day, owner's OK:** corner speed 5, `max_z_accel` 50,
   lifts at 2 mm/s in the slicer profiles. On the 2X the same 112 lifts
-  lose nothing now, also at accel 300 and 800. Left: print the spacers
-  again (`*_v2.gcode`, on the 2X) and measure them; the stick's other
+  lose nothing now, also at accel 300 and 800. **Confirmed on
+  a part:** four yellow ones printed again the same evening, about 4.8 mm
+  (owner). Left: the green filament (`spacers_2x2_both_heads_v2.gcode`,
+  on the 2X). Its first parts were stretched as much as the yellow ones,
+  which explains gaps, but the yellow ones stayed closed with the same
+  stretch, so the strings and blobs may have a second cause. The stick's other
   slot and every image up to 2027.01.04 still carry 14 and 100, so
   GO BACK or an update to one of them brings the fault back (build
   2027.01.05).

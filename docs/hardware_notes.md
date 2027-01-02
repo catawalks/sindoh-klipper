@@ -149,3 +149,4 @@ so the jump is 0.8 mm/s at accel 2000 and 2.0 at 300; the slicer profiles
 lift at 2 mm/s. Measured on the 2X with lifts still at 7 mm/s: 0.009 mm
 in 112 lifts (after a first homing), 0.000 in 40 at accel 300 and 0.000
 in 40 at 800. The 1X has the values but is not measured.
+The spacers printed again on the 2X measure about 4.8 mm (owner).
