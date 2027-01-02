@@ -2709,7 +2709,12 @@ class UI:
         threading.Thread(target=work, daemon=True).start()
 
     def timed_out(self):
-        idle = self.st and self.st['print_stats']['state'] not in ('printing', 'paused')             and not self.busy and self.st['extruder']['target'] == 0             and self.st['heater_bed']['target'] == 0
+        idle = (self.st and self.st['print_stats']['state'] not in ('printing', 'paused') and not self.busy
+                and not any((self.st.get(h) or {}).get('target') for h in ('extruder', 'extruder1', 'heater_bed')))
+        if self.st and not idle:
+            # the time counts from the end of a print or of heating too: the
+            # lamp went out one second after the first 2X print (2027-01-01)
+            self.last_touch = time.time()
         t = self.settings.get('timeout', DIM_AFTER)
         # the console page stays up until it is tapped
         return idle and t and time.time() - self.last_touch > t and self.screen != 'console'

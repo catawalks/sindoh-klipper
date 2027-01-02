@@ -45,11 +45,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
 
 ### 2X
 
-- **Print tests.** A one-head print on each head, then two colors.
-  Check with the profile of 2026-12-03 (10 mm retract before a tool
-  change): no blob where a head leaves, and the returning head starts
-  its line cleanly (adjust the 10 mm). Set PRIME_LINE's `prime_y` on
-  the sheet.
+- **Print tests.** First print 2027-01-01: four small spacers, two per
+  head, 27 tool changes with a prime tower, all good (from the stick;
+  CHANGELOG). Open: how they measure (owner); a part with both colors in
+  it, for which the heads' X/Y offset must be calibrated first
+  (`SECOND_NOZZLE_OFFSET`, 0 now); tool changes without a tower (no blob
+  where a head leaves, clean starts; adjust the 10 mm retract).
 - **Exhaust fans after a print:** they should stop about 10 s after the
   bed has gone down (fix of 2026-12-04; only the run-on was checked).
 - **Head 1: the first load stalls** (silk PLA, 2026-11-30): try regular
@@ -101,7 +102,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   database has it off there): `variable_tilt: 0` under
   `[gcode_macro _LEVEL]` in its printer.cfg switches it off. Head 1
   measures, also when only head 2 prints (nozzle 1 is heated to 150 C
-  for it, then switched off). Checked without motion only; first run
+  for it, then switched off). **First run on the 2X in a print start,
+  2027-01-01: works** (front left -0.03, front right -0.17 mm; one touch
+  there was repeated by itself). Still to see: a first layer at the
+  corners; on the 1X the first run
   with the owner.
 - 75. **A long pause and the layer after it** (owner's question
   2026-12-11; research in CHANGELOG). Ours already keeps the bed on,

@@ -337,6 +337,21 @@ check('STOP held 1 s -> emergency_stop', ('/printer/emergency_stop', None) in se
 # dim + wake: first tap only wakes
 ui.last_touch = time.time() - S.DIM_AFTER - 5
 check('dims when idle', bool(ui.dimmed()))
+_ps = ui.st['print_stats']
+ui.st['print_stats'] = dict(_ps, state='printing')
+ui.last_touch = time.time() - S.DIM_AFTER - 5
+check('never dims while printing', not ui.dimmed())
+ui.st['print_stats'] = dict(_ps, state='complete')
+check('the print has just ended: still lit', not ui.dimmed())
+ui.last_touch -= S.DIM_AFTER + 5
+check('  and dims when the time is over after it', bool(ui.dimmed()))
+ui.st['print_stats'] = _ps
+if 'extruder1' in ui.st:
+    _e1 = ui.st['extruder1']
+    ui.st['extruder1'] = dict(_e1, target=200)
+    check('nozzle 2 alone is heating: lit', not ui.dimmed())
+    ui.st['extruder1'] = _e1
+ui.last_touch = time.time() - S.DIM_AFTER - 5
 n = len(sent)
 box = find('LAMP') if not ui.dimmed() else labels['LAMP'][0]
 ui.last_touch = time.time() - S.DIM_AFTER - 5
