@@ -121,9 +121,9 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   that does not make contact ends the start with a probe error), the
   "Bed tilt followed" line, then a first layer at the corners. Switches
   in `_LEVEL`: `tilt` 0 = off, `at_start` 0 = use the last `BED_LEVEL`.
-  **2X: the same, on by default since 2026-12-19** (owner; stock's
-  database has it off there): `variable_tilt: 0` under
-  `[gcode_macro _LEVEL]` in its printer.cfg switches it off. Head 1
+  **2X: not before a print since 2027-01-01** (owner; see 82; stock's
+  database has it off there): `variable_at_start: 1` under
+  `[gcode_macro _LEVEL]` in its printer.cfg switches it on. Head 1
   measures, also when only head 2 prints (nozzle 1 is heated to 150 C
   for it, then switched off). **First run on the 2X in a print start,
   2027-01-01: works** (front left -0.03, front right -0.17 mm; one touch
@@ -139,7 +139,7 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   to the bed under it, and the two do not always connect. The sensor
   input itself answers (open with its power on, nothing touching).
   Stock has active leveling off in the 2X database we hold, on in the
-  1X's. Proposed to the owner: `at_start` 0 as the 2X's default,
+  1X's. Done, owner's OK: `at_start` 0 is the 2X's default;
   `BED_LEVEL` and the switch stay. Later, in our fork: a touch that fails
   lifts off, tries again and then lets the print start without the tilt
   (stock: clean, touch again, error 323), which a macro cannot do. The

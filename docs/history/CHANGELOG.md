@@ -7,6 +7,9 @@ files in this folder; `git log` has the rest.
 
 ## 2027-01-01
 
+- **2X: no tilt measurement before a print by default** (owner):
+  `variable_at_start: 0`. The touch runs through the removable bed plate
+  and failed at two of three print starts (TODO 82).
 - **2X: parts 60 % too tall, cause measured:** the Z motor slips one
   cycle per lift since the corner speed went to 14 (`c345e0d`); table in
   hardware_notes.md, "Z slips on lifts"; new `tools/z_lift_test.py`.
