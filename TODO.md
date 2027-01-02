@@ -120,6 +120,14 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   there was repeated by itself). Still to see: a first layer at the
   corners; on the 1X the first run
   with the owner.
+- 82. **A nozzle that makes no contact ends the print start** (2X,
+  2027-01-01: "No trigger on probe after full movement", nozzle 1 went
+  1.3 mm past the expected touch; it had only been wiped at 150 C after a
+  print that left plastic on it). Done, not run on a printer: nozzle 1 is
+  wiped at print temperature first, cooled to 150 C and wiped again (1X
+  and 2X). Open: run it with a dirty nozzle on both; and stock's retry
+  (clean again and touch again, then error 323), which a macro cannot do:
+  a command in our fork.
 - 75. **A long pause and the layer after it** (owner's question
   2026-12-11; research in CHANGELOG). Ours already keeps the bed on,
   switches the nozzle off after 10 min, and reheats and re-primes on

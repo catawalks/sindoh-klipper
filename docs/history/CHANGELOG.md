@@ -28,6 +28,10 @@ files in this folder; `git log` has the rest.
   on head 1's (owner's photos; TODO, 2X print tests). New in
   it: the stick, the tilt measurement in a print start, the prime tower,
   and the firmware build of 2026-12-08 (not moved or heated with before).
+- **Print start, 1X and 2X: the nozzle is wiped hot before the tilt
+  measurement** (at print temperature, then cooled to 150 C and wiped
+  again): a touch failed on the 2X with plastic on the tip (TODO 82).
+  Rendered and linted, not run yet.
 - **Screen: the idle time counts from the end of a print** (or of
   heating): the lamp and the screen went off one second after that print.
   Heating nozzle 2 alone counts as busy too.
