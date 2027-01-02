@@ -71,8 +71,10 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   rest is the green filament (damp, or the maker's), not the machine; a
   dried or another spool in head 1 would show it. The stick's other
   slot and every image up to 2027.01.04 still carry 14 and 100, so
-  GO BACK or an update to one of them brings the fault back (build
-  2027.01.05).
+  GO BACK or an update to one of them brings the fault back. 2027.01.05
+  has the fix (built 2027-01-02, checked on the PC; to be installed on
+  the 2X with the owner. GO BACK then leads to 2027.01.03, which the 2X
+  runs now with the fix put in by hand).
   **First layer:** both brims are rough on top, and the collar's first
   layer was "probably a little too close" too (owner), at the same
   `position_endstop` 1.345. Judge it again once the height is right.

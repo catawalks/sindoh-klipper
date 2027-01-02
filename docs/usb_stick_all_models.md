@@ -1,8 +1,8 @@
 # One run-from-USB stick for every model
 
-**Status (2027-01-01): the image is built, with an update function, and
-passes its offline checks; nothing of this layout has run on a printer
-(the owner has no stick at hand yet).** The 1X-only stick that did run is in
+**Status (2027-01-02): runs on the 2X since 2027-01-01 (start at
+power-on, an update from a file, prints with both heads); open there: the
+stick pulled, GO BACK, the fallback. The other models are untested.** The 1X-only stick that did run is in
 [1x_usb_stick.md](1x_usb_stick.md); this page is its successor
 (PROJECTS #13). Progress and what is tested: the table at the end.
 
@@ -243,13 +243,16 @@ from there).
 
 ## Writing the stick and the first runs
 
-The newest image, version 2027.01.04 of 2027-01-01 (Mainsail v2.20.0),
-is `klipper_usb_all_20270101.img.xz` in the build folder (56 MB; the
-unpacked image is 1.9 GB, md5 `10bc22e7c298d8f191e72bd0fd8d8189`, in the
+The newest image, version 2027.01.05 of 2027-01-02 (Mainsail v2.20.0),
+is `klipper_usb_all_20270102.img.xz` in the build folder (56 MB; the
+unpacked image is 1.9 GB, md5 `4a5d1bc1ad98afa6703195032790f021`, in the
 `.md5` file beside it; its update file is
-`klipper_stick_update_2027.01.04.tar`). The ones before it are kept there
-in folders by date: `image_20270101\` is 2027.01.01, the one the 2X's
-stick was written with, `image_20270103\` the one it updated itself to.
+`klipper_stick_update_2027.01.05.tar`). It is the first with the Z fix of
+2027-01-01 (hardware_notes.md, "Z slips on lifts"): **do not use an older
+one on a 1X or 2X**, its parts come out too tall. Not on a printer yet.
+The older ones are kept there in folders by version: `image_20270101\` is
+2027.01.01, the one the 2X's stick was written with, `image_20270103\`
+the one it updated itself to.
 Any
 stick of 4 GB or more; everything on it is overwritten. On Windows, a
 raw-image writer that takes `.img.xz` (balenaEtcher, Rufus, Raspberry

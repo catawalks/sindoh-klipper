@@ -36,6 +36,10 @@ files in this folder; `git log` has the rest.
   on head 1's (owner's photos; TODO, 2X print tests). New in
   it: the stick, the tilt measurement in a print start, the prime tower,
   and the firmware build of 2026-12-08 (not moved or heated with before).
+- **Stick version 2027.01.05 built** (2027-01-02): the Z fix, no touch
+  before a print on the 2X, the hot wipe and the idle time fix. All PC
+  tests pass; the configs in the update file compared with the repo. Not
+  on a printer yet.
 - **Two-color spacers printed again on the 2X with the Z fix** (two per
   head, 27 changes, prime tower, no error): green much better, with a bit
   of stringing that the owner puts down to the filament; yellow better
