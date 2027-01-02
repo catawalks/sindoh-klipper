@@ -64,10 +64,12 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   lifts at 2 mm/s in the slicer profiles. On the 2X the same 112 lifts
   lose nothing now, also at accel 300 and 800. **Confirmed on
   a part:** four yellow ones printed again the same evening, about 4.8 mm
-  (owner). Left: the green filament (`spacers_2x2_both_heads_v2.gcode`,
-  on the 2X). Its first parts were stretched as much as the yellow ones,
-  which explains gaps, but the yellow ones stayed closed with the same
-  stretch, so the strings and blobs may have a second cause. The stick's other
+  (owner). Then two per head again with the prime tower
+  (`spacers_2x2_both_heads_v2.gcode`, 27 changes, no error): green is
+  **much better than before, a bit of stringing is left**, yellow comes
+  out much better than green (owner). The owner is fairly certain the
+  rest is the green filament (damp, or the maker's), not the machine; a
+  dried or another spool in head 1 would show it. The stick's other
   slot and every image up to 2027.01.04 still carry 14 and 100, so
   GO BACK or an update to one of them brings the fault back (build
   2027.01.05).

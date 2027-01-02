@@ -36,6 +36,10 @@ files in this folder; `git log` has the rest.
   on head 1's (owner's photos; TODO, 2X print tests). New in
   it: the stick, the tilt measurement in a print start, the prime tower,
   and the firmware build of 2026-12-08 (not moved or heated with before).
+- **Two-color spacers printed again on the 2X with the Z fix** (two per
+  head, 27 changes, prime tower, no error): green much better, with a bit
+  of stringing that the owner puts down to the filament; yellow better
+  still.
 - **Print start, 1X and 2X: the nozzle is wiped hot before the tilt
   measurement** (at print temperature, then cooled to 150 C and wiped
   again): a touch failed on the 2X with plastic on the tip (TODO 82).
