@@ -53,11 +53,17 @@ Motion and heat need the owner at the printer and a fresh "bed empty".
   1's (green) have gaps between the layers, thick strings and blobs; head
   2's (yellow) are closed, with hairs and seam spikes; both brims are
   rough on top. The two heads had the same G-code, the same measured
-  temperature (200.7 C) and heater power, so the difference is the green
-  filament or head 1 itself. Owner suspects moisture: not proven. Against
-  both: 6 mm of retraction for every 0.8 mm of filament laid down, 62
-  times a head. To tell: the same file with the green one dried, or with
-  the filaments swapped. Then: first layer a little too low?
+  temperature (200.7 C) and heater power. Head 1 is not the likely cause:
+  the collar of 2026-12-03 came out fine from it with the same retraction
+  (6 mm, 10 before a change), temperatures and speeds (the owner's presets
+  on the PC are the profile's). Left: the green filament (owner suspects
+  moisture; if it is the same spool, it has had a month) and the parts:
+  6 mm of retraction for every 0.8 mm of filament laid down, 62 times a
+  head. To tell: the same file with the green one dried.
+  **First layer:** both brims are rough on top, and the collar's first
+  layer was "probably a little too close" too (owner), at the same
+  `position_endstop` 1.345 (saved minutes before it). Proposed: try
+  0.05 mm higher, then save what looks right.
 - **Exhaust fans after a print:** they should stop about 10 s after the
   bed has gone down (fix of 2026-12-04; only the run-on was checked).
 - **Head 1: the first load stalls** (silk PLA, 2026-11-30): try regular
